@@ -13,3 +13,5 @@ La prueba de saturación reprodujo un bloqueo en send con MSG_DONTWAIT en macOS 
 En v3 el cliente de salida comienza en 1 y continúa en orden, de UINT32_MAX a 1. Se cierra la conexión ante saltos o comandos inválidos. El lector restablece el tamaño de cabecera entre mensajes y descuenta el tiempo consumido del plazo monotónico.
 
 El lector separa el tamaño esperado de los bytes recibidos. decode comprueba de nuevo cabecera, tipo y longitud, y solo modifica el destino tras validar todos los campos. Al cerrarse la tubería se revocan escritores de juegos registrados. El escritor directo vuelve a comprobar el inicio del proceso. Se limita a una salida cada 10 ms por conexión salvo la primera parada durante vibración.
+
+Para pares internos, Security.framework contrasta la identidad del ejecutable activo con el requisito designado del instalado y exige el mismo equipo de firma que la imagen de Pulso cargada. La firma local sin equipo solo puede coincidir con otra sin equipo. Los juegos registrados se validan por la ruta concedida y su propia firma. Se probó con dos procesos locales, sin certificado de distribución.

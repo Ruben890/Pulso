@@ -17,6 +17,11 @@ int probePeer(uint64_t session, bool expected) {
   }
   if (!expected)
     return 5;
+  auto image = std::filesystem::canonical((*_NSGetArgv())[0]);
+  if (share::signedExecutable(fd, &image) != image) {
+    close(fd);
+    return 6;
+  }
   bool writable = reader.packet.bytes[share::Packet::header] == uint8_t(share::Access::Rumble);
   close(fd);
   return writable == expected ? 0 : 4;
@@ -24,6 +29,12 @@ int probePeer(uint64_t session, bool expected) {
 
 void peerTests() {
   using namespace share;
+  assert(sameTeam(nullptr, nullptr));
+  assert(!sameTeam(nullptr, CFSTR("TEAM")));
+  assert(!sameTeam(CFSTR("TEAM"), nullptr));
+  assert(!sameTeam(CFSTR("TEAM"), CFSTR("OTHER")));
+  assert(!sameTeam(CFSTR(""), CFSTR("")));
+  assert(sameTeam(CFSTR("TEAM"), CFSTR("TEAM")));
   assert(trustedLocation("/App/Contents/Resources/usb-adapter/lib/libusb-1.0.dylib",
                          "/App/Contents/MacOS/controllerctl"));
   assert(!trustedLocation("/App/Contents/MacOS/controllerctl", "/tmp/controllerctl"));

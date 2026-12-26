@@ -153,7 +153,7 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       bool writable = direct.matches(pid) && (local || !executable.empty());
       if (!local && registry >= 0) {
         writable = grants.permits(executable);
-        if (!writable && !bundledPeer(executable)) {
+        if (!writable && !bundledPeer(fd)) {
           close(fd);
           continue;
         }

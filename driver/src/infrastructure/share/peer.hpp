@@ -1,5 +1,5 @@
 #pragma once
-#include <Security/Security.h>
+#include "signing.hpp"
 #include <dlfcn.h>
 #include <filesystem>
 #include <limits.h>
@@ -15,7 +15,7 @@ inline pid_t peer(int fd) {
   return getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &len) == 0 && len == sizeof(pid) ? pid : 0;
 }
 
-inline std::filesystem::path signedExecutable(int fd) {
+inline std::filesystem::path signedExecutable(int fd, const std::filesystem::path *image = nullptr) {
   audit_token_t token{};
   socklen_t length = sizeof(token);
   if (getsockopt(fd, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &length) || length != sizeof(token))
@@ -38,12 +38,14 @@ inline std::filesystem::path signedExecutable(int fd) {
   if (SecCodeCheckValidity(code, kSecCSDefaultFlags, nullptr))
     return {};
   CFDictionaryRef info{};
-  if (SecCodeCopySigningInformation(code, kSecCSDefaultFlags, &info))
+  if (SecCodeCopySigningInformation(code, kSecCSSigningInformation, &info))
     return {};
   Owner details(info, CFRelease);
   auto url = static_cast<CFURLRef>(CFDictionaryGetValue(info, kSecCodeInfoMainExecutable));
   char path[PATH_MAX]{};
   if (!url || !CFURLGetFileSystemRepresentation(url, true, reinterpret_cast<UInt8 *>(path), sizeof(path)))
+    return {};
+  if (image && !matchesBundleSignature(*image, code, info, url))
     return {};
   std::error_code error;
   return std::filesystem::canonical(path, error);
@@ -67,13 +69,14 @@ inline bool trustedLocation(const std::filesystem::path &image, const std::files
          server == adapter / "ControllerAdapter.app/Contents/MacOS/controller-adapter";
 }
 
-inline bool bundledPeer(const std::filesystem::path &path) {
+inline bool bundledPeer(int fd) {
   Dl_info info{};
   if (!dladdr(reinterpret_cast<const void *>(&bundledPeer), &info) || !info.dli_fname)
     return false;
   std::error_code error;
-  return trustedLocation(std::filesystem::canonical(info.dli_fname, error), path);
+  auto image = std::filesystem::canonical(info.dli_fname, error);
+  return !error && trustedLocation(image, signedExecutable(fd, &image));
 }
 
-inline bool serverProcess(int fd) { return peer(fd) == getpid() || bundledPeer(signedExecutable(fd)); }
+inline bool serverProcess(int fd) { return peer(fd) == getpid() || bundledPeer(fd); }
 } // namespace share
