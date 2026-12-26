@@ -24,21 +24,5 @@ struct ControllerPose {
     }
   }
 
-  var plane: (view: Angle, orientation: simd_quatd) {
-    let normal = rotation.inverse.act(SIMD3(0, 0, 1))
-    if abs(normal.z) < 0.45 {
-      if abs(normal.x) > abs(normal.y) {
-        let angle = normal.x >= 0 ? Double.pi / 2 : -Double.pi / 2
-        return (.side, rotation * simd_quatd(angle: angle, axis: SIMD3(0, 1, 0)))
-      }
-      let angle = normal.y >= 0 ? -Double.pi / 2 : Double.pi / 2
-      return (.top, rotation * simd_quatd(angle: angle, axis: SIMD3(1, 0, 0)))
-    }
-    if normal.z < 0 {
-      return (.back, rotation * simd_quatd(angle: .pi, axis: SIMD3(0, 1, 0)))
-    }
-    return (.front, rotation)
-  }
-
   var gravity: SIMD3<Double> { rotation.inverse.act(SIMD3(0, 1, 0)) }
 }

@@ -13,7 +13,7 @@ struct SensorScreen: View {
       header
       controls
       HStack(spacing: 14) {
-        ControllerStage(pad: pad, pose: preview.pose, shake: displacement)
+        ControllerStage(pose: preview.pose, shake: displacement)
           .motionCard()
         VStack(spacing: 12) {
           MotionReadout(title: localized("Giroscopio") + " · °/s", vector: preview.reading?.gyro)

@@ -2,101 +2,103 @@ import SwiftUI
 import simd
 
 struct ControllerStage: View {
-  let pad: Pad
   let pose: ControllerPose
   let shake: Double
 
   var body: some View {
-    GeometryReader { area in
-      let size = area.size
-      let width = min(size.width * 0.61, size.height * 1.22)
-      ZStack {
-        RadialGradient(
-          colors: [.blue.opacity(0.09), .clear], center: .center, startRadius: 0, endRadius: width)
-        MotionGrid()
-        Ellipse().fill(.black.opacity(0.28)).frame(width: width * 0.9, height: 22)
-          .blur(radius: 10).offset(y: size.height * 0.32)
-        Canvas { context, bounds in
-          let plane = pose.plane
-          guard let art = context.resolveSymbol(id: plane.view) else { return }
-          let x = plane.orientation.act(SIMD3(1, 0, 0))
-          let y = plane.orientation.act(SIMD3(0, 1, 0))
-          let height = width * 0.64
-          let extent = abs(x.y) * width + abs(y.y) * height
-          let scale = min(1, bounds.height * 0.8 / max(1, extent))
-          context.translateBy(x: bounds.width / 2 + shake, y: bounds.height / 2)
-          context.scaleBy(x: scale, y: scale)
-          context.concatenate(CGAffineTransform(a: x.x, b: -x.y, c: -y.x, d: y.y, tx: 0, ty: 0))
-          context.draw(art, at: .zero, anchor: .center)
-        } symbols: {
-          ForEach(Angle.allCases, id: \.self) { side in
-            Art(pad, angle: side).frame(width: width, height: width * 0.64).tag(side)
-          }
-        }
-        RotationGuide()
-      }.frame(width: size.width, height: size.height)
-
-    }.clipped().accessibilityLabel(localized("Prueba de movimiento"))
-  }
-
-}
-
-private struct MotionGrid: View {
-  var body: some View {
     Canvas { context, size in
-      var grid = Path()
-      for index in -12...12 {
-        let x = CGFloat(index) * size.width / 12
-        grid.move(to: CGPoint(x: size.width / 2 + x * 0.32, y: 0))
-        grid.addLine(to: CGPoint(x: size.width / 2 + x * 1.6, y: size.height))
+      let camera = StageCamera(size: size)
+      camera.drawGrid(&context)
+      camera.drawGuides(&context, foreground: false)
+      context.drawLayer { layer in
+        layer.translateBy(x: shake, y: 0)
+        NavigationMesh.draw(in: &layer, camera: camera, rotation: pose.rotation)
       }
-      for index in 1...12 {
-        let y = size.height * pow(CGFloat(index) / 12, 1.6)
-        grid.move(to: CGPoint(x: 0, y: y))
-        grid.addLine(to: CGPoint(x: size.width, y: y))
-      }
-      context.stroke(grid, with: .color(.secondary.opacity(0.14)), lineWidth: 0.7)
-    }.mask(LinearGradient(colors: [.clear, .white], startPoint: .top, endPoint: .bottom))
+      camera.drawGuides(&context, foreground: true)
+    }.background(
+      RadialGradient(
+        colors: [
+          Color(red: 0.14, green: 0.19, blue: 0.27), Color(red: 0.055, green: 0.067, blue: 0.096),
+        ], center: .center, startRadius: 0, endRadius: 360)
+    )
+    .clipShape(RoundedRectangle(cornerRadius: 14))
+    .accessibilityLabel(localized("Prueba de movimiento"))
   }
 }
 
-private struct RotationGuide: View {
-  var body: some View {
-    Canvas { context, size in
-      let w = size.width
-      let h = size.height
-      for i in 0..<3 {
-        let color = MotionPalette.axes[i]
-        let origin = [
-          CGPoint(x: w * 0.72, y: h * 0.22), CGPoint(x: w * 0.17, y: h * 0.59),
-          CGPoint(x: w * 0.39, y: h * 0.14),
-        ][i]
-        let end = [
-          CGPoint(x: w * 0.79, y: h * 0.76), CGPoint(x: w * 0.76, y: h * 0.79),
-          CGPoint(x: w * 0.60, y: h * 0.13),
-        ][i]
-        let control = [
-          CGPoint(x: w * 0.93, y: h * 0.45), CGPoint(x: w * 0.18, y: h * 0.91),
-          CGPoint(x: w * 0.50, y: -h * 0.02),
-        ][i]
-        var path = Path()
-        path.move(to: origin)
-        path.addQuadCurve(to: end, control: control)
-        let a = atan2(end.y - control.y, end.x - control.x)
-        for sign in [-1.0, 1.0] {
-          path.move(to: end)
-          path.addLine(
-            to: CGPoint(x: end.x - 8 * cos(a + sign * 0.5), y: end.y - 8 * sin(a + sign * 0.5)))
+struct StageCamera {
+  typealias Point = SIMD3<Double>
+  let size: CGSize
+  let eye = simd_normalize(Point(0.47, 0.65, 0.8))
+  let right = simd_normalize(Point(0.8, 0, -0.47))
+
+  func project(_ point: Point) -> CGPoint {
+    let scale = min(size.height * 0.38, size.width * 0.24) / (1 - simd_dot(point, eye) / 7)
+    let up = simd_cross(eye, right)
+    return CGPoint(
+      x: size.width / 2 + scale * simd_dot(point, right),
+      y: size.height / 2 - scale * simd_dot(point, up))
+  }
+
+  func drawGrid(_ context: inout GraphicsContext) {
+    var grid = Path()
+    for index in -16...16 {
+      let t = Double(index) * 0.32
+      grid.move(to: project(Point(t, -0.83, -5)))
+      grid.addLine(to: project(Point(t, -0.83, 5)))
+      grid.move(to: project(Point(-5, -0.83, t)))
+      grid.addLine(to: project(Point(5, -0.83, t)))
+    }
+    context.stroke(
+      grid,
+      with: .linearGradient(
+        Gradient(colors: [.clear, .white.opacity(0.16)]), startPoint: .zero,
+        endPoint: CGPoint(x: 0, y: size.height)), lineWidth: 0.7)
+    let shadow = CGRect(
+      x: size.width / 2 - size.height * 0.31, y: size.height * 0.735, width: size.height * 0.62,
+      height: size.height * 0.1)
+    context.drawLayer { layer in
+      layer.addFilter(.blur(radius: 10))
+      layer.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(0.55)))
+    }
+  }
+
+  func drawGuides(_ context: inout GraphicsContext, foreground: Bool) {
+    let axes = [Point(1, 0, 0), Point(0, 1, 0), Point(0, 0, 1)]
+    for i in axes.indices {
+      let color = MotionPalette.axes[i]
+      var arc = Path()
+      for j in 0...96 {
+        let theta = Double(j) * Double.pi / 48
+        let point = (axes[(i + 1) % 3] * cos(theta) + axes[(i + 2) % 3] * sin(theta)) * 1.12
+        if j == 0 || (simd_dot(point, eye) > 0) != foreground {
+          arc.move(to: project(point))
+        } else {
+          arc.addLine(to: project(point))
         }
-        context.stroke(path, with: .color(color), lineWidth: 2)
-        let label = [
-          CGPoint(x: w * 0.90, y: h * 0.42), CGPoint(x: w * 0.43, y: h * 0.92),
-          CGPoint(x: w * 0.5, y: h * 0.13),
-        ][i]
-        context.draw(
-          Text(["X · Pitch", "Y · Yaw", "Z · Roll"][i]).font(.caption.bold()).foregroundColor(
-            color), at: label)
       }
-    }.zIndex(2)
+      context.stroke(
+        arc, with: .color(color.opacity(foreground ? 0.55 : 0.32)),
+        style: StrokeStyle(lineWidth: 1.2, dash: foreground ? [] : [4, 4]))
+      guard foreground else { continue }
+      let start = project(axes[i] * 1.06)
+      let end = project(axes[i] * 1.31)
+      var shaft = Path()
+      shaft.move(to: start)
+      shaft.addLine(to: end)
+      let a = atan2(end.y - start.y, end.x - start.x)
+      for sign in [-1.0, 1.0] {
+        shaft.move(to: end)
+        shaft.addLine(
+          to: CGPoint(x: end.x - 8 * cos(a + sign * 0.5), y: end.y - 8 * sin(a + sign * 0.5)))
+      }
+      context.stroke(shaft, with: .color(color), lineWidth: 2)
+      var label = end
+      label.x += [38, 38, -38][i]
+      label.y = max(16, label.y)
+      context.draw(
+        Text(["X · Pitch", "Y · Yaw", "Z · Roll"][i]).font(.caption.bold()).foregroundColor(color),
+        at: label)
+    }
   }
 }
