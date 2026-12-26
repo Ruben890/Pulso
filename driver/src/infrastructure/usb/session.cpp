@@ -1,7 +1,7 @@
 #include "session.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
-#include "features/calibration/calibration.hpp"
+#include "features/calibration/reload.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
 #include "infrastructure/hid/route.hpp"
@@ -30,9 +30,15 @@ pid_t authorizedWriter() {
 struct Session {
   libusb_device_handle *h{};
   int claimed = -1;
+  uint8_t stopEndpoint{};
 
   ~Session() {
     if (h) {
+      if (stopEndpoint) {
+        uint8_t stop[]{9, 0, 1, 9, 0, 3, 0, 0, 0, 0, 0, 0, 0};
+        int sent{};
+        libusb_interrupt_transfer(h, stopEndpoint, stop, sizeof stop, &sent, 100);
+      }
       if (claimed >= 0)
         libusb_release_interface(h, claimed);
       libusb_close(h);
@@ -74,6 +80,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if ((mode == Mode::Lab || mode == Mode::Center || mode == Mode::Circle) &&
       (v.d.approved || v.d.state == ControllerConnectionState::Managed) && observeShared(v, mode))
     return;
+  if (v.d.profile == VirtualProfile::MonitorOnly && mode != Mode::Capture)
+    throw std::runtime_error("Passive capture only");
   if (!v.d.approved)
     throw std::runtime_error("USB access blocked: native, unknown or disabled profile");
   auto i = v.d.port;
@@ -82,7 +90,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     throw std::runtime_error("Protocol mismatch");
   if (mode == Mode::Serve) {
     requireVirtualHid();
-    if (selectHidRoute(v.d, VirtualProfile::Automatic, true) != HidRoute::Generic)
+    if (selectHidRoute(v.d, v.d.profile, true) != HidRoute::Generic)
       throw std::runtime_error("Virtual publication unavailable or already active");
   }
   if (mode == Mode::Share) {
@@ -121,7 +129,13 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     }
   }
   Publisher publisher;
-  auto reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+  const auto output = std::getenv("PULSO_GIP_HID_OUTPUT");
+  const bool vibration = mode == Mode::Serve && useGip && i.out && output &&
+                         std::string_view(output) == "1" && v.d.identity.vid == 0x20d6 &&
+                         v.d.identity.pid == 0x200c;
+  PreferenceReload reload;
+  if (useGip && (mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share))
+    reload.start(v.d.identity, v.d.config);
   if (useGip) {
     session.write(i, engine.start());
     engine.started();
@@ -146,8 +160,17 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     int r = input.read(n, stop);
     if (stop.stop_requested())
       return;
-    if (r == LIBUSB_ERROR_TIMEOUT)
+    if (vibration && (r == 0 || r == LIBUSB_ERROR_TIMEOUT)) {
+      if (auto request = publisher.take()) {
+        session.stopEndpoint = i.out;
+        session.write(i, engine.rumble(request->left, request->right, request->duration));
+      }
+    }
+    if (r == LIBUSB_ERROR_TIMEOUT) {
+      if (useGip)
+        session.write(i, engine.requestIdentity());
       continue;
+    }
     check(r);
     if (mode != Mode::Share && mode != Mode::Lab && !sampling && mode != Mode::Serve &&
         (mode != Mode::Test || packets++ < 6))
@@ -158,6 +181,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         session.write(i, engine.start());
         engine.started();
       }
+      session.write(i, engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
     if (mode == Mode::Share && !s) {
@@ -174,11 +198,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         return;
       continue;
     }
-    if ((mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share) && v.d.protocol == Protocol::Gip &&
-        std::chrono::steady_clock::now() >= reload) {
-      loadPreferences(v.d.identity, v.d.config);
-      reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
-    }
+    reload.apply(v.d.config);
     if (mode == Mode::Lab) {
       stream.send(*s, calibrated(*s, v.d.config));
       continue;
@@ -189,8 +209,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       continue;
     }
     if (mode == Mode::Serve) {
-      if (!publisher.device)
-        publisher.start(v.d.identity, a->capabilities());
+      if (!publisher.active())
+        publisher.start(v.d.identity, a->capabilities(), vibration);
       publisher.send(*s);
       if (server)
         server->publish({b.data(), size_t(n)}, &*s);

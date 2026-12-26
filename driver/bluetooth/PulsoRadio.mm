@@ -65,7 +65,8 @@
 }
 
 - (void)record:(IOBluetoothDevice *)device {
-  if (!wireless::controllerClass(device.classOfDevice) || !device.addressString.length || _rows.count >= 64)
+  if (!wireless::controllerClass(device.classOfDevice) || !device.addressString.length ||
+      (_rows.count >= 64 && !_rows[device.addressString]))
     return;
   PulsoCandidate *row = [PulsoCandidate new];
   row.identifier = device.addressString;
@@ -121,10 +122,14 @@
   __weak PulsoRadio *weak = self;
   _timer = [NSTimer scheduledTimerWithTimeInterval:10
                                            repeats:NO
-                                             block:^(NSTimer *) {
+                                             block:^(NSTimer *timer) {
                                                PulsoRadio *owner = weak;
-                                               if (!owner)
+                                               if (!owner || owner->_timer != timer)
                                                  return;
+                                               if (owner->_manager.state != CBManagerStatePoweredOn) {
+                                                 [owner centralManagerDidUpdateState:owner->_manager];
+                                                 return;
+                                               }
                                                [owner finish];
                                                [owner paired];
                                                owner.state = PulsoRadioStateReady;
@@ -134,7 +139,7 @@
 }
 
 - (void)deviceInquiryDeviceFound:(IOBluetoothDeviceInquiry *)sender device:(IOBluetoothDevice *)device {
-  if (sender != _inquiry)
+  if (sender != _inquiry || _manager.state != CBManagerStatePoweredOn)
     return;
   [self record:device];
   [self notify];
@@ -150,7 +155,8 @@
     didDiscoverPeripheral:(CBPeripheral *)device
         advertisementData:(NSDictionary<NSString *, id> *)advertisement
                      RSSI:(NSNumber *)rssi {
-  if (manager != _manager || self.state != PulsoRadioStateSearching || _rows.count >= 64)
+  if (manager != _manager || manager.state != CBManagerStatePoweredOn ||
+      self.state != PulsoRadioStateSearching || (_rows.count >= 64 && !_rows[device.identifier.UUIDString]))
     return;
   NSString *name = advertisement[CBAdvertisementDataLocalNameKey] ?: device.name;
   if (!name.length)

@@ -15,12 +15,30 @@ La verificación de perfil termina con código 2 al faltar el perfil en una comp
 
 Para hardware registrar modelo, transporte, versión de macOS, descriptor, ruta elegida y resultado por consumidor. Probar desconexión mientras se mantiene pulsado un botón y mientras gira un stick, repetir con dos mandos del mismo modelo y suspender el equipo. Comparar controllerctl native status y virtual status antes y después. No publicar seriales ni reportes privados.
 
-## Resultado local
-
-En arm64 macOS 27.3 se completaron test, virtual-test, pulso, probes, fuzz, sanitize con address,undefined y sanitize con thread. Se verificó la firma ad hoc del paquete de preview. La prueba de cliente lento reprodujo un bloqueo antes de activar O_NONBLOCK. Con el cambio pasaron las tres configuraciones. No se ejecutaron pruebas físicas, notarización ni distribución.
-
 ## Varios mandos
 
 Instala SDL3 con `brew install sdl3` y ejecuta `make virtual-test`. La prueba conecta 1, 2, 4, 6 y 8 mandos mediante la API de joysticks virtuales de SDL3. Para cada grupo verifica botones, gatillos y ejes por canal, retira un mando y comprueba que los demás mantienen su estado. Los dispositivos solo existen en el proceso de prueba.
 
 Con CMake y Ninja instalados, `make bluetooth-games` genera la biblioteca SDL3 de Pulso. Ejecuta `make bluetooth-game-test` para comprobar dos perfiles independientes, rutas desconocidas y reportes truncados con AddressSanitizer y UndefinedBehaviorSanitizer.
+
+Ejecuta `make coverage` en macOS con Xcode para comprobar dependencias directas de los protocolos y medir las líneas de driver/src enlazadas por el ejecutable C++. Los procesos hijos generan perfiles independientes. Consulta build/coverage/report.txt y build/coverage/html/index.html. La medición excluye la UI y las aplicaciones externas.
+
+## Xbox por Bluetooth
+
+Para repetir la prueba de Xbox, ejecutar make probes y consultar build/controllerctl native status. Copiar únicamente el registryID temporal del mando al argumento de build/controllerctl bluetooth center ID. Dejar ambos sticks en reposo durante cinco segundos. Contar líneas de cuatro ejes. Repetir tras suspensión y reconexión. Contrastar por separado build/gamecontroller, build/sdl2 y build/sdl3. build/corehid intenta crear un dispositivo inactivo y requiere autorización. No publicar la salida sin depurar del inventario.
+
+## Cobertura Swift
+
+Ejecutar `make swift-coverage`. Se instrumentan las fuentes enlazadas por el runner de contratos de Swift, incluidos modelos, persistencia y calibración. Abrir build/swift-coverage/html/index.html para ver líneas por archivo. No incluye la renderización de SwiftUI. GitHub Actions conserva ambos informes de cobertura.
+
+## Firma y diagnóstico
+
+`make test` incluye `make signing-test`. Comprueba una combinación válida y rechaza
+fechas imposibles, inválidas o vencidas, discrepancias de equipo e identificadores y ausencia del permiso
+en el perfil o en la firma.
+La prueba de datos no comprueba la cadena de certificados ni concede permisos de macOS.
+
+`build/controllerctl signing status` informa sobre la firma de la herramienta.
+`build/controllerctl transport` y `build/controllerctl protocol` permiten revisar las interfaces observadas.
+
+Para medir el procesamiento local de reportes, ejecuta `build/controllerctl benchmark`. La medición excluye el transporte y el juego.

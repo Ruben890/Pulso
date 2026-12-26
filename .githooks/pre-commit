@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+case "$(git symbolic-ref -q HEAD || true)" in
+  refs/heads/main|refs/heads/master)
+    echo 'Crea una rama de trabajo y abre un PR antes de integrar.' >&2
+    exit 1 ;;
+esac

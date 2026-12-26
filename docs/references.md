@@ -20,3 +20,7 @@
 | [Bluepad32](https://github.com/ricardoquesada/bluepad32)        | d49ff7afb30ea29317d913b1fdea4434515cfe6e | Apache-2.0, pila externa con licencia propia | src/components/bluepad32/bt/uni_bt_le.c gestiona HIDS por eventos. En macOS la pila y el emparejamiento pertenecen al sistema.                 |
 
 En las revisiones anteriores de OJD y SDL se contrastaron BluetoothControllerDisconnector.swift, Switch2BluetoothLECentral.swift y los controladores HIDAPI de PS4, PS5, Switch y Xbox One. Las diferencias entre tipos de reporte y transporte impiden reutilizar la inicialización GIP por cable en un mando BLE. La desconexión Classic se limita a dispositivos de clase mando. La ruta nativa tiene prioridad sobre un acceso GATT adicional.
+
+## Revisión de consolidación
+
+Se consultaron de nuevo las copias locales de VirtualHIDProfile.swift de OpenJoystickDriver, xpad.c, bus/protocol.c de xone, startup.rs de gip-pad y el HIDAPI de SDL para Xbox, PS4 y PS5. Se contrastaron la retirada de dispositivos en HIDAPI para Mac, la gestión de vibración de xpadneo y Bluepad32 y las salidas Sony en JoyShockLibrary. No se importaron sus implementaciones. Se revisó IOHIDUserDevice.h del SDK instalado para el callback de salida antes de activar el dispositivo. Véase la [decisión sobre publicación](adr/0002-publicacion-en-espacio-de-usuario.md).

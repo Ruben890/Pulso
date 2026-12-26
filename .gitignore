@@ -40,3 +40,9 @@ secrets/
 *.keychain-db
 *.jks
 *.keystore
+
+# Notas, auditorías y resultados de desarrollo locales
+/.local/
+/docs/roadmap/
+/docs/audit/
+/docs/benchmarks.md

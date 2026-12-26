@@ -40,6 +40,8 @@ Profiles readProfiles() {
       return {};
     auto row = input.substr(0, end);
     input.remove_prefix(end + 1);
+    if (row.empty() || row.back() == ',')
+      return {};
     auto read = [&]() {
       auto split = row.find(',');
       auto token = row.substr(0, split);
@@ -133,7 +135,7 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
   if (!device.starts_with(prefix))
     return;
   auto id = number(device.substr(prefix.size()));
-  if (!id)
+  if (!id || !*id)
     return;
   try {
     static const Profiles profiles = readProfiles();

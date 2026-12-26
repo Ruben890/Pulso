@@ -9,8 +9,11 @@ namespace share {
 namespace {
 struct Connection {
   Reader reader;
-  bool writable = false;
+  bool writable = false, vibrating = false;
   uint32_t request = 0;
+  std::filesystem::path executable;
+  pid_t process{};
+  std::chrono::steady_clock::time_point nextOutput{};
 };
 } // namespace
 
@@ -99,7 +102,9 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       auto [fd, flags, ready] = events[i];
       (void)flags;
       auto &conn = connections.at(fd);
-      if (!conn.reader.expired()) {
+      bool revoked =
+          conn.writable && registry >= 0 && conn.process != getpid() && !grants.permits(conn.executable);
+      if (!revoked && !conn.reader.expired()) {
         if (!ready)
           continue;
         if (ready & POLLIN && conn.writable) {
@@ -108,10 +113,21 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
             continue;
           auto &packet = conn.reader.packet;
           if (result == Reader::Result::Complete && packet.type() == Message::Output &&
-              packet.id() > conn.request) {
+              packet.id() == nextRequest(conn.request) &&
+              rumble({packet.bytes.data() + Packet::header, packet.size - Packet::header})) {
             conn.request = packet.id();
-            write({packet.bytes.data() + Packet::header, packet.size - Packet::header});
-            packet.size = Packet::header;
+            if (registry < 0 && !direct.matches(conn.process)) {
+              shutdown(fd, SHUT_RDWR);
+              continue;
+            }
+            auto command = std::span(packet.bytes).subspan(Packet::header, packet.size - Packet::header);
+            bool stopping = !command[6] && !command[7] && !command[8] && !command[9];
+            auto now = Clock::now();
+            if (now >= conn.nextOutput || (stopping && conn.vibrating)) {
+              conn.vibrating = !stopping;
+              conn.nextOutput = now + std::chrono::milliseconds(10);
+              write(command);
+            }
             continue;
           }
         }
@@ -137,7 +153,7 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       bool writable = direct.matches(pid) && (local || !executable.empty());
       if (!local && registry >= 0) {
         writable = grants.permits(executable);
-        if (!writable && !bundledPeer(executable)) {
+        if (!writable && !bundledPeer(fd)) {
           close(fd);
           continue;
         }
@@ -145,6 +161,8 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       std::lock_guard lock(mutex);
       auto &conn = connections[fd];
       conn.writable = writable;
+      conn.process = pid;
+      conn.executable = std::move(executable);
       Frame hello;
       hello.length = 1;
       hello.data[0] = uint8_t(conn.writable ? Access::Rumble : Access::Read);

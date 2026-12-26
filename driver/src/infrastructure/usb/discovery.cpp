@@ -42,6 +42,7 @@ void interfaces(Device &dev, int count) {
         put(j, "protocol", i.proto);
         put(j, "extra", hexBytes(v.extra, v.extra_length));
         put(j, "endpoints", eps);
+        bool ambiguous = false;
         for (int k = 0; k < v.bNumEndpoints; k++) {
           auto &e = v.endpoint[k];
           auto ep = object();
@@ -53,12 +54,15 @@ void interfaces(Device &dev, int count) {
           if ((e.bmAttributes & 3) != LIBUSB_TRANSFER_TYPE_INTERRUPT)
             continue;
           if (e.bEndpointAddress & 128) {
+            ambiguous |= i.in != 0;
             i.in = e.bEndpointAddress;
             i.size = e.wMaxPacketSize & 2047;
-          } else
+          } else {
+            ambiguous |= i.out != 0;
             i.out = e.bEndpointAddress;
+          }
         }
-        if (!i.alt)
+        if (!i.alt && !ambiguous)
           if (auto adapter = probe(i)) {
             matches++;
             dev.d.port = i;
@@ -112,6 +116,8 @@ Inventory::Inventory(const Profiles &profiles) {
       if (p.bluetooth || p.vid != i.vid || p.pid != i.pid)
         continue;
       if (p.published) {
+        if (d.state == ControllerConnectionState::Native)
+          continue;
         auto serial = IOHIDDeviceGetProperty(p.handle, CFSTR("SerialNumber"));
         char value[1024]{};
         if (serial && CFGetTypeID(serial) == CFStringGetTypeID() &&
@@ -128,7 +134,10 @@ Inventory::Inventory(const Profiles &profiles) {
       if (loc && p.location == loc)
         dev.native = p.handle;
     }
-    d.approved = profiles.allows(d) && d.state == ControllerConnectionState::Unknown;
+    if (profiles.allows(d))
+      d.profile = profiles.routes.at({i.vid, i.pid});
+    d.approved = profiles.allows(d) && d.state == ControllerConnectionState::Unknown &&
+                 d.profile != VirtualProfile::NativePassthrough;
     put(j, "published", d.state == ControllerConnectionState::Managed);
     put(j, "nativeHID", d.state == ControllerConnectionState::Native);
     if (d.approved || (d.state == ControllerConnectionState::Managed && profiles.allows(d))) {

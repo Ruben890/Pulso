@@ -3,6 +3,7 @@ BREW ?= /opt/homebrew
 PREFIX ?= $(HOME)/.local/udc
 CXXFLAGS = -O2 -std=c++20 -Wall -Wextra -Werror -Idriver/src -isystem $(BREW)/include
 LDLIBS = -L$(BREW)/lib -lusb-1.0 -ljson-c -framework Security -framework IOKit -framework CoreFoundation
+APP_LIBS = $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation
 SRC = $(wildcard driver/src/*/*.cpp driver/src/*/*/*.cpp)
 HEADERS = $(wildcard driver/src/*/*.hpp driver/src/*/*/*.hpp)
 all: adapter build/controllerctl
@@ -11,7 +12,7 @@ usb-compat: build/controller-usb
 build:
 	mkdir -p build
 build/controllerctl: $(SRC) $(HEADERS) driver/build.mk | build
-	$(CXX) $(CXXFLAGS) $(SRC) $(LDLIBS) -o $@
+	$(CXX) $(CXXFLAGS) $(SRC) $(APP_LIBS) -o $@
 build/tests: driver/compatibility/usb/filter.cpp driver/compatibility/usb/udc.h $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(HEADERS) $(wildcard driver/tests/*.cpp) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(LDLIBS) -o $@
 test: build/tests build/controllerctl
@@ -55,7 +56,7 @@ $(ADAPTER)/MacOS/controller-adapter: driver/tools/controller-adapter.cpp $(ADAPT
 	cp driver/signing/Info.plist $(ADAPTER)/Info.plist
 	plutil -replace CFBundleIdentifier -string local.udc.controlleradapter $(ADAPTER)/Info.plist
 	cp $(COMPATIBILITY_FILES) $(ADAPTER)/Resources/compatibility/
-	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation -o $@
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(APP_LIBS) -o $@
 
 # Diagnostic only. The launcher and adapter never use this library.
 build/axis-test/libusb-1.0.dylib: driver/probes/axes/usb.cpp driver/probes/axes/clock.hpp driver/probes/axes/target.hpp driver/src/domain/protocol/gip.cpp $(HEADERS)
@@ -100,7 +101,7 @@ build/corehid: driver/probes/corehid.swift | build
 .PHONY: virtual-test
 virtual-test: build/virtual-test
 	$<
-build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+build/virtual-test: driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o $@
 
 .PHONY: sanitize fuzz libfuzzer
@@ -129,3 +130,41 @@ analyze:
 	done
 tidy:
 	$(CLANG_TIDY) $(CHECK_SOURCES) -- $(CXXFLAGS) -isysroot $$(xcrun --show-sdk-path)
+
+.PHONY: coverage architecture-test
+architecture-test:
+	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+
+coverage: architecture-test | build
+	mkdir -p build/coverage
+	$(CXX) $(CXXFLAGS) -O0 -g -fprofile-instr-generate -fcoverage-mapping driver/compatibility/usb/filter.cpp $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(wildcard driver/tests/*.cpp) $(LDLIBS) -o build/tests-coverage
+	@set -e; data=$$(mktemp -d build/coverage/run.XXXXXX); \
+	LLVM_PROFILE_FILE="$$data/%p.profraw" build/tests-coverage; \
+	xcrun llvm-profdata merge -sparse "$$data"/*.profraw -o "$$data/core.profdata"; \
+	xcrun llvm-cov report build/tests-coverage -instr-profile="$$data/core.profdata" driver/src > build/coverage/report.txt; \
+	xcrun llvm-cov show build/tests-coverage -instr-profile="$$data/core.profdata" -format=html -output-dir=build/coverage/html driver/src; \
+	cat build/coverage/report.txt
+
+.PHONY: benchmark stress
+benchmark: build/virtual-test
+	sw_vers
+	uname -m
+	$(CXX) --version
+	@echo "$(CXXFLAGS)"
+	build/virtual-test --paced
+
+STRESS_RUNS ?= 10
+stress: build/virtual-test
+	@set -e; test "$(STRESS_RUNS)" -gt 0; i=0; while [ $$i -lt "$(STRESS_RUNS)" ]; do \
+	  build/virtual-test; i=$$((i + 1)); \
+	done
+
+.PHONY: soak
+SOAK_CYCLES ?= 100
+soak: build/virtual-test
+	build/virtual-test --soak "$(SOAK_CYCLES)"
+
+.PHONY: signing-test
+signing-test:
+	zsh driver/tests/signing-policy.zsh
+test: signing-test

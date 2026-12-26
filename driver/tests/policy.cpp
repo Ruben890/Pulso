@@ -5,6 +5,13 @@
 void policyTests() {
   Interface i{3, 8, 0, 255, 71, 208, 138, 7, 64};
   assert(probe(i) == &gip());
+  for (auto invalid : {0x80, 0x01, 0x91}) {
+    auto endpoint = i;
+    endpoint.in = invalid;
+    assert(!probe(endpoint));
+  }
+  i.out = 0x83;
+  assert(!probe(i));
   i.out = 0;
   assert(!probe(i));
   i.sub = 93;

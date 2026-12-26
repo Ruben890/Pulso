@@ -7,3 +7,5 @@ Para Bluetooth se consultaron HIDAPI, JoyShockLibrary, Bluepad32 y xpadneo. Las 
 ## SDL3
 
 Pulso distribuye una compilación modificada de [SDL3 c7d312e](https://github.com/libsdl-org/SDL/tree/c7d312e3b2b3fc5cd68019c9e511631fc4ed1f25) bajo licencia Zlib. El texto original se incluye en `Contents/Resources/SDL3-LICENSE.txt`. Los cambios de Pulso están en `driver/compatibility/sdl` y adaptan los reportes Bluetooth de Xbox, los nombres de clases Objective-C y la compilación en rutas con espacios. Esta biblioteca se identifica como PulsoSDL3.dylib.
+
+El paquete incorpora libusb y json-c en controllerctl y ControllerAdapter. Sus textos se incluyen en Resources como libusb-COPYING.txt y json-c-COPYING.txt. Antes de redistribuir, adjuntar las versiones exactas de fuentes, parches y materiales de reenlace que exijan las licencias.

@@ -97,7 +97,8 @@ public:
       std::copy_n(request.bytes, request.size, frame.data.begin());
       if (access == share::Access::Rumble && share::rumble({frame.data.data(), frame.length})) {
         share::Packet packet;
-        packet.encode(frame, share::Message::Output, ++requestId);
+        requestId = share::nextRequest(requestId);
+        packet.encode(frame, share::Message::Output, requestId);
         if (!packet.sendTo(fd)) {
           shutdown(fd, SHUT_RDWR);
           return LIBUSB_ERROR_IO;

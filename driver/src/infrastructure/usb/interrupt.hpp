@@ -1,5 +1,6 @@
 #pragma once
-#include <atomic>
+#include "events.hpp"
+#include <condition_variable>
 #include <libusb-1.0/libusb.h>
 #include <memory>
 #include <span>
@@ -8,10 +9,16 @@
 class InterruptInput {
   std::unique_ptr<libusb_transfer, decltype(&libusb_free_transfer)> transfer{libusb_alloc_transfer(0),
                                                                              libusb_free_transfer};
-  std::atomic<bool> completed{};
+  std::shared_ptr<UsbEvents> events = UsbEvents::acquire();
+  std::condition_variable signal;
+  std::mutex mutex;
+  bool completed{};
 
   static void LIBUSB_CALL finish(libusb_transfer *t) {
-    static_cast<InterruptInput *>(t->user_data)->completed.store(true, std::memory_order_release);
+    auto &input = *static_cast<InterruptInput *>(t->user_data);
+    std::lock_guard guard(input.mutex);
+    input.completed = true;
+    input.signal.notify_one();
   }
 
 public:
@@ -29,13 +36,13 @@ public:
     if (result < 0)
       return result;
     std::stop_callback cancel(stop, [t] { libusb_cancel_transfer(t); });
-    // Another session may dispatch our completion on the shared default context.
-    while (!completed.load(std::memory_order_acquire)) {
-      timeval wait{0, 10000};
-      int r = libusb_handle_events_timeout(nullptr, &wait);
-      if (r < 0 && r != LIBUSB_ERROR_INTERRUPTED && !result) {
-        result = r;
+    std::unique_lock lock(mutex);
+    while (!completed) {
+      signal.wait_for(lock, std::chrono::milliseconds(100), [this] { return completed; });
+      if (!completed && !result && (result = events->error()) < 0) {
+        lock.unlock();
         libusb_cancel_transfer(t);
+        lock.lock();
       }
     }
     if (result)

@@ -18,7 +18,7 @@ int main() {
     assert(second[1] == 0 && second[2] == 148 && second[9] == 0 && second[10] == 2 && second[14] == 1);
     assert(first[13] == 4 && first[15] == 16 && first[16] == 1);
   }
-  for (auto path : {"DevSrvsID:43", "DevSrvsID:41X", "41", ""}) {
+  for (auto path : {"DevSrvsID:0", "DevSrvsID:43", "DevSrvsID:41X", "41", ""}) {
     auto input = raw;
     pulso_xbox_ble(path, input.data(), 17);
     assert(input == raw);

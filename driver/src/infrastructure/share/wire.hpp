@@ -11,6 +11,10 @@ namespace share {
 enum class Message : uint8_t { Hello = 1, Raw, Input, Output };
 enum class Access : uint8_t { Read = 1, Rumble = 3 };
 
+constexpr uint32_t nextRequest(uint32_t previous) noexcept {
+  return previous == UINT32_MAX ? 1 : previous + 1;
+}
+
 struct Frame {
   uint32_t length{};
   uint32_t hasState{};
@@ -20,7 +24,7 @@ struct Frame {
 
 struct Packet {
   static constexpr size_t header = 12, stateSize = 15;
-  std::array<uint8_t, header + stateSize + 1024> bytes;
+  std::array<uint8_t, header + stateSize + 1024> bytes{};
   size_t size = header;
 
   void word(size_t pos, uint16_t value) {
@@ -68,11 +72,11 @@ struct Packet {
 
   uint32_t id() const { return word(8) | (uint32_t(word(10)) << 16); }
 
-  bool parseHeader() {
+  bool parseHeader() const {
     auto n = word(6);
-    size = header + n;
+
     if (bytes[0] != 'P' || bytes[1] != 'L' || bytes[2] != 'S' || bytes[3] != 'O' || bytes[4] != 3 || !n ||
-        size > bytes.size())
+        header + n > bytes.size())
       return false;
     switch (type()) {
     case Message::Hello:
@@ -88,10 +92,12 @@ struct Packet {
   }
 
   bool decode(Frame &f) const {
+    if (size <= header || size > bytes.size() || size != header + word(6) || !parseHeader() ||
+        (type() != Message::Input && type() != Message::Raw))
+      return false;
     size_t pos = header;
-    f.hasState = type() == Message::Input;
-    if (f.hasState) {
-      auto &s = f.output;
+    ControllerState s;
+    if (type() == Message::Input) {
       s.buttons = word(pos);
       pos += 2;
       s.hat = bytes[pos++];
@@ -108,6 +114,8 @@ struct Packet {
           return false;
       }
     }
+    f.hasState = type() == Message::Input;
+    f.output = s;
     f.length = size - pos;
     std::copy_n(bytes.begin() + pos, f.length, f.data.begin());
     return true;
@@ -134,12 +142,16 @@ struct Packet {
 struct Reader {
   using Clock = std::chrono::steady_clock;
   Packet packet;
-  size_t used = 0;
+  size_t used = 0, expected = Packet::header;
   Clock::time_point since{};
   enum class Result { Pending, Complete, Closed };
 
   Result readSome(int fd, int flags = MSG_DONTWAIT) {
-    auto n = recv(fd, packet.bytes.data() + used, packet.size - used, flags);
+    if (!used) {
+      expected = Packet::header;
+      packet.size = 0;
+    }
+    auto n = recv(fd, packet.bytes.data() + used, expected - used, flags);
     if (n < 0 && (errno == EAGAIN || errno == EINTR))
       return Result::Pending;
     if (n <= 0)
@@ -147,10 +159,14 @@ struct Reader {
     if (!used)
       since = Clock::now();
     used += n;
-    if (used == Packet::header && !packet.parseHeader())
-      return Result::Closed;
-    if (used != packet.size)
+    if (used == Packet::header) {
+      if (!packet.parseHeader())
+        return Result::Closed;
+      expected += packet.word(6);
+    }
+    if (used != expected)
       return Result::Pending;
+    packet.size = used;
     used = 0;
     return Result::Complete;
   }
@@ -160,7 +176,8 @@ struct Reader {
   bool read(int fd, bool handshake = false) {
     auto start = Clock::now();
     for (;;) {
-      if (expired())
+      auto deadline = handshake ? start : since;
+      if ((handshake || used) && Clock::now() >= deadline + std::chrono::seconds(1))
         return false;
       auto previous = used;
       auto result = readSome(fd, (!used && !handshake) ? 0 : MSG_DONTWAIT);
@@ -169,9 +186,13 @@ struct Reader {
       if (used != previous)
         continue;
       pollfd event{fd, POLLIN, 0};
-      int timeout = used || handshake ? 1000 : -1;
-      if (expired() || (handshake && Clock::now() - start > std::chrono::seconds(1)))
-        return false;
+      int timeout = -1;
+      if (used || handshake) {
+        auto remaining = deadline + std::chrono::seconds(1) - Clock::now();
+        if (remaining <= Clock::duration::zero())
+          return false;
+        timeout = int(std::chrono::ceil<std::chrono::milliseconds>(remaining).count());
+      }
       int r = poll(&event, 1, timeout);
       if (r < 0 && errno == EINTR)
         continue;

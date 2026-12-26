@@ -10,6 +10,16 @@ struct Xbox final : Adapter {
 
   ControllerCapabilities capabilities() const override { return {11, 4, 2, 2, true, Evidence::Pending}; }
 
+  ControllerOutputReport rumble(uint8_t left, uint8_t right) const override {
+    return {{0, 8, 0, left, right, 0, 0, 0}};
+  }
+
+  ControllerOutputReport led(uint8_t command) const override {
+    if (command > 15)
+      return {};
+    return {{1, 3, command}};
+  }
+
   std::optional<ControllerState> parse(std::span<const uint8_t> b) const override {
     if (b.size() != 20 || b[0] != 0 || b[1] != 20)
       return {};

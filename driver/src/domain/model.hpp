@@ -7,6 +7,15 @@ using Bytes = std::vector<uint8_t>;
 enum class Protocol { Unknown, Gip, X360, Gamepad, Joystick };
 constexpr std::array names{"Unknown", "GIP", "Xbox360", "HID Gamepad", "HID Joystick"};
 enum class ControllerConnectionState { Unknown, Native, Managed, Unsupported, Permission, Busy };
+enum class VirtualProfile {
+  Automatic,
+  GenericHID,
+  NativePassthrough,
+  MonitorOnly,
+  CompatibilityAdapter,
+  SDLCompatible,
+  AppleGameControllerCompatible
+};
 enum class Evidence { Unknown, Detected, Supported, Unsupported, Simulated, Pending };
 
 struct ControllerIdentity {
@@ -21,6 +30,8 @@ struct ControllerCapabilities {
 };
 
 struct ControllerCalibration {
+  bool operator==(const ControllerCalibration &) const = default;
+
   int deadzone{};
   std::array<int, 2> stickRadii{};
   int leftYToRightXPermille{};
@@ -29,6 +40,8 @@ struct ControllerCalibration {
 };
 
 struct ControllerConfiguration {
+  bool operator==(const ControllerConfiguration &) const = default;
+
   ControllerCalibration calibration;
   Bytes buttonMap;
 };
@@ -61,6 +74,7 @@ struct ControllerDescriptor {
   ControllerConnectionState state{};
   bool approved{};
   ControllerConfiguration config;
+  VirtualProfile profile = VirtualProfile::Automatic;
 };
 
 ControllerState calibrated(ControllerState, const ControllerConfiguration &);
