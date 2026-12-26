@@ -3,6 +3,12 @@ import SwiftUI
 struct ControllerBattery: View {
   @EnvironmentObject private var hub: Hub
   let pad: Pad
+  var compact = false
+
+  private var tint: Color {
+    if let level, level <= 15 { return .orange }
+    return compact ? .primary : .secondary
+  }
 
   private var level: Int? { hub.batteryLevel(for: pad) }
 
@@ -22,10 +28,13 @@ struct ControllerBattery: View {
       if let level {
         Image(systemName: symbol)
         Text("\(level)%").monospacedDigit()
+      } else if compact {
+        Image(systemName: "battery.0percent")
+        Text("—")
       } else {
         Text(localized("Batería no disponible")).font(.caption)
       }
-    }.foregroundStyle((level ?? 100) <= 15 ? Color.orange : .secondary)
-      .help(localized("Batería"))
+    }.foregroundStyle(tint)
+      .help(level == nil ? localized("Batería no disponible") : localized("Batería"))
   }
 }

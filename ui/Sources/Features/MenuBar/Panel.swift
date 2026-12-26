@@ -39,6 +39,10 @@ struct Panel: View {
           HStack(spacing: 6) {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status).foregroundStyle(.secondary)
+            if !hub.pad.isOffline && (hub.pad.isBluetooth || hub.batteryLevel(for: hub.pad) != nil)
+            {
+              MenuBattery(pad: hub.pad)
+            }
           }
         }
         HStack {
