@@ -79,8 +79,10 @@ private struct TriggerCard: View {
         Text(index == 0 ? localized("Izquierdo") : localized("Derecho")).font(.headline)
         HStack(spacing: 4) {
           ForEach(TriggerPreset.allCases, id: \.self) { preset in
-            Button(localized(preset.rawValue)) {
+            Button {
               values.replaceSubrange(base...base + 2, with: preset.values)
+            } label: {
+              Text(localized(preset.rawValue)).lineLimit(1).frame(maxWidth: .infinity)
             }.controlSize(.small).foregroundStyle(
               Array(values[base...base + 2]) == preset.values ? Color.mint : .primary)
           }

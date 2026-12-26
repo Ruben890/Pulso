@@ -50,7 +50,10 @@ struct Laboratory: View {
         VStack(alignment: .leading, spacing: 12) {
           Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, pad.buttonCount)).font(
             .headline)
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
+          LazyVGrid(
+            columns: Array(
+              repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
+          ) {
             ForEach(0..<pad.buttonCount, id: \.self) { i in
               let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
               let tested = c.buttons & (1 << i) != 0
@@ -59,7 +62,7 @@ struct Laboratory: View {
                 if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
                 Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
               }
-              .frame(maxWidth: .infinity).padding(.vertical, 6)
+              .frame(maxWidth: .infinity).padding(.vertical, 4)
               .background(
                 mapped ? Color.mint : Color.secondary.opacity(0.12),
                 in: RoundedRectangle(cornerRadius: 7)

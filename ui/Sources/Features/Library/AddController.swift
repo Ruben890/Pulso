@@ -38,32 +38,43 @@ struct AddController: View {
         Text(localized("No hay mandos nuevos conectados.")).foregroundStyle(.secondary)
       } else {
         ScrollView {
-          ForEach(hub.available) { device in
-            HStack {
-              Image(systemName: "gamecontroller")
-              VStack(alignment: .leading, spacing: 4) {
-                if let brand = device.brand { Text(brand).font(.headline) }
-                TextField(localized("Nombre"), text: usbName(device)).textFieldStyle(.roundedBorder)
-                  .accessibilityLabel(localized("Nombre") + " · " + device.title)
+          VStack(alignment: .leading, spacing: 14) {
+            ForEach(hub.available) { device in
+              VStack(alignment: .leading, spacing: 6) {
+                Label(device.brand ?? localized("Mando USB"), systemImage: "gamecontroller").font(
+                  .headline)
+                HStack(spacing: 12) {
+                  TextField(localized("Nombre"), text: usbName(device))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(localized("Nombre") + " · " + device.title)
+                  Button {
+                    hub.register(device, name: usbName(device).wrappedValue)
+                  } label: {
+                    Text(localized("Añadir")).frame(minWidth: 64)
+                  }.buttonStyle(.borderedProminent)
+                }
               }
-              Spacer()
-              Button(localized("Añadir")) {
-                hub.register(device, name: usbName(device).wrappedValue)
-              }.buttonStyle(.borderedProminent)
-            }.padding(.vertical, 4)
-          }
-        }.frame(height: min(210, CGFloat(hub.available.count) * 68))
+            }
+          }.padding(.vertical, 4)
+        }.scrollClipDisabled().frame(height: min(204, CGFloat(hub.available.count) * 68))
       }
       Divider()
       Text(localized("Diseño sin conexión")).font(.headline)
-      Picker(localized("Modelo"), selection: $model) {
-        Text(localized("Elige un modelo")).tag(nil as Glyph?)
-        ForEach(Glyph.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-      }
-      LabeledContent(localized("Nombre")) {
-        TextField("", text: Binding(get: { editedName ?? suggestedName }, set: { editedName = $0 }))
-          .textFieldStyle(.roundedBorder)
-          .accessibilityLabel(localized("Nombre"))
+      Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 12) {
+        GridRow {
+          Text(localized("Modelo"))
+          Picker(localized("Modelo"), selection: $model) {
+            Text(localized("Elige un modelo")).tag(nil as Glyph?)
+            ForEach(Glyph.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+          }.labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
+        }
+        GridRow {
+          Text(localized("Nombre"))
+          TextField(
+            "", text: Binding(get: { editedName ?? suggestedName }, set: { editedName = $0 })
+          )
+          .textFieldStyle(.roundedBorder).accessibilityLabel(localized("Nombre"))
+        }
       }
       if model != nil && (duplicate || !design.valid) {
         Text(localized("Usa un nombre único de hasta 100 caracteres.")).foregroundStyle(.secondary)
@@ -71,10 +82,16 @@ struct AddController: View {
       Divider()
       HStack {
         Spacer()
-        Button(localized("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
-        Button(localized("Guardar")) {
+        Button {
+          dismiss()
+        } label: {
+          Text(localized("Cancelar")).frame(minWidth: 64)
+        }.keyboardShortcut(.cancelAction)
+        Button {
           save(design)
           dismiss()
+        } label: {
+          Text(localized("Guardar")).frame(minWidth: 64)
         }.keyboardShortcut(.defaultAction).disabled(model == nil || duplicate || !design.valid)
       }
     }.padding(24).frame(width: 540)

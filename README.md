@@ -18,6 +18,8 @@ Las ilustraciones de esta guía muestran las vistas de Pulso con datos de ejempl
 
 Los diseños guardados son independientes de las conexiones USB. Para personalizar un mando físico, selecciónalo y pulsa **Personalizar**.
 
+![Cambiar el nombre sin alterar la marca](docs/images/nombre.png)
+
 ## Crear, cambiar y eliminar perfiles
 
 1. Selecciona un mando compatible y abre **Configurar borrador** o **Perfiles**.
@@ -38,6 +40,10 @@ Deja los sticks sueltos al medir el centro. En la calibración manual, gira cada
 ![Laboratorio de mandos](docs/images/laboratorio.png)
 
 El laboratorio distingue la entrada USB en naranja y la salida corregida en verde. Comprueba que al mover solo el izquierdo la salida derecha siga centrada. El intervalo entre reportes puede aumentar en reposo y no mide la latencia del juego. La depuración TCP es opcional y local, con puerto inicial 48731. Desactívala al terminar.
+
+En **Gatillos…** elige la sensibilidad de cada lado, prueba ambos por separado y pulsa **Guardar en el perfil**.
+
+![Sensibilidad de los gatillos](docs/images/gatillos.png)
 
 ## Personalización y temas
 

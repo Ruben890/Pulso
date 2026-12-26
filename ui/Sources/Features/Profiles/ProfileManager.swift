@@ -32,11 +32,16 @@ struct ProfileManager: View {
       HStack {
         Art(hub.pad).frame(width: 88, height: 62)
         VStack(alignment: .leading) {
-          Text(localized("Perfiles de ") + hub.pad.title).font(.title2.bold())
+          Text(localized("Perfiles de ") + hub.pad.title).font(.title2.bold()).lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true).help(hub.pad.title)
           Text(localized("Guardados en este Mac")).foregroundStyle(.secondary)
         }
         Spacer()
-        Button(localized("Listo")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button {
+          dismiss()
+        } label: {
+          Text(localized("Listo")).frame(minWidth: 64)
+        }.fixedSize().keyboardShortcut(.cancelAction)
       }
       if !hub.invalid {
         if !hub.canEdit {

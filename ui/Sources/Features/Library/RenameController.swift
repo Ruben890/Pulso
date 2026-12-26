@@ -26,10 +26,16 @@ struct RenameController: View {
       HStack {
         Button(localized("Restaurar")) { name = device.detectedTitle }
         Spacer()
-        Button(localized("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
-        Button(localized("Guardar")) {
+        Button {
+          dismiss()
+        } label: {
+          Text(localized("Cancelar")).frame(minWidth: 64)
+        }.keyboardShortcut(.cancelAction)
+        Button {
           save(clean)
           dismiss()
+        } label: {
+          Text(localized("Guardar")).frame(minWidth: 64)
         }.keyboardShortcut(.defaultAction).disabled(
           duplicate
             || (device.visualModel != nil

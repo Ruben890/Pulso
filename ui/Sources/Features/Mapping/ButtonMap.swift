@@ -82,10 +82,12 @@ struct ButtonMap: View {
       }
     }
     if editable {
-      Button(localized("Restaurar botones")) {
+      Button {
         draft.buttons = Settings().buttons
         saved = false
-      }
+      } label: {
+        Text(localized("Restaurar botones")).frame(maxWidth: .infinity)
+      }.controlSize(.large)
     }
   }
 }
