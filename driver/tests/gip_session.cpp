@@ -10,10 +10,12 @@ void handshakeTests() {
     Bytes frame{32, 0, 1, length};
     frame.resize(4 + length);
     frame[length == 44 ? 22 : 18] = 1;
-    assert(sharePressed(series, frame));
-    assert(!sharePressed({}, frame));
+    assert(shareState(series, frame) == true);
+    frame[length == 44 ? 22 : 18] = 0;
+    assert(shareState(series, frame) == false);
+    assert(!shareState({}, frame));
     frame.pop_back();
-    assert(!sharePressed(series, frame));
+    assert(!shareState(series, frame));
   }
   Engine a, b;
   a.discover();

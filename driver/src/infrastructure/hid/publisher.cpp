@@ -31,6 +31,7 @@ void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c, boo
   auto created = open(i, b, output);
   if (!created)
     throw std::runtime_error("HID creation returned no device");
+  buttonCount = c.buttons;
   device = std::move(created);
   router = std::move(output);
 }
@@ -111,7 +112,7 @@ void Publisher::send(ControllerState s) {
   if (!device)
     throw std::logic_error("Inactive HID publisher");
   try {
-    device->write(encode(s));
+    device->write(encode(s, buttonCount));
   } catch (...) {
     if (router)
       router->close();

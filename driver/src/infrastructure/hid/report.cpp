@@ -2,12 +2,13 @@
 #include <stdexcept>
 
 Bytes descriptor(ControllerCapabilities c, bool vibration) {
-  if (c.buttons < 1 || c.buttons > 16 || c.axes != 4 || c.triggers != 2 || !c.hat)
+  if (c.buttons < 1 || c.buttons > 64 || c.axes != 4 || c.triggers != 2 || !c.hat)
     throw std::invalid_argument("Unsupported HID layout");
   uint8_t n = c.buttons;
   Bytes b{5, 1, 9, 5, 161, 1, 133, 1, 5, 9, 25, 1, 41, n, 21, 0, 37, 1, 117, 1, 149, n, 129, 2};
-  if (n < 16)
-    b.insert(b.end(), {149, uint8_t(16 - n), 129, 3});
+  const unsigned width = n <= 16 ? 16 : 64;
+  if (n < width)
+    b.insert(b.end(), {149, uint8_t(width - n), 129, 3});
   // Neutral hat is 8. Two sticks use X/Y and Rx/Ry. Triggers use Z/Rz.
   b.insert(b.end(), {5,  1,   9, 57,  37, 7, 53, 0, 70, 59, 1,  101, 20,  117, 4,   149, 1,   129, 66,  129,
                      3,  101, 0, 69,  0,  9, 48, 9, 49, 9,  51, 9,   52,  22,  0,   128, 38,  255, 127, 117,
@@ -21,9 +22,17 @@ Bytes descriptor(ControllerCapabilities c, bool vibration) {
   return b;
 }
 
-HidInput encode(ControllerState s) {
-  HidInput b{1, uint8_t(s.buttons), uint8_t(s.buttons >> 8), s.hat};
-  size_t offset = 4;
+HidInput encode(ControllerState s, int buttons) {
+  if (buttons < 1 || buttons > 64)
+    throw std::invalid_argument("Invalid HID button count");
+  HidInput b(buttons > 16);
+  b[0] = 1;
+  if (buttons < 64)
+    s.buttons &= (uint64_t{1} << buttons) - 1;
+  size_t offset = 1;
+  for (int i = 0; i < (buttons > 16 ? 8 : 2); ++i)
+    b[offset++] = uint8_t(s.buttons >> (8 * i));
+  b[offset++] = s.hat;
   auto push = [&](uint16_t v) {
     b[offset++] = v;
     b[offset++] = v >> 8;

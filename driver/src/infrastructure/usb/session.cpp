@@ -266,8 +266,9 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       control(engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
+    auto shareButton = useGip ? gipusb::shareState(v.d.identity, {b.data(), size_t(n)}) : std::nullopt;
     if (useGip && !sampling) {
-      if (s && gipusb::sharePressed(v.d.identity, {b.data(), size_t(n)}))
+      if (s && shareButton.value_or(false))
         s->buttons |= 1u << 11;
       s = engine.mergeGuide(s);
     }
@@ -301,7 +302,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       if (!publisher.active()) {
         auto caps = a->capabilities();
         if (useGip)
-          caps.buttons = 11;
+          caps.buttons = shareButton.has_value() ? 12 : 11;
         publisher.start(v.d.identity, caps, vibration);
       }
       publisher.send(*s);

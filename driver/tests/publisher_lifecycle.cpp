@@ -49,6 +49,14 @@ void publisherLifecycleTests() {
   two.stop();
   two.stop();
   assert(Probe::last == encode({}) && Probe::live == 1 && one.active());
+  auto wide = caps;
+  wide.buttons = 64;
+  two.start({}, wide);
+  held.buttons = uint64_t{1} << 63;
+  two.send(held);
+  assert(Probe::last.size() == 22 && Probe::last[8] == 128);
+  two.stop();
+  assert(Probe::last == encode({}, 64));
   Probe::fail = true;
   try {
     one.send(held);
