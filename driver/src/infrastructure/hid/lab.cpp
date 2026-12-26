@@ -1,6 +1,7 @@
 #include "lab.hpp"
 #include "center.hpp"
 #include "domain/protocol/hid_state.hpp"
+#include "domain/protocol/sony.hpp"
 #include "features/calibration/calibration.hpp"
 #include "infrastructure/usb/lab.hpp"
 #include <chrono>
@@ -12,6 +13,7 @@ struct Session {
   const Layout &layout;
   StateReader reader;
   Capture mode;
+  sony::Family family;
   ControllerConfiguration config{};
   LabStream stream{};
   std::array<uint8_t, 8193> prefixed{};
@@ -36,7 +38,14 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       std::copy(report.begin(), report.end(), session.prefixed.begin() + 1);
       report = {session.prefixed.data(), report.size() + 1};
     }
-    auto state = session.reader.decode(session.layout, id, report, session.mode != Capture::Lab);
+    std::optional<ControllerState> state;
+    if (session.family != sony::Family::Other && (id == 17 || id == 49 || (id == 1 && report.size() == 10))) {
+      if (report.empty() || report.front() != id)
+        return;
+      state = sony::bluetooth(session.family, report);
+    } else {
+      state = session.reader.decode(session.layout, id, report, session.mode != Capture::Lab);
+    }
     if (!state)
       return;
     ++session.samples;
@@ -64,7 +73,8 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   if (!layout)
     throw std::runtime_error("Unsupported HID layout");
-  Session session{*layout, StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13), mode};
+  Session session{*layout, StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13), mode,
+                  pad.bluetooth ? sony::family(pad.vid, pad.pid) : sony::Family::Other};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
   if (mode == Capture::Lab)
     loadPreferences(identity, session.config, true);
