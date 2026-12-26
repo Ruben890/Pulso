@@ -6,10 +6,23 @@
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
 #include "lab.hpp"
+#include <charconv>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 
 namespace {
+pid_t authorizedWriter() {
+  auto value = std::getenv("PULSO_RUMBLE_PID");
+  if (!value)
+    return 0;
+  std::string_view text(value);
+  pid_t pid{};
+  auto end = text.data() + text.size();
+  auto result = std::from_chars(text.data(), end, pid);
+  return result.ec == std::errc{} && result.ptr == end && pid > 0 ? pid : 0;
+}
+
 struct Session {
   libusb_device_handle *h{};
   int claimed = -1;
@@ -79,13 +92,15 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
       server = std::make_unique<share::Server>(
-          libusb_get_session_data(v.usb), [&](std::span<const uint8_t> bytes) {
-            if (mode != Mode::Share || bytes.size() > 64 || !i.out)
+          libusb_get_session_data(v.usb),
+          [&](std::span<const uint8_t> bytes) {
+            if (mode != Mode::Share || v.d.protocol != Protocol::Gip || !share::rumble(bytes) || !i.out)
               return;
             int sent = 0;
             libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
                                       &sent, 100);
-          });
+          },
+          mode == Mode::Share ? authorizedWriter() : 0);
     } catch (...) {
       if (mode == Mode::Share)
         throw;

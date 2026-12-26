@@ -1,0 +1,36 @@
+#include "infrastructure/share/channel.hpp"
+#include <cassert>
+
+namespace share {
+void fragments() {
+  int sockets[2];
+  assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
+  Frame f;
+  f.length = 2;
+  f.data[1] = 55;
+  f.output.axes[2] = -123;
+  Packet packet;
+  packet.encode(f, Message::Input, 0x12345678);
+  Reader reader;
+  for (size_t i = 0; i < packet.size; i++) {
+    assert(write(sockets[0], packet.bytes.data() + i, 1) == 1);
+    assert(reader.readSome(sockets[1]) ==
+           (i + 1 == packet.size ? Reader::Result::Complete : Reader::Result::Pending));
+  }
+  Frame output;
+  assert(reader.packet.id() == 0x12345678 && reader.packet.decode(output) && output.output.axes[2] == -123 &&
+         output.data[1] == 55);
+  packet.word(6, 65535);
+  assert(!packet.parseHeader());
+  close(sockets[0]);
+  close(sockets[1]);
+}
+} // namespace share
+
+void wireTests() {
+  share::fragments();
+  Bytes command{9, 0, 1, 9, 0, 15, 0, 0, 45, 55, 10, 0, 0};
+  assert(share::rumble(command));
+  command[0] = 5;
+  assert(!share::rumble(command));
+}

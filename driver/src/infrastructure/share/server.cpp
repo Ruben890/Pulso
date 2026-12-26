@@ -1,20 +1,19 @@
 #include "server.hpp"
 #include <algorithm>
+#include <map>
 #include <poll.h>
 #include <stdexcept>
 
 namespace share {
 namespace {
-bool deliver(int fd, const Frame &frame) {
-  auto sent = send(fd, &frame, sizeof(frame), MSG_DONTWAIT);
-  if (sent == sizeof(frame))
-    return true;
-  shutdown(fd, SHUT_RDWR);
-  return false;
-}
+struct Connection {
+  Reader reader;
+  bool writable = false;
+  uint32_t request = 0;
+};
 } // namespace
 
-Server::Server(uint64_t session, Writer write) : addr(address(session)) {
+Server::Server(uint64_t session, Writer write, pid_t writer) : addr(address(session)) {
   if (!addr.sun_path[0])
     throw std::runtime_error("Invalid local socket directory");
   // Only the process that has already claimed this USB interface can listen.
@@ -26,7 +25,7 @@ Server::Server(uint64_t session, Writer write) : addr(address(session)) {
       close(listener);
     throw std::runtime_error("Cannot share USB");
   }
-  worker = std::jthread([this, write](std::stop_token stop) { serve(stop, write); });
+  worker = std::jthread([this, write, writer](std::stop_token stop) { serve(stop, write, writer); });
 }
 
 Server::~Server() {
@@ -52,14 +51,19 @@ void Server::publish(std::span<const uint8_t> report, const ControllerState *sta
     if (!clients.empty() && activity.changed(*state))
       input.store(true, std::memory_order_relaxed);
   }
+  if (clients.empty())
+    return;
+  Packet packet;
+  packet.encode(frame, state ? Message::Input : Message::Raw, ++sequence);
   for (int fd : clients)
-    deliver(fd, frame);
+    packet.sendTo(fd);
 }
 
-void Server::serve(std::stop_token stop, Writer write) {
+void Server::serve(std::stop_token stop, Writer write, pid_t writer) {
   using Clock = std::chrono::steady_clock;
   auto last = Clock::now();
   GameActivity power;
+  std::map<int, Connection> connections;
   while (!stop.stop_requested()) {
     std::array<pollfd, 17> events{};
     events[0] = {listener, POLLIN, 0};
@@ -78,18 +82,31 @@ void Server::serve(std::stop_token stop, Writer write) {
       idle = true;
       return;
     }
-    if (poll(events.data(), count, 150) <= 0)
+    if (poll(events.data(), count, 150) < 0)
       continue;
     for (size_t i = 1; i < count; i++) {
       auto [fd, flags, ready] = events[i];
       (void)flags;
-      if (!ready)
-        continue;
-      Frame f;
-      if ((ready & POLLIN) && recv(fd, &f, sizeof(f), MSG_DONTWAIT) == sizeof(f) && f.length &&
-          f.length <= f.data.size()) {
-        write({f.data.data(), f.length});
-      } else {
+      auto &conn = connections.at(fd);
+      if (!conn.reader.expired()) {
+        if (!ready)
+          continue;
+        if (ready & POLLIN && conn.writable) {
+          auto result = conn.reader.readSome(fd);
+          if (result == Reader::Result::Pending)
+            continue;
+          auto &packet = conn.reader.packet;
+          if (result == Reader::Result::Complete && packet.type() == Message::Output &&
+              packet.id() > conn.request) {
+            conn.request = packet.id();
+            write({packet.bytes.data() + Packet::header, packet.size - Packet::header});
+            packet.size = Packet::header;
+            continue;
+          }
+        }
+      }
+      connections.erase(fd);
+      {
         std::lock_guard lock(mutex);
         std::erase(clients, fd);
         close(fd);
@@ -104,9 +121,19 @@ void Server::serve(std::stop_token stop, Writer write) {
         continue;
       }
       std::lock_guard lock(mutex);
+      auto &conn = connections[fd];
+      conn.writable = writer > 0 && peer(fd) == writer;
+      Frame hello;
+      hello.length = 1;
+      hello.data[0] = uint8_t(conn.writable ? Access::Rumble : Access::Read);
+      Packet packet;
+      packet.encode(hello, Message::Hello, 0);
+      packet.sendTo(fd);
       clients.push_back(fd);
-      if (latest.length)
-        deliver(fd, latest);
+      if (latest.length) {
+        packet.encode(latest, Message::Input, sequence);
+        packet.sendTo(fd);
+      }
     }
   }
 }

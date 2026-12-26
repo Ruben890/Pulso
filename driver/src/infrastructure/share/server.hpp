@@ -15,15 +15,16 @@ class Server {
   std::mutex mutex;
   std::vector<int> clients;
   Frame latest;
+  uint32_t sequence{};
   InputActivity activity;
   std::atomic<bool> input{false};
   std::atomic<bool> idle{false};
   std::jthread worker;
   using Writer = std::function<void(std::span<const uint8_t>)>;
-  void serve(std::stop_token stop, Writer write);
+  void serve(std::stop_token stop, Writer write, pid_t writer);
 
 public:
-  Server(uint64_t session, Writer write);
+  Server(uint64_t session, Writer write, pid_t writer = 0);
   ~Server();
 
   bool expired() const { return idle.load(); }
