@@ -1,7 +1,17 @@
 import Foundation
 
 extension Pad {
-  var transportLinkKey: String { "controller.link." + key }
+  var serialLink: String? {
+    guard supportsLink, let serial = transportSerial, !serial.isEmpty, serial.utf8.count <= 100
+    else { return nil }
+    if wiredSeries && serial.count == 28 && serial.allSatisfy({ $0.isHexDigit }) {
+      return "1118-2835-bt-" + serial.lowercased()
+    }
+    let encoded = serial.utf8.map { String(format: "%02x", $0) }.joined()
+    return (wiredSeries ? "1118-2835-" : modelPrefix) + "bt-" + encoded
+  }
+
+  var transportLinkKey: String { "controller.link." + (serialLink ?? key) }
 
   var supportsLink: Bool {
     !isBluetooth && nativeHID == 1 && published != 1 && !editable && vid > 0
@@ -15,7 +25,10 @@ extension Pad {
   }
 
   func linkedKey(in defaults: UserDefaults = .standard) -> String? {
-    guard supportsLink, let saved = defaults.string(forKey: transportLinkKey),
+    guard supportsLink else { return nil }
+    let override = defaults.string(forKey: transportLinkKey)
+    if override == "" { return nil }
+    guard let saved = override ?? serialLink,
       acceptsWirelessKey(saved),
       ControllerMembership.load(from: defaults).wirelessKeys(for: self).contains(saved)
     else { return nil }

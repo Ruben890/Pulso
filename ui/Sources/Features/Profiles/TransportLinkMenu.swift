@@ -13,6 +13,7 @@ struct TransportLinkMenu: View {
           Button {
             UserDefaults.standard.set(key, forKey: pad.transportLinkKey)
             hub.select(pad.id)
+            Task { await hub.refresh() }
           } label: {
             let title = name + " · " + String(key.suffix(6))
             if key == pad.linkedKey() {
@@ -23,8 +24,9 @@ struct TransportLinkMenu: View {
           }.disabled(hub.detected.contains { $0.id != pad.id && $0.sharedKey == key })
         }
         Button(localized("Usar perfil USB independiente")) {
-          UserDefaults.standard.removeObject(forKey: pad.transportLinkKey)
+          UserDefaults.standard.set("", forKey: pad.transportLinkKey)
           hub.select(pad.id)
+          Task { await hub.refresh() }
         }
         Button(localized("Enlazar en Bluetooth…")) { RadioModel.openSettings() }
       }

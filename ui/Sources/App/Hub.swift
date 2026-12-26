@@ -18,7 +18,7 @@ import SwiftUI
     laboratory.show(self)
   }
 
-  @Published var detected = [Pad]() {
+  @Published private var inventory = ControllerInventory() {
     didSet {
       power.update(detected) { [weak self] levels, charging in
         guard let self else { return }
@@ -60,7 +60,8 @@ import SwiftUI
   @Published var membership = ControllerMembership.load()
   private var handoff = TransportSelection()
   private var switching: Task<Void, Never>?
-  @Published private(set) var remembered = [Pad]()
+  var detected: [Pad] { inventory.connected }
+  var remembered: [Pad] { inventory.offline }
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
   var available: [Pad] { detected.filter { !membership.contains($0) } }
@@ -310,11 +311,11 @@ import SwiftUI
     do {
       async let offline = Bridge.remembered()
       let scanned = try await Bridge.scan()
-      let linked = Set(scanned.compactMap { $0.linkedKey() })
-      let list = scanned.filter { !$0.isBluetooth || !linked.contains($0.registrationKey) }
-      if let known = await offline {
-        let visible = known.filter { !linked.contains($0.registrationKey) }
-        if visible != remembered { remembered = visible }
+      let snapshot = ControllerInventory(scanned: scanned, paired: await offline ?? remembered)
+      let list = snapshot.connected
+      if list == detected {
+        if snapshot != inventory { inventory = snapshot }
+        return
       }
       if list != detected {
         let old = pad
@@ -343,7 +344,7 @@ import SwiftUI
             }
           }
         }
-        detected = list
+        inventory = snapshot
         for device in arrivals { arrived(device) }
         if let next = handoff.replacement(previous: old, devices: pads, running: lab.canResume) {
           let resume = handoff.resume && laboratory.isOpen
@@ -360,7 +361,7 @@ import SwiftUI
       }
     } catch {
       lab.stop()
-      detected = []
+      inventory = ControllerInventory()
       self.error = localized("No se pudo consultar el adaptador USB.")
     }
   }
