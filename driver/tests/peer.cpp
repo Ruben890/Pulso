@@ -1,3 +1,4 @@
+#include "infrastructure/share/launch_registry.hpp"
 #include "infrastructure/share/server.hpp"
 #include <cassert>
 #include <crt_externs.h>
@@ -26,6 +27,14 @@ void peerTests() {
   assert(trustedLocation("/App/Contents/Resources/usb-adapter/lib/libusb-1.0.dylib",
                          "/App/Contents/MacOS/controllerctl"));
   assert(!trustedLocation("/App/Contents/MacOS/controllerctl", "/tmp/controllerctl"));
+  int sessionPipe[2];
+  assert(pipe(sessionPipe) == 0);
+  LaunchRegistry registry(sessionPipe[0]);
+  assert(write(sessionPipe[1], "/app\n", 5) == 5);
+  assert(registry.permits("/app"));
+  close(sessionPipe[1]);
+  assert(!registry.permits("/app"));
+  close(sessionPipe[0]);
   int pipes[2];
   assert(pipe(pipes) == 0);
   auto session = (uint64_t(getpid()) << 32) + 405;

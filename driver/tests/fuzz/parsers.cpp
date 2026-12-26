@@ -21,8 +21,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   if (size >= p.header && size <= p.bytes.size()) {
     std::copy(bytes.begin(), bytes.end(), p.bytes.begin());
     share::Frame f;
-    if (p.parseHeader() && p.size == size)
-      (void)p.decode(f);
+    p.size = size;
+    (void)p.decode(f);
   }
   return 0;
 }
