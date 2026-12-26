@@ -1,8 +1,10 @@
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
+#include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
 #include "infrastructure/usb/session.hpp"
 #include <iostream>
+#include <map>
 int compatibility();
 using Args = std::vector<std::string>;
 
@@ -26,6 +28,20 @@ int execute(const Args &args) {
   if (args == Args{"native", "status"} || args == Args{"virtual", "status"}) {
     Native().status(args.front() == "virtual");
     return 0;
+  }
+  if (args.size() == 3 && args[0] == "bluetooth") {
+    static const std::map<std::string, hid::Capture> captures{
+        {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
+    const auto mode = captures.at(args[1]);
+    Native inventory;
+    for (const auto &pad : inventory.pads) {
+      auto identifier = json_object_object_get(pad.info.get(), "registryID");
+      if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
+        hid::capture(pad, args[2], mode);
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
   }
   if (args.size() == 3 && args[0] == "native" && (args[1] == "test" || args[1] == "monitor")) {
     Native inventory;

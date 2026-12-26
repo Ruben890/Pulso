@@ -41,12 +41,21 @@ int localCompensation(const ControllerIdentity &id) {
   return axisCompensation(id, path);
 }
 
-bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config) {
+bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config, bool bluetooth) {
   auto home = std::getenv("HOME");
   auto key = preferenceKey(id);
   if (!home || !key)
     return false;
-  auto path = std::filesystem::path(home) / "Library/Application Support/UDC" / (*key + ".json");
+  auto folder = std::filesystem::path(home) / "Library/Application Support/UDC";
+  if (bluetooth) {
+    folder /= "Local";
+    auto prefix = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
+    if (id.serial.empty())
+      *key = prefix + "bt-bt-" + id.id;
+    else
+      key->insert(prefix.size(), "bt-");
+  }
+  auto path = folder / (*key + ".json");
   auto obj = own(json_object_from_file(path.c_str()));
   if (!obj || !json_object_is_type(obj.get(), json_type_object))
     return false;

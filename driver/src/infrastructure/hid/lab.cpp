@@ -1,0 +1,85 @@
+#include "lab.hpp"
+#include "domain/protocol/hid_state.hpp"
+#include "features/calibration/calibration.hpp"
+#include "infrastructure/usb/lab.hpp"
+#include <stdexcept>
+
+namespace hid {
+namespace {
+struct Session {
+  const Layout &layout;
+  StateReader reader;
+  Capture mode;
+  ControllerConfiguration config{};
+  LabStream stream{};
+  std::array<uint8_t, 8193> prefixed{};
+  unsigned samples{};
+  bool removed{};
+};
+
+void stop(void *context, IOReturn, void *) {
+  static_cast<Session *>(context)->removed = true;
+  CFRunLoopStop(CFRunLoopGetCurrent());
+}
+
+void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id, uint8_t *bytes,
+           CFIndex size) noexcept {
+  auto &session = *static_cast<Session *>(context);
+  if (result || !bytes || size <= 0 || id >= 256 || size > 8193)
+    return;
+  try {
+    std::span<const uint8_t> report(bytes, size_t(size));
+    if (id && report.size() == (session.layout.bits[id] + 7) / 8) {
+      session.prefixed[0] = uint8_t(id);
+      std::copy(report.begin(), report.end(), session.prefixed.begin() + 1);
+      report = {session.prefixed.data(), report.size() + 1};
+    }
+    auto state = session.reader.decode(session.layout, id, report, session.mode != Capture::Lab);
+    if (!state)
+      return;
+    ++session.samples;
+    if (session.mode == Capture::Lab) {
+      session.stream.send(*state, calibrated(*state, session.config));
+    } else {
+      for (auto axis : state->axes)
+        std::cout << axis << ' ';
+      std::cout << '\n';
+      if (session.mode == Capture::Center && session.samples >= 500)
+        CFRunLoopStop(CFRunLoopGetCurrent());
+    }
+  } catch (...) {
+    stop(context, 0, nullptr);
+  }
+}
+} // namespace
+
+void capture(const Native::Pad &pad, const std::string &registry, Capture mode) {
+  auto device = pad.handle;
+  auto descriptor = IOHIDDeviceGetProperty(device, CFSTR("ReportDescriptor"));
+  if (!descriptor || CFGetTypeID(descriptor) != CFDataGetTypeID())
+    throw std::runtime_error("Unsupported HID layout");
+  auto data = static_cast<CFDataRef>(descriptor);
+  auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
+  if (!layout)
+    throw std::runtime_error("Unsupported HID layout");
+  Session session{*layout, StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13), mode};
+  ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
+  if (mode == Capture::Lab)
+    loadPreferences(identity, session.config, true);
+  Bytes buffer(65536);
+  if (IOHIDDeviceOpen(device, 0))
+    throw std::runtime_error("HID open failed: check access or busy device");
+  auto loop = CFRunLoopGetCurrent();
+  IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), buffer.size(), input, &session);
+  IOHIDDeviceRegisterRemovalCallback(device, stop, &session);
+  IOHIDDeviceScheduleWithRunLoop(device, loop, kCFRunLoopDefaultMode);
+  if (mode == Capture::Lab)
+    CFRunLoopRun();
+  else
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, mode == Capture::Circle ? 8 : 5, false);
+  IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
+  IOHIDDeviceClose(device, 0);
+  if (session.removed || !session.samples)
+    throw std::runtime_error("No native HID input observed");
+}
+} // namespace hid
