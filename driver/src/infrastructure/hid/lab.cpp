@@ -113,8 +113,13 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
                   nintendo::model(pad.vid, pad.pid)};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
   if (mode == Capture::Lab) {
-    loadPreferences(identity, session.config, pad.bluetooth);
-    session.reload.start(identity, session.config, pad.bluetooth);
+    const auto route = pad.bluetooth ? PreferenceRoute::Bluetooth : PreferenceRoute::NativeUSB;
+    if (!pad.bluetooth) {
+      identity.serial.clear();
+      identity.id = std::to_string(uint32_t(pad.location));
+    }
+    loadPreferences(identity, session.config, route);
+    session.reload.start(identity, session.config, route);
   }
   Bytes buffer(65536);
   if (IOHIDDeviceOpen(device, 0))

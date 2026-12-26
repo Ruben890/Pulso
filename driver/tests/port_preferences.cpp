@@ -34,13 +34,17 @@ void portPreferenceTests() {
     write(extra);
     assert(!loadPreferences(id, config) && config == initial);
   }
+  file = root / "Local/1-2-port-123.json";
+  write(R"(,"vibrationStrength":63)");
+  assert(loadPreferences(id, config, PreferenceRoute::NativeUSB) && config.motorPower == 63);
+  assert(!loadPreferences(id, config, PreferenceRoute::Bluetooth));
   file = root / "Local/1-2-bt-bt-123.json";
   write(R"(,"vibrationStrength":18)");
-  assert(loadPreferences(id, config, true) && config.motorPower == 18);
+  assert(loadPreferences(id, config, PreferenceRoute::Bluetooth) && config.motorPower == 18);
   id.serial = "A";
   file = root / "Local/1-2-bt-41.json";
   write(R"(,"vibrationStrength":27)");
-  assert(loadPreferences(id, config, true) && config.motorPower == 27);
+  assert(loadPreferences(id, config, PreferenceRoute::Bluetooth) && config.motorPower == 27);
   std::ofstream(root / "1-2-41.compensation.json")
       << R"({"vid":1,"pid":2,"serial":"A","leftYToRightXPermille":500})";
   assert(localCompensation(id) == 500);

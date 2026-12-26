@@ -4,4 +4,7 @@
 
 int axisCompensation(const ControllerIdentity &id, const std::filesystem::path &file);
 int localCompensation(const ControllerIdentity &id);
-bool loadPreferences(const ControllerIdentity &, ControllerConfiguration &, bool bluetooth = false);
+enum class PreferenceRoute { Driver, NativeUSB, Bluetooth };
+
+bool loadPreferences(const ControllerIdentity &, ControllerConfiguration &,
+                     PreferenceRoute route = PreferenceRoute::Driver);

@@ -41,14 +41,15 @@ int localCompensation(const ControllerIdentity &id) {
   return axisCompensation(id, path);
 }
 
-bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config, bool bluetooth) {
+bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config, PreferenceRoute route) {
   auto home = std::getenv("HOME");
   auto key = preferenceKey(id);
   if (!home || !key)
     return false;
   auto folder = std::filesystem::path(home) / "Library/Application Support/UDC";
-  if (bluetooth) {
+  if (route != PreferenceRoute::Driver)
     folder /= "Local";
+  if (route == PreferenceRoute::Bluetooth) {
     auto prefix = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
     if (id.serial.empty())
       *key = prefix + "bt-bt-" + id.id;
