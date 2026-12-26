@@ -80,11 +80,11 @@ En **Vibración**, compara la salida prevista de ambos motores con lo que siente
 En **Inicio → Mis mandos**, selecciona tu mando y pulsa **Giroscopio**, junto a **Probar**. Se abre una ventana independiente. También puedes llegar desde **Probar → Giroscopio**. Ambas ventanas comparten la lectura del mismo mando.
 
 1. Pulsa **Iniciar prueba** y deja **Fuente → Automática**. Si Pulso recibe datos de movimiento, verás **Sensor físico**. En un Xbox sin IMU, verás **Giroscopio virtual**.
-2. Elige **Virtual → Ambos** y mueve cualquiera de los sticks. La imagen de tu mando conserva el acabado de **Personalizar** y gira con la lectura. Los indicadores L y R muestran cuánto se desplaza cada stick.
+2. Elige **Virtual → Ambos** y mueve cualquiera de los sticks. La flecha 3D gira con la lectura. Su punta indica el rumbo y su base naranja ayuda a reconocer cuándo está invertida. Los indicadores L y R muestran cuánto se desplaza cada stick.
 3. Compara las curvas de giro (°/s) y aceleración (g) de los tres ejes. Prueba **Sacudir**, **Inclinar**, **Girar**, **Lanzar** u **Oscilar** y pulsa **Recentrar** para nivelar el mando.
 4. Usa **Exportar CSV** para guardar las lecturas recientes o **Copiar CSV** para pegarlas en una hoja de cálculo.
 
-![Prueba de movimiento con mando personalizado, lecturas por eje, gráficas simultáneas y gestos](docs/images/sensores.png)
+![Prueba de movimiento con cuadrícula en perspectiva, flecha 3D, lecturas por eje, gráficas simultáneas y gestos](docs/images/sensores.png)
 
 El stick controla la velocidad de giro. Al soltarlo, el mando virtual conserva la inclinación alcanzada. La aceleración virtual indica cómo se reparte la gravedad entre los tres ejes. En un mando con IMU, deja el mando quieto y usa **Calibrar giroscopio** si deriva. En Nintendo compatibles, **IMU** permite activar el sensor.
 
@@ -99,6 +99,12 @@ Para aplicaciones SDL3 compatibles, abre **Probar → Movimiento por stick** y v
 Consulta la [guía de movimiento](docs/motion-dsu.md) para configurar dos jugadores, ajustar ejes y gestos por juego y revisar la salida con gráficas y CSV.
 
 ## Personalización y temas
+
+En **Personalizar → Modelo**, desplázate al final para elegir los Joy-Con de Nintendo Switch o los Joy-Con 2 de Switch 2. Cada generación tiene tres diseños, izquierdo, derecho y pareja. También puedes elegirlos en **Añadir mando** para guardar un diseño sin conectar hardware.
+
+![Modelos de Joy-Con y Joy-Con 2, individuales y en pareja](docs/images/joy.png)
+
+Elegir L + R cambia la ilustración. Para usar dos Joy-Con como un mando, consulta la [guía de movimiento de Nintendo](docs/adr/0004-movimiento-nintendo.md). En **Giroscopio** todos los modelos comparten la misma flecha 3D.
 
 ![Personalización de carcasa, agarres y temas en Pulso](docs/images/temas.png)
 
