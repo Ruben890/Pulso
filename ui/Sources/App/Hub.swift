@@ -59,7 +59,6 @@ import SwiftUI
 
   @Published var membership = ControllerMembership.load()
   private var handoff = TransportSelection()
-  private var resumeLab = false
   private var switching: Task<Void, Never>?
   @Published private(set) var remembered = [Pad]()
   @Published var addingController = false
@@ -249,7 +248,7 @@ import SwiftUI
   func select(_ id: String, automatic: Bool = false) {
     if !automatic {
       handoff = TransportSelection()
-      resumeLab = false
+      switching?.cancel()
     }
     lab.reset()
     selected = id
@@ -326,12 +325,13 @@ import SwiftUI
         for device in arrivals where device.isBluetooth || device.needsGameController {
           if !membership.contains(device) { membership.set(device, included: true) }
         }
-        if old.supportsLink && !list.contains(where: { $0.id == old.id }) {
-          resumeLab = old.linkedKey() != nil && (lab.active || lab.starting)
+        if (old.isBluetooth || old.supportsLink) && !list.contains(where: { $0.id == old.id }) {
           switching?.cancel()
           switching = Task { [weak self] in
-            for _ in 0..<15 {
-              do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            for attempt in 0..<22 {
+              do { try await Task.sleep(for: .milliseconds(attempt < 8 ? 250 : 1500)) } catch {
+                return
+              }
               guard let self, self.enabled else { return }
               await self.refresh()
             }
@@ -339,10 +339,9 @@ import SwiftUI
         }
         detected = list
         for device in arrivals { arrived(device) }
-        if let next = handoff.replacement(previous: old, devices: pads) {
-          let resume = resumeLab || lab.active || lab.starting
+        if let next = handoff.replacement(previous: old, devices: pads, running: lab.canResume) {
+          let resume = handoff.resume && laboratory.isOpen
           switching?.cancel()
-          resumeLab = false
           select(next.id, automatic: true)
           if resume { lab.start(next) }
         } else if let first = arrivals.first(where: { $0.isBluetooth }),

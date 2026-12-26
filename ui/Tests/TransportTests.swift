@@ -22,6 +22,28 @@ func transportTests() {
   var membership = ControllerMembership.load(from: defaults)
   membership.set(wireless, included: true, in: defaults)
   precondition(usb.linkedKey(in: defaults) == wireless.key)
+  var selection = TransportSelection()
+  let now = Date()
+  precondition(
+    selection.replacement(
+      previous: wireless, devices: [], running: true, now: now, defaults: defaults) == nil)
+  precondition(
+    selection.replacement(
+      previous: .empty, devices: [usb], running: false, now: now.addingTimeInterval(1),
+      defaults: defaults) == usb)
+  precondition(selection.resume)
+  precondition(
+    selection.replacement(
+      previous: usb, devices: [wireless], running: false, now: now.addingTimeInterval(2),
+      defaults: defaults) == wireless)
+  precondition(!selection.resume)
+  precondition(
+    selection.replacement(
+      previous: wireless, devices: [], running: true, now: now, defaults: defaults) == nil)
+  precondition(
+    selection.replacement(
+      previous: .empty, devices: [usb], running: false, now: now.addingTimeInterval(31),
+      defaults: defaults) == nil)
   membership.set(wireless, included: false, in: defaults)
   precondition(usb.linkedKey(in: defaults) == nil)
   precondition(NativeGamepad.axis(-1) == -32768 && NativeGamepad.axis(1) == 32767)

@@ -171,6 +171,5 @@ struct Laboratory: View {
         TriggerPanel(lab: lab, values: hub.settings.triggerCurve ?? TriggerCurve.standard)
           .environmentObject(hub)
       }
-      .onDisappear { lab.stop() }
   }
 }

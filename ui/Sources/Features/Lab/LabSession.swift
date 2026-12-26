@@ -13,8 +13,14 @@ import SwiftUI
     return failure == nil ? localized("Iniciar prueba") : localized("Reintentar")
   }
 
+  private var interruptedAt = Date.distantPast
+
+  var canResume: Bool { active || starting || Date().timeIntervalSince(interruptedAt) < 5 }
+
   private func fail(_ reason: String) {
+    let interrupted = active || starting
     stop()
+    if interrupted { interruptedAt = Date() }
     failure = reason
     message = reason
   }
@@ -98,6 +104,7 @@ import SwiftUI
   }
 
   func stop() {
+    interruptedAt = .distantPast
     calibration = nil
     gyroStatus = ""
     connection?.cancel()

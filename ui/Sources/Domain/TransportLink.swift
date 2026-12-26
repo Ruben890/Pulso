@@ -28,16 +28,26 @@ extension Pad {
 struct TransportSelection {
   private var waiting: String?
   private var until = Date.distantPast
+  private(set) var resume = false
 
-  mutating func replacement(previous: Pad, devices: [Pad], now: Date = Date()) -> Pad? {
-    if !previous.id.isEmpty && !devices.contains(where: { $0.id == previous.id }) {
-      if previous.isBluetooth || previous.linkedKey() != nil {
-        waiting = previous.sharedKey
+  mutating func replacement(
+    previous: Pad, devices: [Pad], running: Bool, now: Date = Date(),
+    defaults: UserDefaults = .standard
+  ) -> Pad? {
+    if now >= until {
+      waiting = nil
+      resume = false
+    }
+    if waiting == nil && !previous.id.isEmpty && !devices.contains(where: { $0.id == previous.id })
+    {
+      if previous.isBluetooth || previous.linkedKey(in: defaults) != nil {
+        waiting = previous.linkedKey(in: defaults) ?? previous.registrationKey
+        resume = running
         until = now.addingTimeInterval(30)
       }
     }
     guard now < until, let waiting else { return nil }
-    let matches = devices.filter { $0.sharedKey == waiting }
+    let matches = devices.filter { ($0.linkedKey(in: defaults) ?? $0.registrationKey) == waiting }
     guard matches.count == 1 else { return nil }
     self.waiting = nil
     return matches.first

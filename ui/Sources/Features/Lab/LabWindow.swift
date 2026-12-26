@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor final class LabWindow: NSObject, NSWindowDelegate {
   let session = LabSession()
   private var window: NSWindow?
+  var isOpen: Bool { window != nil }
 
   func show(_ hub: Hub) {
     if window == nil {
