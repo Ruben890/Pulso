@@ -11,11 +11,11 @@ En la ejecución local SDL2, SDL3 y GCController enumeraron cero mandos. No hubo
 | 8BitDo y genéricos                             | HID USB o Bluetooth                 | Parser de campos variables validado con fixtures. Detección física pendiente            |
 | DualShock 3/4, DualSense, Switch Pro y Joy-Con | HID nativo si macOS los expone      | Observación parcial. Sensores, salidas propietarias y fusión Joy-Con pendientes         |
 | Receptores propietarios                        | Radio                               | No compatibles con un transporte propio de Pulso                                        |
-| SDL3                                           | Joystick virtual de SDL y adaptador | Simulación validada con 1, 2, 4, 6 y 8 mandos                                           |
+| SDL3                                           | Joystick virtual de SDL y adaptador | Aislamiento de entradas y desconexión verificados con 1, 2, 4, 6 y 8 mandos             |
 | SDL2 y SDL3 físicos                            | Enumeración                         | Probes ejecutados sin dispositivos                                                      |
 | GameController, juegos nativos                 | GCController                        | Enumeración sin dispositivos. Reconocimiento pendiente                                  |
 | IOKit, CoreHID                                 | Publicación virtual                 | CoreHID rechazó la creación en el probe. IOHIDUserDevice con firma autorizada pendiente |
 | Steam, Ryujinx, RPCS3, RetroArch y PCSX2       | Según backend de cada aplicación    | Prueba individual pendiente                                                             |
 | Navegadores                                    | Gamepad API                         | Pendiente en cada navegador                                                             |
 
-El adaptador libusb solo aplica a programas que admitan cargarlo. Ningún resultado del joystick simulado acredita reconocimiento por un juego o por macOS.
+El adaptador libusb solo aplica a programas que admitan cargarlo. La prueba de SDL3 comprueba la entrega de entradas dentro del proceso de prueba. El reconocimiento por macOS y por cada juego se comprueba por separado.
