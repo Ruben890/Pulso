@@ -16,14 +16,15 @@ en Ubuntu para cada PR y cada envío a `main` o `master`. Puedes reproducirlas c
 Un resultado verde no acredita la compilación de SwiftUI ni la respuesta de mandos físicos.
 
 Para ejecutar la validación completa, abre **Actions → Pulso para macOS → Run workflow** y selecciona
-una rama de trabajo. El [flujo manual](../.github/workflows/macos.yml) conserva las pruebas de macOS,
+una rama de trabajo. El [flujo de entrega](../.github/workflows/macos.yml) conserva las pruebas de macOS,
 el análisis estático, los sanitizers, la cobertura, la simulación SDL, las mediciones y el empaquetado.
 Seleccionar `main` también habilita la publicación tras una compilación satisfactoria.
 
 ## Entregas de desarrollo
 
-El merge a `main` ya no publica automáticamente. Para una entrega autorizada, actualiza la versión y la
-compilación en `ui/Info.plist` mediante PR. Tras integrar, ejecuta **Pulso para macOS** sobre `main`.
+Para una entrega autorizada, incrementa `CFBundleShortVersionString` y `CFBundleVersion` en `ui/Info.plist` mediante PR.
+Al integrar cambios en ese archivo o en `.github/workflows/macos.yml` en `main`, **Pulso para macOS** se ejecuta automáticamente.
+También se puede iniciar manualmente en `main` para publicar una versión pendiente sin cambiar el número.
 Si se superan los controles, Actions crea la etiqueta `vX.Y.Z` y publica el ZIP, el DMG y sus sumas SHA-256.
 
 Si la release ya existe, se conserva. Una etiqueta de otra revisión detiene el proceso. Si falla la publicación,

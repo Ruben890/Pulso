@@ -8,6 +8,12 @@ Pulso te permite configurar mandos USB y Bluetooth en macOS y usarlos con aplica
 
 _Las imágenes muestran las vistas SwiftUI de Pulso con datos de ejemplo. La disponibilidad de cada control depende del mando y de la conexión._
 
+## Descargar Pulso
+
+Abre [Releases de Pulso](https://github.com/Ruben890/Pulso/releases) y busca la versión más reciente para tu Mac. En **Assets**, descarga el archivo `.dmg`, ábrelo y arrastra Pulso a Aplicaciones. También puedes descargar el ZIP que empieza por `Pulso-`. Los enlaces **Source code** contienen el código fuente.
+
+Las versiones de desarrollo llevan firma ad hoc y carecen de notarización de Apple. Para verificar la integridad de la descarga, guarda el archivo `.sha256` correspondiente junto al instalador y sigue las instrucciones de la publicación.
+
 ## Primeros pasos
 
 1. Conecta el mando y abre **Inicio → Mis mandos**.
@@ -145,11 +151,9 @@ open build/preview.noindex/Pulso.app
 Para usar un mando sin sensores en emuladores compatibles, consulta [Movimiento por DSU](docs/motion-dsu.md).
 
 Para probar los protocolos y el movimiento sin compilar la app, ejecuta `make portable-test CXX=clang++`.
-Por ahora, el [flujo automático](.github/workflows/tests.yml) solo ejecuta estas pruebas en los PR y en la rama principal.
+El [flujo rápido](.github/workflows/tests.yml) ejecuta estas pruebas en los PR y en la rama principal.
 
-La primera compilación descarga y verifica libusb. La [validación completa en macOS](docs/github.md)
-se ejecuta manualmente desde **Actions → Pulso para macOS → Run workflow**. En `main` también puede
-publicar una versión de desarrollo con firma ad hoc y sin notarización.
+La primera compilación descarga y verifica libusb. La [validación completa en macOS](docs/github.md) se ejecuta al integrar cambios de versión o del workflow de entrega en `main`. También puedes iniciarla desde **Actions → Pulso para macOS → Run workflow**.
 
 - `ui/` contiene la interfaz SwiftUI, recursos e idiomas.
 - `driver/` contiene el lector, la corrección de entradas, la distribución local y los adaptadores.
