@@ -1,5 +1,6 @@
 #include "bridge.hpp"
 #include <mach/mach_time.h>
+#include <memory>
 #include <stdexcept>
 
 Publisher::~Publisher() {
@@ -15,9 +16,14 @@ Publisher::~Publisher() {
 }
 
 void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c) {
+  if (device)
+    throw std::logic_error("Already publishing");
   auto b = descriptor(c);
   auto dict =
       CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+  if (!dict)
+    throw std::bad_alloc();
+  std::unique_ptr<const void, decltype(&CFRelease)> properties(dict, CFRelease);
   auto add = [&](CFStringRef k, CFTypeRef v) {
     if (!v)
       throw std::runtime_error("HID property");
@@ -35,7 +41,7 @@ void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c) {
   for (auto [key, value] : {std::pair{CFSTR("VendorID"), i.vid}, std::pair{CFSTR("ProductID"), i.pid}})
     add(key, CFNumberCreate(nullptr, kCFNumberIntType, &value));
   device = IOHIDUserDeviceCreateWithProperties(nullptr, dict, 0);
-  CFRelease(dict);
+
   if (!device)
     throw std::runtime_error(
         "IOHIDUserDevice creation failed. Check com.apple.developer.hid.virtual.device entitlement");

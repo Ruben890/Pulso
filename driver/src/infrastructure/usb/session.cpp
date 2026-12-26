@@ -4,6 +4,7 @@
 #include "features/calibration/calibration.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
+#include "infrastructure/hid/route.hpp"
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
 #include "interrupt.hpp"
@@ -78,8 +79,11 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   auto a = probe(i);
   if (!a || a->kind() != v.d.protocol)
     throw std::runtime_error("Protocol mismatch");
-  if (mode == Mode::Serve)
+  if (mode == Mode::Serve) {
     requireVirtualHid();
+    if (selectHidRoute(v.d, VirtualProfile::Automatic, true) != HidRoute::Generic)
+      throw std::runtime_error("Virtual publication unavailable or already active");
+  }
   if (mode == Mode::Share) {
     int fd = share::join(libusb_get_session_data(v.usb));
     if (fd >= 0) {

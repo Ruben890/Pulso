@@ -1,3 +1,4 @@
+void publicationTests();
 void descriptorTests();
 void handshakeTests();
 void wireTests();
@@ -17,6 +18,7 @@ void usbFilterTests();
 void preferenceTests();
 
 int main() {
+  publicationTests();
   descriptorTests();
   handshakeTests();
   wireTests();
