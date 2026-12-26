@@ -82,6 +82,19 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
     seen |= 1u << b;
   if (seen != 1023)
     return false;
+  if (json_object_object_get(obj.get(), "extraButtons")) {
+    auto extra = read("extraButtons", 54, 63);
+    if (extra.empty())
+      return false;
+    uint64_t used = 1023;
+    for (auto target : extra) {
+      auto bit = uint64_t{1} << target;
+      if (used & bit)
+        return false;
+      used |= bit;
+    }
+    map.insert(map.end(), extra.begin(), extra.end());
+  }
   auto validated = config.calibration;
   validated.travel = {};
   validated.triggerCurve = ControllerCalibration{}.triggerCurve;

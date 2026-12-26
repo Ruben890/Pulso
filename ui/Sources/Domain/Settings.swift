@@ -2,6 +2,7 @@ import Foundation
 
 struct Settings: Codable, Equatable {
   var buttons = Array(0..<10)
+  var extraButtons: [Int]?
   var percent = [12, 15]
   var measured = false
   var travel: [Int]?

@@ -72,14 +72,16 @@ ControllerState calibrated(ControllerState state, const ControllerConfiguration 
         static_cast<uint16_t>(std::lround(1023 * (t + (response - 100) / 100.0 * t * (1 - t))));
   }
   if (!config.buttonMap.empty()) {
-    if (config.buttonMap.size() > 16)
+    const auto count = config.buttonMap.size();
+    if (count > 16 && count != 64)
       return state;
-    uint64_t mapped = state.buttons & ~uint64_t{0xffff};
-    for (size_t i = 0; i < config.buttonMap.size(); i++) {
-      if (config.buttonMap[i] >= 16)
+    uint64_t mapped = count == 64 ? 0 : state.buttons & (~uint64_t{0} << count);
+    for (size_t i = 0; i < count; ++i) {
+      const auto target = config.buttonMap[i];
+      if (target >= count)
         return state;
-      if (state.buttons & (1u << i))
-        mapped |= 1u << config.buttonMap[i];
+      if (state.buttons & (uint64_t{1} << i))
+        mapped |= uint64_t{1} << target;
     }
     state.buttons = mapped;
   }

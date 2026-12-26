@@ -14,6 +14,14 @@ void hidStateTests() {
   config.buttonMap = {1, 0};
   assert(calibrated(*combined, config).buttons == combined->buttons);
   assert(extended.decode(wide, 1, Bytes{1, 0})->buttons == 65536);
+  config.buttonMap.clear();
+  for (unsigned i = 0; i < 64; ++i)
+    config.buttonMap.push_back(i);
+  std::swap(config.buttonMap[63], config.buttonMap[31]);
+  assert(calibrated(*combined, config).buttons == ((uint64_t{1} << 31) | 65536));
+  config.buttonMap.resize(10);
+  combined->buttons |= 1024;
+  assert(calibrated(*combined, config).buttons == combined->buttons);
   hid::Layout layout;
   layout.bits[1] = 80;
   constexpr std::array<unsigned, 10> usages{0x10030, 0x10031, 0x10032, 0x10035, 0x200c5,

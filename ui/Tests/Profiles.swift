@@ -1,6 +1,15 @@
 import Foundation
 
 func profileTests() throws {
+  var extended = Settings()
+  extended.extraButtons = Array((10..<64).reversed())
+  try extended.validate()
+  extended.extraButtons = Array(repeating: 10, count: 54)
+  do {
+    try extended.validate()
+    assertionFailure("Repeated targets")
+  } catch CocoaError.fileReadCorruptFile {}
+
   let data = try Data(contentsOf: URL(fileURLWithPath: "shared/fixtures/preferences.json"))
   var profile = try JSONDecoder().decode(Settings.self, from: data)
   profile.assign(0, to: 0)
