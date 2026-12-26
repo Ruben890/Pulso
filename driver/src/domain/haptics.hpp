@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <charconv>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -39,6 +40,8 @@ inline std::optional<Effect> parse(std::span<const std::string_view> args, Capab
     return {};
   return effect;
 }
+
+constexpr uint8_t scale(unsigned value, unsigned power) { return uint8_t((value * power + 50) / 100); }
 
 constexpr unsigned intensity(unsigned percent) { return percent * 65535u / 100; }
 } // namespace haptics

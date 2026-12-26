@@ -10,6 +10,7 @@ import Foundation
     try bluetoothTests()
     faceButtonTests()
     try gameSessionTests()
+    try profileVibrationTests()
     try bluetoothGameMapTests()
     try controllerArtworkTests()
     try calibrationTests()

@@ -102,3 +102,12 @@ Cuando el laboratorio no recibe sensores físicos, **Movimiento por stick** perm
 velocidades angulares. Elige un mando, una aplicación guardada, el stick, la sensibilidad, la zona
 muerta y la inversión de cada eje. **Mantener pulsados** exige todos los botones elegidos. La vista
 previa se activa temporalmente y guarda los ajustes por mando y aplicación. No publica sensores al juego.
+
+### Potencia por perfil
+
+Cada perfil conserva el interruptor y la potencia de vibración de su mando. Los perfiles anteriores
+usan 100 %. Desactivar mantiene la potencia elegida para la próxima activación. El adaptador de juegos
+GIP USB vuelve a leer el perfil periódicamente. La integración SDL3 para Xbox 045E:0B13 por Bluetooth
+recibe la potencia por identificador de sesión al abrir la aplicación. Reinicia el juego desde Pulso
+tras cambiarla. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
+ignorar estos ajustes.

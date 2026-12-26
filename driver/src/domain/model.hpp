@@ -44,6 +44,7 @@ struct ControllerConfiguration {
 
   ControllerCalibration calibration;
   Bytes buttonMap;
+  uint8_t motorPower = 100;
 };
 
 struct ControllerState {

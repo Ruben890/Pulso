@@ -133,6 +133,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   session.open(v);
   if (useGip)
     engine.opened();
+  std::atomic<uint8_t> motorPower{v.d.config.motorPower};
   std::unique_ptr<share::Server> server;
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
@@ -143,6 +144,9 @@ void run(Device &v, Mode mode, std::stop_token stop) {
               return;
             std::array<uint8_t, 13> command{};
             std::copy(bytes.begin(), bytes.end(), command.begin());
+            auto percent = motorPower.load();
+            for (size_t index = 6; index <= 9; ++index)
+              command[index] = haptics::scale(command[index], percent);
             session.stopEndpoint = i.out;
             if (session.output(i.out, command, 100)) {
               std::fill(command.begin() + 6, command.end(), 0);
@@ -189,10 +193,19 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     int r = input.read(n, stop);
     if (stop.stop_requested())
       return;
+    if (reload.apply(v.d.config)) {
+      motorPower.store(v.d.config.motorPower);
+      if (!v.d.config.motorPower && session.stopEndpoint) {
+        uint8_t stopAll[]{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
+        session.output(i.out, stopAll, 100);
+      }
+    }
     if (vibration && (r == 0 || r == LIBUSB_ERROR_TIMEOUT)) {
       if (auto request = publisher.take()) {
         session.stopEndpoint = i.out;
-        session.write(i, engine.rumble(request->left, request->right, request->duration));
+        session.write(i, engine.rumble(haptics::scale(request->left, v.d.config.motorPower),
+                                       haptics::scale(request->right, v.d.config.motorPower),
+                                       request->duration));
       }
     }
     if (r == LIBUSB_ERROR_TIMEOUT) {
@@ -233,7 +246,6 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         return;
       continue;
     }
-    reload.apply(v.d.config);
     auto outputState = calibrated(*s, v.d.config);
     if (useGip && v.d.config.buttonMap.size() <= 10)
       outputState.buttons |= s->buttons & gipusb::Engine::guideMask;

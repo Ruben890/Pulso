@@ -26,6 +26,10 @@ struct BluetoothGameSession {
     guard sessions.count <= 8, Set(sessions.map(\.connection)).count == sessions.count,
       !library.path.contains(",")
     else { throw CocoaError(.fileReadCorruptFile) }
-    return ["SDL3_DYNAMIC_API": library.path, "PULSO_BLE_V1": sessions.map(\.record).joined()]
+    let power = sessions.map { "\($0.connection),\($0.settings.motorPower);" }.joined()
+    return [
+      "SDL3_DYNAMIC_API": library.path, "PULSO_BLE_V1": sessions.map(\.record).joined(),
+      "PULSO_HAPTICS_V1": power,
+    ]
   }
 }

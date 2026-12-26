@@ -110,6 +110,16 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
         return false;
     std::copy(values.begin(), values.end(), validated.triggerCurve.begin());
   }
+  auto enabled = json_object_object_get(obj.get(), "vibrationEnabled");
+  auto strength = json_object_object_get(obj.get(), "vibrationStrength");
+  if (enabled && !json_object_is_type(enabled, json_type_boolean))
+    return false;
+  if (strength && (!json_object_is_type(strength, json_type_int) || json_object_get_int64(strength) < 1 ||
+                   json_object_get_int64(strength) > 100))
+    return false;
+  config.motorPower = strength ? json_object_get_int(strength) : 100;
+  if (enabled && !json_object_get_boolean(enabled))
+    config.motorPower = 0;
   config.buttonMap = std::move(map);
   for (int i = 0; i < 2; i++)
     validated.stickRadii[i] = (radii[i] * 32768 + 50) / 100;

@@ -1,6 +1,17 @@
 --- a/src/joystick/hidapi/SDL_hidapi_xboxone.c
 +++ b/src/joystick/hidapi/SDL_hidapi_xboxone.c
-@@ -1453,6 +1453,12 @@
+@@ -635,5 +635,9 @@
+         rumble_packet[4] = ctx->low_frequency_rumble;
+         rumble_packet[5] = ctx->high_frequency_rumble;
++        if (ctx->device->vendor_id == 0x045e && ctx->device->product_id == 0x0b13) {
++            extern void pulso_motor_power(const char *, Uint8 *);
++            pulso_motor_power(ctx->device->path, rumble_packet + 2);
++        }
+-
++
+         if (SDL_HIDAPI_SendRumbleWithCallbackAndUnlock(ctx->device, rumble_packet, sizeof(rumble_packet), HIDAPI_DriverXboxOne_RumbleSent, ctx) != sizeof(rumble_packet)) {
+             return SDL_SetError("Couldn't send rumble packet");
+@@ -1453,6 +1457,12 @@
 +/* Modified by Pulso: transform the physical Xbox BLE report in place. */
 +extern void pulso_xbox_ble(const char *path, Uint8 *data, int size);
 +

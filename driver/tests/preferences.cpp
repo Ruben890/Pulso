@@ -54,6 +54,15 @@ void preferenceTests() {
   assert(!loadPreferences(id, config));
   std::ofstream(profile) << valid;
   assert(loadPreferences(id, config) && config.calibration.travel[4] == 0);
+  assert(config.motorPower == 100);
+  auto writePower = [&](int value, bool enabled) {
+    std::ofstream(profile) << R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[1,2],"vibrationStrength":)"
+                           << value << R"(,"vibrationEnabled":)" << (enabled ? "true" : "false") << "}";
+    return loadPreferences(id, config);
+  };
+  assert(writePower(35, true) && config.motorPower == 35);
+  assert(!writePower(101, true) && config.motorPower == 35);
+  assert(writePower(35, false) && config.motorPower == 0);
   fs::rename(profile, folder / "other");
   fs::create_symlink(folder / "other", profile);
   assert(!loadPreferences(id, config));

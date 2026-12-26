@@ -1,3 +1,4 @@
+#include "domain/haptics.hpp"
 #include "domain/model.hpp"
 #include <array>
 #include <charconv>
@@ -147,5 +148,49 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
     }
   } catch (...) {
     // Keep native input when the optional configuration cannot be initialized.
+  }
+}
+
+extern "C" void pulso_motor_power(const char *path, uint8_t *motors) noexcept {
+  constexpr std::string_view prefix = "DevSrvsID:";
+  if (!path || !motors || !std::string_view(path).starts_with(prefix))
+    return;
+  const auto key = number(std::string_view(path).substr(prefix.size()));
+  if (!key || !*key)
+    return;
+  using Table = std::array<std::pair<uint64_t, uint8_t>, 8>;
+  static const auto levels = []() -> Table {
+    Table table{};
+    auto raw = std::getenv("PULSO_HAPTICS_V1");
+    if (!raw)
+      return {};
+    std::string_view input(raw);
+    if (input.size() > 256)
+      return {};
+    for (auto &entry : table) {
+      if (input.empty())
+        break;
+      auto end = input.find(';');
+      auto separator = input.find(',');
+      if (end == input.npos || separator >= end)
+        return {};
+      auto id = number(input.substr(0, separator));
+      auto level = number(input.substr(separator + 1, end - separator - 1));
+      if (!id || !*id || !level || *level > 100)
+        return {};
+      for (auto other : table)
+        if (other.first == *id)
+          return {};
+      entry = {*id, uint8_t(*level)};
+      input.remove_prefix(end + 1);
+    }
+    return input.empty() ? table : Table{};
+  }();
+  for (auto [id, power] : levels) {
+    if (id != *key)
+      continue;
+    for (size_t i = 0; i < 4; ++i)
+      motors[i] = haptics::scale(motors[i], power);
+    return;
   }
 }
