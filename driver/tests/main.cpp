@@ -1,3 +1,4 @@
+void handshakeTests();
 void wireTests();
 #include <iostream>
 void activityTests();
@@ -15,6 +16,7 @@ void usbFilterTests();
 void preferenceTests();
 
 int main() {
+  handshakeTests();
   wireTests();
   activityTests();
   sharingTests();

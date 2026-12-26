@@ -1,5 +1,6 @@
 #include "session.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "domain/protocol/gip_session.hpp"
 #include "features/calibration/calibration.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
@@ -88,7 +89,13 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     }
   }
   Session session;
+  gipusb::Engine engine;
+  bool useGip = v.d.protocol == Protocol::Gip && mode != Mode::Capture;
+  if (useGip)
+    engine.discover();
   session.open(v);
+  if (useGip)
+    engine.opened();
   std::unique_ptr<share::Server> server;
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
@@ -109,7 +116,10 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   }
   Publisher publisher;
   auto reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
-  if (mode != Mode::Capture)
+  if (useGip) {
+    session.write(i, engine.start());
+    engine.started();
+  } else if (mode != Mode::Capture)
     session.write(i, a->initialize());
   if (mode == Mode::Share)
     std::cout.put(1).flush();
@@ -136,6 +146,13 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     if (mode != Mode::Share && mode != Mode::Lab && !sampling && mode != Mode::Serve &&
         (mode != Mode::Test || packets++ < 6))
       std::cout << hexBytes(b.data(), n) << std::endl;
+    if (useGip) {
+      session.write(i, engine.receive({b.data(), size_t(n)}));
+      if (engine.status() == gipusb::Stage::Recovering) {
+        session.write(i, engine.start());
+        engine.started();
+      }
+    }
     auto s = a->parse({b.data(), size_t(n)});
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);
