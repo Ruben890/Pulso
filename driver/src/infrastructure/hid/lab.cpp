@@ -1,7 +1,9 @@
 #include "lab.hpp"
+#include "center.hpp"
 #include "domain/protocol/hid_state.hpp"
 #include "features/calibration/calibration.hpp"
 #include "infrastructure/usb/lab.hpp"
+#include <chrono>
 #include <stdexcept>
 
 namespace hid {
@@ -73,13 +75,29 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), buffer.size(), input, &session);
   IOHIDDeviceRegisterRemovalCallback(device, stop, &session);
   IOHIDDeviceScheduleWithRunLoop(device, loop, kCFRunLoopDefaultMode);
-  if (mode == Capture::Lab)
+  if (mode == Capture::Center && pad.vid == 0x045e && pad.pid == 0x0b13) {
+    // BLE may only report changes. Poll current axis values across the same measurement window.
+    XboxCenter center(device);
+    using Clock = std::chrono::steady_clock;
+    auto deadline = Clock::now() + std::chrono::seconds(5);
+    while (!session.removed && session.samples < 500 && Clock::now() < deadline) {
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+      if (session.removed)
+        break;
+      if (auto axes = center.read(device)) {
+        for (auto value : *axes)
+          std::cout << value << ' ';
+        std::cout << '\n';
+        ++session.samples;
+      }
+    }
+  } else if (mode == Capture::Lab)
     CFRunLoopRun();
   else
     CFRunLoopRunInMode(kCFRunLoopDefaultMode, mode == Capture::Circle ? 8 : 5, false);
   IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(device, 0);
-  if (session.removed || !session.samples)
+  if (session.removed || (!session.samples && mode != Capture::Center))
     throw std::runtime_error("No native HID input observed");
 }
 } // namespace hid

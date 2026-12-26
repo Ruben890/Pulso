@@ -15,7 +15,7 @@ extension Hub {
       guard
         try await Bridge.scan().contains(where: {
           $0.id == current.id && $0.registrationKey == current.registrationKey
-        }), pad == current
+        }), pad.id == current.id, pad.registrationKey == current.registrationKey
       else {
         return localized("El mando cambió o se desconectó. Vuelve a seleccionarlo.")
       }
