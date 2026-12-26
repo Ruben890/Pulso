@@ -46,7 +46,7 @@ La captura Bluetooth nativa reconoce reportes simples de 10 bytes y extendidos d
 
 Las búsquedas descartan eventos tardíos con el adaptador apagado o de un temporizador anterior. Las filas ya conocidas pueden cambiar de estado incluso con 64 candidatos. Ajustes distingue comprobación, fallo y falta de autorización.
 
-El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. La presencia de una arquitectura común no acredita la ABI ni la carga. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
+El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. Lee LC_ID_DYLIB sin cargar código del juego, valida el nombre y compara la versión mínima declarada por la biblioteca con la del adaptador. Este filtro no garantiza la presencia de todos los símbolos ni la carga efectiva. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
 
 ## Nintendo Switch
 

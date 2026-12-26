@@ -20,9 +20,12 @@ enum BluetoothRuntime {
     for folder in folders.compactMap({ $0 }) {
       for name in names {
         let candidate = folder.appendingPathComponent(name)
-        if FileManager.default.isReadableFile(atPath: candidate.path),
-          !architectures(candidate).isDisjoint(with: supported)
-        {
+        let common = architectures(candidate).intersection(supported)
+        for cpu in common {
+          guard let source = SDLIdentity.inspect(candidate, architecture: cpu),
+            let replacement = SDLIdentity.inspect(adapter, architecture: cpu),
+            replacement.supports(source)
+          else { continue }
           return adapter
         }
       }
