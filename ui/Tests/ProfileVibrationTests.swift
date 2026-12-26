@@ -8,6 +8,17 @@ func profileVibrationTests() throws {
   var settings = old
   settings.vibrationStrength = 45
   settings.vibrationEnabled = false
+  for preset in VibrationPreset.allCases {
+    precondition(preset.pattern.valid)
+    precondition(
+      preset.adjusted(to: 2).left == preset.pattern.low && preset.adjusted(to: 2).low == 0)
+    precondition(preset.pattern.levels(settings, capabilities: 3) == [0, 0, 0, 0])
+  }
+  settings.vibrationPattern = VibrationPreset.double.pattern
+  precondition(settings.vibrationPattern?.elapsed == 700)
+  precondition(
+    VibrationPattern(left: 100, right: 10).levels(old, capabilities: 2) == [0, 0, 100, 10])
+  precondition(!VibrationPattern(repeats: 4).valid)
   var book = ProfileBook()
   book.add("Standard", settings: old)
   book.add("Quiet", settings: settings)
@@ -15,6 +26,7 @@ func profileVibrationTests() throws {
   let restored = try JSONDecoder().decode(ProfileDocument.self, from: data)
   precondition(
     restored.settings.motorPower == 0 && restored.book.entries["Standard"]?.motorPower == 100)
+  precondition(restored.settings.vibrationPattern == VibrationPreset.double.pattern)
   var copy = restored.settings
   copy.vibrationEnabled = true
   precondition(copy.motorLevel(80) == 36 && copy.motorLevel(0) == 0)

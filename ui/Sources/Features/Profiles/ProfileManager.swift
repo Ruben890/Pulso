@@ -31,7 +31,7 @@ struct ProfileManager: View {
       }
       if !hub.invalid {
         if !hub.canEdit {
-          Text(localized("Perfil local. Este modelo solo admite personalización visual en Pulso."))
+          Text(localized("Perfil local. Las opciones disponibles dependen del mando."))
             .foregroundStyle(.orange)
         }
         if hub.canEdit {
@@ -40,6 +40,13 @@ struct ProfileManager: View {
               "Crea un perfil con los ajustes actuales. Los cambios que guardes en Configurar se aplicarán al perfil activo."
             )
           ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        HStack {
+          ProfileVibration()
+          Spacer()
+          Text(
+            hub.settings.motorPower == 0 ? localized("Desactivada") : "\(hub.settings.motorPower)%"
+          ).foregroundStyle(.secondary)
         }
         HStack {
           TextField(localized("Nombre del perfil"), text: $name).textFieldStyle(.roundedBorder)
@@ -59,7 +66,7 @@ struct ProfileManager: View {
               HStack {
                 Button {
                   if hub.profiles.activeName != entry { hub.activateProfile(entry) }
-                  if hub.profiles.activeName == entry { dismiss() }
+
                 } label: {
                   HStack {
                     VStack(alignment: .leading, spacing: 3) {

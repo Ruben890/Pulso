@@ -56,7 +56,7 @@ Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controll
 
 ## Probar vibración
 
-Abre **Probar → Probar vibración**. Ajusta la intensidad de cada canal disponible, la duración
+Abre **Probar → Vibración…** junto a **Gatillos…** o entra desde **Perfiles**. Ajusta la intensidad de cada canal disponible, la duración
 (50 a 1000 ms) y la cantidad de pulsos (1 a 3). Para aislar un canal deja los demás a cero.
 **Detener**, cerrar el panel o suspender el Mac interrumpe la secuencia. La orden de parada se
 reintenta una vez si falla. Un mando desconectado puede dejar de recibir órdenes. Cada efecto tiene
@@ -69,7 +69,7 @@ otros mandos HID con identidad inequívoca. Un dispositivo sin ruta confirmada p
 Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
 se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
 usar `build/controllerctl bluetooth pulse ID` con el identificador temporal de `native status`.
-El propietario confirmó la vibración física desde el laboratorio con el Xbox Bluetooth 045E:0B13. Firmware desconocido. Esta prueba no activa la vibración de juegos.
+El propietario confirmó la vibración física del Xbox Bluetooth 045E:0B13 y el PowerA USB 20D6:200C. Firmware desconocido. Esta prueba no activa la vibración de juegos.
 
 ## Comandos de Nintendo por Bluetooth
 
@@ -111,3 +111,9 @@ GIP USB vuelve a leer el perfil periódicamente. La integración SDL3 para Xbox 
 recibe la potencia por identificador de sesión al abrir la aplicación. Reinicia el juego desde Pulso
 tras cambiarla. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
 ignorar estos ajustes.
+
+Selecciona **Suave**, **Equilibrado**, **Intenso** o **Doble pulso** y ajusta los canales que quieras.
+La gráfica representa la orden prevista en el tiempo y refleja el porcentaje de potencia elegido.
+**Probar vibración** utiliza el borrador. **Guardar en el perfil** conserva el interruptor, la potencia
+y el patrón. **Cancelar** descarta el borrador. El patrón se usa para pruebas. En los juegos compatibles
+el efecto lo decide el juego y Pulso ajusta su potencia.

@@ -5,6 +5,7 @@ struct Settings: Codable, Equatable {
   var percent = [12, 15]
   var measured = false
   var travel: [Int]?
+  var vibrationPattern: VibrationPattern?
   var vibrationEnabled: Bool?
   var vibrationStrength: Int?
   var motorPower: Int {
