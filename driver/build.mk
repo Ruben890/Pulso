@@ -101,4 +101,4 @@ build/corehid: driver/probes/corehid.swift | build
 virtual-test: build/virtual-test
 	$<
 build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
-	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -o $@
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework IOKit -framework CoreFoundation -o $@

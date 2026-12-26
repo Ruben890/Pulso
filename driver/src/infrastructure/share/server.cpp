@@ -49,6 +49,8 @@ void Server::publish(std::span<const uint8_t> report, const ControllerState *sta
     frame.output = *state;
     frame.hasState = 1;
     latest = frame;
+    if (!clients.empty() && activity.changed(*state))
+      input.store(true, std::memory_order_relaxed);
   }
   for (int fd : clients)
     deliver(fd, frame);
@@ -57,14 +59,21 @@ void Server::publish(std::span<const uint8_t> report, const ControllerState *sta
 void Server::serve(std::stop_token stop, Writer write) {
   using Clock = std::chrono::steady_clock;
   auto last = Clock::now();
+  GameActivity power;
   while (!stop.stop_requested()) {
     std::array<pollfd, 17> events{};
     events[0] = {listener, POLLIN, 0};
     size_t count = 1;
     for (int fd : clients)
       events[count++] = {fd, POLLIN, 0};
-    if (!clients.empty())
+    // Keep power management off the USB delivery thread.
+    const bool changed = input.exchange(false, std::memory_order_relaxed);
+    if (!clients.empty()) {
       last = Clock::now();
+      power.update(changed, last);
+    } else {
+      power.release();
+    }
     if (Clock::now() - last > std::chrono::seconds(15)) {
       idle = true;
       return;

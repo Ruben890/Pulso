@@ -1,5 +1,6 @@
 #pragma once
 #include "channel.hpp"
+#include "game_activity.hpp"
 #include <atomic>
 #include <functional>
 #include <mutex>
@@ -14,6 +15,8 @@ class Server {
   std::mutex mutex;
   std::vector<int> clients;
   Frame latest;
+  InputActivity activity;
+  std::atomic<bool> input{false};
   std::atomic<bool> idle{false};
   std::jthread worker;
   using Writer = std::function<void(std::span<const uint8_t>)>;

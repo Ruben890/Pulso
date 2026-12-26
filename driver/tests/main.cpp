@@ -1,4 +1,5 @@
 #include <iostream>
+void activityTests();
 void sharingTests();
 void stickTests();
 void radialTests();
@@ -13,6 +14,7 @@ void usbFilterTests();
 void preferenceTests();
 
 int main() {
+  activityTests();
   sharingTests();
   stickTests();
   radialTests();
