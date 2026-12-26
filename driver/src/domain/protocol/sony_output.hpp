@@ -16,7 +16,7 @@ struct Output {
 
   static std::optional<Output> detect(int vid, int pid, Link link, const hid::Layout &layout) {
     const auto model = family(vid, pid);
-    if (model != Family::DualShock4 && model != Family::DualSense)
+    if (model != Family::DualShock4 && !isDualSense(model))
       return {};
     const bool ds4 = model == Family::DualShock4;
     const bool bt = link == Link::Bluetooth;
@@ -34,7 +34,7 @@ struct Output {
     auto &bytes = result.bytes;
     const bool bt = link == Link::Bluetooth;
     const bool ds4 = model == Family::DualShock4;
-    if ((!ds4 && model != Family::DualSense) || length != (bt ? 78u : (ds4 ? 32u : 48u)))
+    if ((!ds4 && !isDualSense(model)) || length != (bt ? 78u : (ds4 ? 32u : 48u)))
       return {};
     result.length = length;
     bytes[0] = id;
