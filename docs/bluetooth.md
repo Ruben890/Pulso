@@ -50,7 +50,7 @@ El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SD
 
 ## Nintendo Switch
 
-El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. Los datos inerciales y de batería solo están disponibles en el núcleo. No se envían subcomandos de configuración al mando.
+El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. El laboratorio muestra la última muestra inercial del reporte. Los subcomandos se solicitan explícitamente desde la herramienta de diagnóstico.
 
 Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
 
@@ -65,6 +65,10 @@ duración limitada. Consulta la [matriz de vibración](compatibility-matrix.md#v
 El laboratorio comprueba el descriptor en Xbox Bluetooth y consulta las capacidades de SDL3 para
 otros mandos HID con identidad inequívoca. Un dispositivo sin ruta confirmada puede mostrar
 **Vibración no disponible**. La prueba usa únicamente los dos motores principales.
+
+Si SDL3 no anuncia vibración, Pulso comprueba si GameController reconoce un único mando físico con nombre coincidente y dos actuadores de empuñadura. En ese caso usa Core Haptics. Si esta opción tampoco está disponible, el laboratorio comprueba los formatos Sony conocidos. Un error de escritura interrumpe la prueba sin repetir el efecto por otra ruta.
+
+En **Probar → Sensores → Calibrar giroscopio**, deja el mando quieto durante dos segundos. Pulso exige 40 muestras como mínimo, gravedad estable e intervalos inferiores o iguales a 100 ms. Si detecta movimiento conserva la compensación anterior. **Restablecer** elimina la compensación del mando seleccionado. Este ajuste afecta al laboratorio. Los juegos que leen directamente el sensor mantienen su propia calibración.
 
 Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
 se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
@@ -103,7 +107,7 @@ velocidades angulares. Elige un mando, una aplicación guardada, el stick, la se
 muerta y la inversión de cada eje. **Mantener pulsados** exige todos los botones elegidos. La vista
 previa se activa temporalmente y guarda los ajustes por mando y aplicación.
 
-En Xbox Bluetooth 045E:0B13 puedes activar **Enviar como giroscopio al abrir con SDL3**.
+En Xbox Bluetooth 045E:0B13 y en mandos HIDAPI identificados con seis ejes, botones estándar y sin sensores expuestos puedes activar **Enviar como giroscopio al abrir con SDL3**.
 Al volver a abrir un juego compatible desde Pulso, el mismo mando ofrece velocidad angular derivada
 del stick en radianes por segundo. El juego debe habilitar el giroscopio. El eje vertical controla
 la inclinación y el horizontal el giro. La curva cuadrática suaviza el centro. Al volver al centro
@@ -117,8 +121,7 @@ la lectura en un juego real.
 
 Cada perfil conserva el interruptor y la potencia de vibración de su mando. Los perfiles anteriores
 usan 100 %. Desactivar mantiene la potencia elegida para la próxima activación. El adaptador de juegos
-GIP USB vuelve a leer el perfil periódicamente. El adaptador SDL3 aplica la potencia a las solicitudes de vibración de HIDAPI cuando puede asociar el mando registrado con su identificador de sesión USB o Bluetooth al arrancar. Se rechazan identificadores duplicados. Esto requiere que SDL admita el efecto. La ruta de Xbox Bluetooth 045E:0B13 también permite ofrecer al juego un giroscopio derivado del stick si se activa en el perfil del juego. Reinicia el juego desde Pulso
-tras cambiarla. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
+GIP USB vuelve a leer el perfil periódicamente. El adaptador SDL3 aplica la potencia a las solicitudes de vibración de HIDAPI cuando puede asociar el mando registrado con su identificador de sesión USB o Bluetooth al arrancar. Se rechazan identificadores duplicados. Esto requiere que SDL admita el efecto. Pulso vuelve a leer los perfiles mientras el juego sigue abierto. La potencia cambia en la siguiente solicitud de vibración tras la recarga. En Xbox BLE 045E:0B13 también se actualizan mapeo, zonas muertas, recorridos y curvas. Las opciones de movimiento se actualizan para sensores ya registrados. Abre de nuevo el juego si activas el sensor por primera vez, cambias de mando o el juego no permite leer la configuración local. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
 ignorar estos ajustes.
 
 Selecciona **Suave**, **Equilibrado**, **Intenso** o **Doble pulso** y ajusta los canales que quieras.
