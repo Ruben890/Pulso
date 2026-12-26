@@ -5,6 +5,7 @@
 #include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
+#include "infrastructure/usb/context.hpp"
 #include "infrastructure/usb/session.hpp"
 #include "signature.hpp"
 #include <iostream>
@@ -28,25 +29,6 @@ int execute(const Args &args) {
   }
   if (args == Args{"benchmark"}) {
     std::cout << dump(diagnostics::benchmark()) << std::endl;
-    return 0;
-  }
-  Profiles profiles;
-  if (args == Args{"transport"} || args == Args{"protocol"}) {
-    auto result = diagnostics::summary(profiles, Inventory(profiles));
-    auto rows = json_object_object_get(result.get(), "observedInterfaces");
-    for (size_t n = 0; n < json_object_array_length(rows); ++n)
-      json_object_object_del(json_object_array_get_idx(rows, n),
-                             args.front() == "transport" ? "protocol" : "transport");
-    std::cout << dump(result) << std::endl;
-    return 0;
-  }
-  if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
-    std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
-    return 0;
-  }
-  if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
-      args == Args{"profiles", "validate"}) {
-    std::cout << dump(profiles.all) << std::endl;
     return 0;
   }
   if (args == Args{"protocols"}) {
@@ -89,6 +71,26 @@ int execute(const Args &args) {
   }
   if (args == Args{"compatibility"})
     return compatibility();
+  if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
+      args == Args{"profiles", "validate"}) {
+    std::cout << dump(Profiles().all) << std::endl;
+    return 0;
+  }
+  UsbContext usb;
+  Profiles profiles;
+  if (args == Args{"transport"} || args == Args{"protocol"}) {
+    auto result = diagnostics::summary(profiles, Inventory(profiles));
+    auto rows = json_object_object_get(result.get(), "observedInterfaces");
+    for (size_t n = 0; n < json_object_array_length(rows); ++n)
+      json_object_object_del(json_object_array_get_idx(rows, n),
+                             args.front() == "transport" ? "protocol" : "transport");
+    std::cout << dump(result) << std::endl;
+    return 0;
+  }
+  if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
+    std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
+    return 0;
+  }
   if (args == Args{"serve"}) {
     serve();
     return 0;
@@ -189,12 +191,6 @@ int execute(const Args &args) {
 
 int main(int argc, char **argv) {
   try {
-    check(libusb_init_context(nullptr, nullptr, 0));
-
-    struct ContextGuard {
-      ~ContextGuard() { libusb_exit(nullptr); }
-    } guard;
-
     return execute({argv + 1, argv + argc});
   } catch (const std::exception &e) {
     std::cerr << e.what() << std::endl;
