@@ -429,7 +429,6 @@
 "Contacto" = "Contacto";
 "Escala nominal · Sin calibración de fábrica" = "Escala nominal · Sin calibración de fábrica";
 "Movimiento por stick" = "Movimiento por stick";
-"Vista previa local. No envía datos a juegos ni cambia los ejes originales." = "Vista previa local. No envía datos a juegos ni cambia los ejes originales.";
 "Predeterminado" = "Predeterminado";
 "Activar vista previa" = "Activar vista previa";
 "Invertir X" = "Invertir X";
@@ -452,3 +451,7 @@
 "Porcentaje tras aplicar la potencia del perfil." = "Porcentaje tras aplicar la potencia del perfil.";
 "Detener lectura" = "Detener lectura";
 "Elige un patrón para probarlo. Los juegos compatibles usan su propio patrón y la potencia guardada." = "Elige un patrón para probarlo. Los juegos compatibles usan su propio patrón y la potencia guardada.";
+"El stick conserva su función original. Elige una combinación que no interfiera con el juego." = "El stick conserva su función original. Elige una combinación que no interfiera con el juego.";
+"Curva cuadrática" = "Curva cuadrática";
+"Enviar como giroscopio al abrir con SDL3" = "Enviar como giroscopio al abrir con SDL3";
+"Alternar al pulsar la combinación en el juego" = "Alternar al pulsar la combinación en el juego";

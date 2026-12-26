@@ -101,7 +101,17 @@ durante una nueva ventana aún puede ser ambiguo. Comprueba el efecto físico tr
 Cuando el laboratorio no recibe sensores físicos, **Movimiento por stick** permite previsualizar
 velocidades angulares. Elige un mando, una aplicación guardada, el stick, la sensibilidad, la zona
 muerta y la inversión de cada eje. **Mantener pulsados** exige todos los botones elegidos. La vista
-previa se activa temporalmente y guarda los ajustes por mando y aplicación. No publica sensores al juego.
+previa se activa temporalmente y guarda los ajustes por mando y aplicación.
+
+En Xbox Bluetooth 045E:0B13 puedes activar **Enviar como giroscopio al abrir con SDL3**.
+Al volver a abrir un juego compatible desde Pulso, el mismo mando ofrece velocidad angular derivada
+del stick en radianes por segundo. El juego debe habilitar el giroscopio. El eje vertical controla
+la inclinación y el horizontal el giro. La curva cuadrática suaviza el centro. Al volver al centro
+la velocidad es cero. Una combinación puede alternar la salida con cada pulsación dentro del juego.
+La vista previa usa pulsación mantenida. Los botones y ejes originales siguen activos, así que evita
+combinaciones asignadas a otras acciones. Predeterminado se usa si no hay un ajuste específico.
+Se verificaron la conversión y el aislamiento por sesión con pruebas automatizadas. Falta validar
+la lectura en un juego real.
 
 ### Potencia por perfil
 

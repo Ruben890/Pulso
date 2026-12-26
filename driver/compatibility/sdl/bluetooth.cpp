@@ -1,5 +1,6 @@
 #include "domain/haptics.hpp"
 #include "domain/model.hpp"
+#include "stick_motion.hpp"
 #include <array>
 #include <charconv>
 #include <cstdlib>
@@ -193,4 +194,29 @@ extern "C" void pulso_motor_power(const char *path, uint8_t *motors) noexcept {
       motors[i] = haptics::scale(motors[i], power);
     return;
   }
+}
+
+extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int size, uint8_t *state,
+                                   float *out) noexcept {
+  constexpr std::string_view prefix = "DevSrvsID:";
+  if (!path || !std::string_view(path).starts_with(prefix))
+    return false;
+  const auto id = number(std::string_view(path).substr(prefix.size()));
+  if (!id || !*id)
+    return false;
+  static const auto bindings = [] {
+    auto env = std::getenv("PULSO_STICK_V1");
+    return stickmotion::parse(env ? env : "");
+  }();
+  for (const auto &binding : bindings) {
+    if (binding.session != *id)
+      continue;
+    if (!data)
+      return true;
+    if (size < 17 || data[0] != 1 || !state || !out)
+      return false;
+    stickmotion::sample(binding, data, *state, out);
+    return true;
+  }
+  return false;
 }

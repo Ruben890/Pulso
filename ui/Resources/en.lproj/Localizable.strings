@@ -429,7 +429,6 @@
 "Contacto" = "Touch";
 "Escala nominal · Sin calibración de fábrica" = "Nominal scale · No factory calibration";
 "Movimiento por stick" = "Stick motion";
-"Vista previa local. No envía datos a juegos ni cambia los ejes originales." = "Local preview. Sends no data to games and preserves original axes.";
 "Predeterminado" = "Default";
 "Activar vista previa" = "Enable preview";
 "Invertir X" = "Invert X";
@@ -452,3 +451,7 @@
 "Porcentaje tras aplicar la potencia del perfil." = "Percentage after applying profile strength.";
 "Detener lectura" = "Stop input capture";
 "Elige un patrón para probarlo. Los juegos compatibles usan su propio patrón y la potencia guardada." = "Choose a test pattern. Compatible games use their own pattern and the saved strength.";
+"El stick conserva su función original. Elige una combinación que no interfiera con el juego." = "The stick keeps its original function. Choose a combination that does not conflict with the game.";
+"Curva cuadrática" = "Quadratic curve";
+"Enviar como giroscopio al abrir con SDL3" = "Send as gyroscope when launching with SDL3";
+"Alternar al pulsar la combinación en el juego" = "Toggle when pressing the combination in game";

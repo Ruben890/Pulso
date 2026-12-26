@@ -66,7 +66,7 @@ import UniformTypeIdentifiers
       do {
         let sessions = try bluetoothProfiles()
         if !sessions.isEmpty, let library = BluetoothRuntime.library(for: bundle) {
-          bluetooth = try BluetoothGameSession.environment(sessions, library: library)
+          bluetooth = try BluetoothGameSession.environment(sessions, library: library, game: url.path)
           calibrated = true
         } else {
           bluetooth[BluetoothGameMap.environmentKey] = try BluetoothGameMap.mapping(

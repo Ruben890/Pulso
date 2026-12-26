@@ -17,6 +17,22 @@ func gameSessionTests() throws {
   let library = URL(fileURLWithPath: "/Applications/Pulso.app/Contents/Frameworks/PulsoSDL3.dylib")
   let result = try BluetoothGameSession.environment([first, second], library: library)
   precondition(result["PULSO_HAPTICS_V1"] == "41,0;42,45;")
+  let suite = UUID().uuidString
+  let defaults = UserDefaults(suiteName: suite)!
+  defer { defaults.removePersistentDomain(forName: suite) }
+  let game = "/Games/Example.app"
+  var motion = StickMotion()
+  motion.gameOutput = true
+  motion.activation = 3
+  motion.toggle = true
+  let key = StickMotion.key(first.registration, game: game)
+  defaults.set(try JSONEncoder().encode(motion), forKey: key)
+  let mapped = try BluetoothGameSession.environment(
+    [first, second], library: library, game: game, defaults: defaults)
+  precondition(mapped["PULSO_STICK_V1"] == "41,1,180,12,8,3;")
+  let other = try BluetoothGameSession.environment(
+    [first, second], library: library, game: "Other", defaults: defaults)
+  precondition(other["PULSO_STICK_V1"] == "")
   let data = result["PULSO_BLE_V1"]!
   precondition(data.hasPrefix("41,5,15,") && data.contains(";42,22,15,"))
   precondition(data.split(separator: ";").allSatisfy { $0.split(separator: ",").count == 28 })

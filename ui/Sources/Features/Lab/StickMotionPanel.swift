@@ -10,8 +10,12 @@ struct StickMotionPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text(localized("Movimiento por stick")).font(.headline)
-      Text(localized("Vista previa local. No envía datos a juegos ni cambia los ejes originales."))
-        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      Text(
+        localized(
+          "El stick conserva su función original. Elige una combinación que no interfiera con el juego."
+        )
+      )
+      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       Picker(localized("Aplicación"), selection: $game) {
         Text(localized("Predeterminado")).tag("")
         ForEach(games, id: \.self) { path in
@@ -28,6 +32,7 @@ private struct StickOptions: View {
   @ObservedObject var lab: LabSession
   let enabled: Bool
   let count: Int
+  let canSend: Bool
   @AppStorage private var saved: Data
   @State private var profile = StickMotion()
 
@@ -35,11 +40,25 @@ private struct StickOptions: View {
     self.lab = lab
     self.enabled = enabled
     count = pad.buttonCount
-    let key = "stickMotion." + pad.registrationKey + "." + Data(game.utf8).base64EncodedString()
+    canSend = pad.isBluetooth && pad.editable
+    let key = StickMotion.key(pad.registrationKey, game: game)
     _saved = AppStorage(wrappedValue: Data(), key)
   }
 
   var body: some View {
+    Toggle(
+      localized("Curva cuadrática"),
+      isOn: Binding(get: { profile.quadratic == true }, set: { profile.quadratic = $0 }))
+    if canSend {
+      Toggle(
+        localized("Enviar como giroscopio al abrir con SDL3"),
+        isOn: Binding(get: { profile.gameOutput == true }, set: { profile.gameOutput = $0 }))
+      if profile.activation != 0 {
+        Toggle(
+          localized("Alternar al pulsar la combinación en el juego"),
+          isOn: Binding(get: { profile.toggle == true }, set: { profile.toggle = $0 }))
+      }
+    }
     Picker("Stick", selection: $profile.stick) {
       Text(localized("Izquierdo")).tag(StickMotion.Side.left)
       Text(localized("Derecho")).tag(StickMotion.Side.right)
@@ -62,6 +81,7 @@ private struct StickOptions: View {
       ForEach(0..<count, id: \.self) { index in
         Button {
           profile.activation ^= 1 << index
+          if profile.activation == 0 { profile.toggle = false }
         } label: {
           if profile.activation & (1 << index) != 0 {
             Label("#\(index+1)", systemImage: "checkmark")
@@ -75,7 +95,7 @@ private struct StickOptions: View {
     Text(String(format: "X  %+.1f °/s     Y  %+.1f °/s", velocity.x, velocity.y))
       .monospacedDigit()
       .onAppear {
-        if let initial = try? JSONDecoder().decode(StickMotion.self, from: saved) {
+        if let initial = try? JSONDecoder().decode(StickMotion.self, from: saved), initial.valid {
           profile = initial
         }
       }

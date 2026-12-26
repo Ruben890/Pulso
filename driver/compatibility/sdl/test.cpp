@@ -1,3 +1,4 @@
+#include "stick_test.hpp"
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -8,6 +9,7 @@ extern "C" void pulso_xbox_ble(const char *, uint8_t *, int) noexcept;
 extern "C" void pulso_motor_power(const char *, uint8_t *) noexcept;
 
 int main() {
+  stickTests();
   assert(!setenv("PULSO_HAPTICS_V1", "41,0;42,50;", 1));
   std::array<uint8_t, 4> motors{10, 20, 80, 100};
   pulso_motor_power("DevSrvsID:43", motors.data());
