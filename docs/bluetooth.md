@@ -8,7 +8,7 @@ Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos
 
 **Enlazados y cercanos** permite localizar dispositivos Classic por clase y candidatos LE que anuncian el servicio HID y el nombre exacto de un modelo reconocido. Una marca o un servicio HID por sí solos no bastan. Estos últimos requieren confirmación por macOS. Los dispositivos que no anuncian su nombre o usan un protocolo propio pueden no aparecer en la búsqueda. Abre **Ajustes de Bluetooth** para completar el emparejamiento.
 
-En la ficha del mando seleccionado, Pulso consulta el nivel de batería que expone macOS. Mientras Inicio está abierto, Pulso consulta cada 30 segundos la energía de los accesorios con `pmset -g accps`. Si ya tiene permiso de Bluetooth, también puede leer el servicio de batería de un mando conectado. Cuando hay varios mandos iguales, solo usa el dato si puede identificar el dispositivo. **Batería no disponible** indica que no hay una lectura fiable.
+Inicio, Bluetooth y la barra de menús comparten el porcentaje de cada mando. Pulso consulta los accesorios de macOS cada 10 segundos mientras haya mandos Bluetooth activos, incluso con Inicio cerrado. Con permiso de Bluetooth, también lee el servicio de batería del mando y escucha sus avisos cuando están disponibles. La lectura directa caduca si deja de renovarse. Cuando hay varios mandos iguales, Pulso solo asigna lecturas que puede asociar con un mando concreto. Una raya en el panel compacto indica que todavía no hay una lectura fiable. Haz clic fuera del panel para cerrarlo.
 
 Para cortar la conexión desde Inicio, pulsa **Desconectar** en el mando correspondiente y confirma. Pulso comprueba el resultado. Si macOS mantiene la conexión, abre **Ajustes de Bluetooth** desde el aviso y desconecta el mando allí. La desconexión conserva los perfiles y el vínculo. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Los detalles técnicos de conexión se consultan en **Ajustes → Adaptador**.
 
@@ -112,8 +112,10 @@ Al volver a abrir un juego compatible desde Pulso, el mismo mando ofrece velocid
 del stick en radianes por segundo. El juego debe habilitar el giroscopio. El eje vertical controla
 la inclinación y el horizontal el giro. La curva cuadrática suaviza el centro. Al volver al centro
 la velocidad es cero. Una combinación puede alternar la salida con cada pulsación dentro del juego.
-La vista previa usa pulsación mantenida. Los botones y ejes originales siguen activos, así que evita
-combinaciones asignadas a otras acciones. Predeterminado se usa si no hay un ajuste específico.
+La vista previa usa pulsación mantenida. Evita combinaciones que el juego use para otras acciones.
+Pulso usa el perfil predeterminado si no hay un ajuste específico.
+
+La sensibilidad Y sigue a X hasta que la ajustes por separado. **Restaurar** devuelve el perfil de movimiento seleccionado a sus valores iniciales. **Suavizar movimiento en el juego** suaviza los cambios de velocidad con una constante de 25 ms. El stick vuelve a cero al soltarlo. En Xbox Bluetooth 045E:0B13 puedes activar **Reservar el stick para el giroscopio activo** para que el juego reciba ese stick centrado mientras controla el movimiento. Los botones de activación conservan su función.
 Se verificaron la conversión y el aislamiento por sesión con pruebas automatizadas. Falta validar
 la lectura en un juego real.
 
