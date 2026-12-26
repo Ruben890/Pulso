@@ -37,7 +37,7 @@ El indicador DSU muestra el estado del servidor, la frecuencia configurada, el s
 ![DSU en el Mac con puerto 26760 y frecuencia de 100 Hz](images/dsu.png)
 
 1. Selecciona un mando en Inicio y abre **Giroscopio → DSU…** o **Probar → DSU…**. Activa la detección de mandos en Pulso.
-2. Selecciona un slot libre entre 0 y 3. Para dos mandos, repite el proceso en la segunda ficha con otro slot.
+2. Junto a **Slot del mando**, pulsa **Sin asignar** y elige **Slot 0** si está libre. También puedes pulsar **Asignar Slot 0** en el panel derecho. El botón propone el primer número disponible del 0 al 3. Pulso guarda la selección automáticamente. Para un segundo mando, elige otro slot. Para liberar el del mando actual, vuelve a elegir **Sin asignar**. El icono ⓘ junto al selector explica estos pasos.
 3. Deja el puerto en `26760` y empieza con 100 Hz. Pulsa **Iniciar**. Si el puerto está ocupado, elige otro entre 1024 y 65535 y cámbialo también en el cliente.
 4. Los perfiles nuevos usan **Automática**. Los perfiles existentes conservan la fuente guardada. Elige **Stick** si quieres forzar la entrada virtual. **Sensor físico** necesita muestras inerciales. **Híbrida** añade rotación y gestos sobre los sensores y usa la orientación virtual cuando faltan.
 5. En reposo, comprueba una aceleración de aproximadamente 1 g de magnitud y velocidad angular cercana a cero. Prueba un giro y pulsa **Recentrar**. Para corregir el sesgo del sensor físico usa **Giroscopio → Calibrar giroscopio**.

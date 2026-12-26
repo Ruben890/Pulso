@@ -11,9 +11,9 @@ struct MotionServerScreen: View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         Text("DSU · Cemuhook").font(.title.bold())
+        HelpIcon(.dsu)
         Text(pad.title).lineLimit(1).foregroundStyle(.secondary)
         Spacer()
-
       }
       Divider()
       HStack(alignment: .top, spacing: 20) {
@@ -39,17 +39,20 @@ struct MotionServerScreen: View {
                   .orange)
             }
             Toggle(localized("Iniciar DSU al abrir Pulso"), isOn: $automatic)
-            Picker(
-              localized("Slot del mando"),
-              selection: Binding(
-                get: { server.assignments[pad.sharedKey] ?? -1 },
-                set: { server.assign(pad.sharedKey, index: $0) })
-            ) {
-              Text(localized("Sin asignar")).tag(-1)
-              ForEach(0..<4, id: \.self) { index in
-                Text("Slot \(index)").tag(index).disabled(
-                  server.assignments.contains { $0.value == index && $0.key != pad.sharedKey })
+            HStack {
+              Picker(
+                localized("Slot del mando"),
+                selection: Binding(
+                  get: { server.assignments[pad.sharedKey] ?? -1 },
+                  set: { server.assign(pad.sharedKey, index: $0) })
+              ) {
+                Text(localized("Sin asignar")).tag(-1)
+                ForEach(0..<4, id: \.self) { index in
+                  Text("Slot \(index)").tag(index).disabled(
+                    server.assignments.contains { $0.value == index && $0.key != pad.sharedKey })
+                }
               }
+              HelpIcon(.dsuSlot)
             }
             ForEach(server.assignments.keys.sorted(), id: \.self) { key in
               if key != pad.sharedKey, let index = server.assignments[key] {
@@ -74,11 +77,24 @@ struct MotionServerScreen: View {
         Divider()
         VStack(alignment: .leading, spacing: 16) {
           Text(localized("Salida DSU")).font(.headline)
-          if server.running, server.assignments[pad.sharedKey] != nil {
-            MotionTraceView(server: server, pad: pad).id(server.assignments[pad.sharedKey])
-          } else {
-            Text(localized("Asigna un slot e inicia DSU para ver la salida.")).foregroundStyle(
+          if let slot = server.assignments[pad.sharedKey] {
+            if server.running {
+              MotionTraceView(server: server, pad: pad).id(slot)
+            } else {
+              Text(localized("Pulsa Iniciar para enviar el movimiento."))
+            }
+            Divider()
+            Text(localized("En el emulador, activa Cemuhook y usa estos valores.")).foregroundStyle(
               .secondary)
+            Text("127.0.0.1  ·  \(String(server.port))  ·  Slot \(slot)").monospacedDigit()
+              .textSelection(.enabled)
+          } else if let free = (0..<4).first(where: { !server.assignments.values.contains($0) }) {
+            Text(localized("Abre Sin asignar en Slot del mando o usa el primer slot libre."))
+            Button(localized("Asignar Slot %ld", free)) {
+              server.assign(pad.sharedKey, index: free)
+            }.buttonStyle(.borderedProminent)
+          } else {
+            Text(localized("Los cuatro slots están ocupados. Libera uno que ya no uses."))
           }
         }.frame(width: 350)
       }

@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum HelpTopic: String {
+  case dsu = "DSU · Cemuhook"
+  case dsuSlot = "Slot del mando"
   case deadzone = "Zona muerta"
   case input = "Entrada y salida"
   case rate = "Frecuencia USB"
@@ -15,6 +17,14 @@ enum HelpTopic: String {
 
   var explanation: String {
     switch self {
+    case .dsu:
+      localized(
+        "DSU envía el movimiento de tu mando a un emulador compatible en este Mac. Elige un slot libre y pulsa Iniciar. En el emulador activa Cemuhook y usa 127.0.0.1, el puerto de esta ventana y el mismo slot. Los Hz indican cuántas veces por segundo se envían datos."
+      )
+    case .dsuSlot:
+      localized(
+        "Un slot identifica un mando en DSU. Abre Sin asignar y elige Slot 0 si está disponible. Usa un número distinto para cada mando, del 0 al 3. Pulso guarda la selección. Para liberar el slot de este mando, vuelve a elegir Sin asignar."
+      )
     case .deadzone:
       localized(
         "Es el área alrededor del centro que Pulso ignora para evitar movimiento involuntario. Con un 7 %, un desplazamiento del 5 % se queda en cero. Si la aumentas demasiado, perderás movimientos pequeños."
