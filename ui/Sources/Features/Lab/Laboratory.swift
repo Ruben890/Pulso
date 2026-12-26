@@ -35,7 +35,13 @@ struct Laboratory: View {
             : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
         )
         .monospacedDigit()
-        if !pad.isOffline, let registry = pad.isBluetooth ? pad.connection : pad.hapticRegistry {
+        if !pad.isOffline, let motors = pad.usbMotors, let connection = pad.connection {
+          PulseButton(connection: connection, direct: false, usbDevice: pad.id, usbMotors: motors)
+            .id(connection).disabled(lab.active || lab.starting)
+            .help(localized("Detén la lectura para probar la vibración USB."))
+        } else if !pad.isOffline,
+          let registry = pad.isBluetooth ? pad.connection : pad.hapticRegistry
+        {
           PulseButton(connection: registry, direct: pad.isBluetooth && pad.hid?.pulseAvailable == 1)
             .id(registry).disabled(!hub.active)
         } else if !pad.isOffline {

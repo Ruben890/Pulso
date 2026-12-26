@@ -3,6 +3,8 @@ import SwiftUI
 struct PulseButton: View {
   let connection: String
   let direct: Bool
+  var usbDevice: String? = nil
+  var usbMotors: Int? = nil
   @State private var options = false
   @State private var capabilities: Int?
   @State private var low = 25.0
@@ -15,7 +17,8 @@ struct PulseButton: View {
   @State private var failed = false
 
   private var tool: URL {
-    Bridge.bin.appendingPathComponent(direct ? "controllerctl" : "pulso-haptics")
+    Bridge.bin.appendingPathComponent(
+      direct || usbDevice != nil ? "controllerctl" : "pulso-haptics")
   }
 
   var body: some View {
@@ -86,6 +89,10 @@ struct PulseButton: View {
   }
 
   private func detect() async {
+    if let usbMotors {
+      capabilities = usbMotors
+      return
+    }
     if direct {
       capabilities = 3
       return
@@ -107,10 +114,12 @@ struct PulseButton: View {
     let input = Pipe()
     process.executableURL = tool
     let values = [caps & 1 == 0 ? 0 : low, caps & 1 == 0 ? 0 : high, left, right, duration]
-    process.arguments =
-      (direct ? ["bluetooth", "pulse"] : []) + [connection] + values.map { String(Int($0)) } + [
-        String(repeats)
-      ]
+    let parameters = [connection] + values.map { String(Int($0)) } + [String(repeats)]
+    if let usbDevice {
+      process.arguments = ["usb-pulse"] + parameters + ["--device", usbDevice]
+    } else {
+      process.arguments = (direct ? ["bluetooth", "pulse"] : []) + parameters
+    }
     process.standardInput = input
     process.terminationHandler = { child in
       DispatchQueue.main.async {

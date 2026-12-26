@@ -17,6 +17,9 @@ void handshakeTests() {
   assert(a.receive(input).data.empty() && a.status() == Stage::Negotiating);
   input.resize(18);
   assert(a.receive(input).data[2] == 7 && a.status() == Stage::InputActive && gip().parse(input));
+  auto triggers = a.rumble(0, 0, 10, 75, 50);
+  assert(triggers.data[5] == 15 && triggers.data[6] == 75 && triggers.data[7] == 50);
+  assert(a.rumble(0, 0, 10, 101, 0).data.empty());
   auto raw = gip().parse(input);
   raw->axes[1] = 777;
   assert(a.mergeGuide(raw)->buttons == 0);

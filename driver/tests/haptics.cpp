@@ -1,3 +1,4 @@
+#include "domain/protocol/usb_haptics.hpp"
 #include "domain/protocol/xbox_ble.hpp"
 #include "features/haptics/play.hpp"
 #include <cassert>
@@ -23,6 +24,25 @@ struct Fixture {
 
 void hapticTests() {
   using namespace haptics;
+  ControllerDescriptor device{};
+  device.port = {1, 0, 0, 255, 0x47, 0xd0, 0x81, 2, 64};
+  device.protocol = Protocol::Gip;
+  device.identity.vid = 0x20d6;
+  device.identity.pid = 0x200c;
+  assert(!usbCapabilities(device).rumble);
+  device.approved = true;
+  assert(usbCapabilities(device).rumble && !usbCapabilities(device).triggers);
+  device.identity.vid = 0x045e;
+  device.identity.pid = 0x0b12;
+  assert(usbCapabilities(device).triggers);
+  device.port.out = 0x82;
+  assert(!usbCapabilities(device).rumble);
+  device.port = {1, 0, 0, 255, 93, 1, 0x81, 2, 32};
+  device.protocol = Protocol::X360;
+  device.identity.pid = 0x028e;
+  assert(usbCapabilities(device).rumble && !usbCapabilities(device).triggers);
+  device.state = ControllerConnectionState::Native;
+  assert(!usbCapabilities(device).rumble);
   static_assert(xboxble::encode({25, 20, 0, 0, 150, 1}) == xboxble::pulse);
   static_assert(xboxble::encode({0, 0, 80, 60, 51, 1}) == xboxble::Report{3, 15, 80, 60, 0, 0, 6, 0, 0});
   for (auto id : {0x02e0, 0x02fd, 0x0b05, 0x0b13, 0x0b20, 0x0b22}) {

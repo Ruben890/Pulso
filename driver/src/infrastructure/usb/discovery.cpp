@@ -1,5 +1,6 @@
 #include "discovery.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/calibration.hpp"
 #include <stdexcept>
 
@@ -153,6 +154,9 @@ Inventory::Inventory(const Profiles &profiles) {
     }
     put(j, "protocol", names[int(d.protocol)]);
     put(j, "approved", d.approved);
+    const auto motors = haptics::usbCapabilities(d);
+    if (motors.rumble && session)
+      put(j, "usbMotors", motors.triggers ? 3 : 1);
     std::string status = "Unknown";
     if (d.state == ControllerConnectionState::Native)
       status = "Native HID detected";

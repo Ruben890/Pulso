@@ -2,9 +2,12 @@
 #include "context.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/reload.hpp"
+#include "features/haptics/play.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
+#include "infrastructure/hid/haptic_session.hpp"
 #include "infrastructure/hid/route.hpp"
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
@@ -265,4 +268,63 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (mode == Mode::Center || (mode == Mode::Circle && packets >= 30))
     return;
   throw std::runtime_error("No valid input in 5 seconds");
+}
+
+void usbPulse(Device &device, const std::string &registry, const haptics::Effect &effect) {
+  const auto caps = haptics::usbCapabilities(device.d);
+  if (!effect.valid(caps) || std::to_string(libusb_get_session_data(device.usb)) != registry)
+    throw std::runtime_error("Unsupported or stale USB session");
+  haptics::Session lock(registry);
+  Session session;
+  auto port = device.d.port;
+  const bool gipMode = device.d.protocol == Protocol::Gip;
+  gipusb::Engine engine;
+  session.open(device);
+  if (gipMode) {
+    engine.discover();
+    engine.opened();
+    session.write(port, engine.start());
+    engine.started();
+    Bytes buffer(port.size);
+    InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (engine.status() != gipusb::Stage::InputActive) {
+      if (!haptics::Session::wait(0))
+        return;
+      if (std::chrono::steady_clock::now() >= until)
+        throw std::runtime_error("No GIP input");
+      int bytes{};
+      int result = input.read(bytes, {});
+      if (result == LIBUSB_ERROR_TIMEOUT)
+        continue;
+      check(result);
+      session.write(port, engine.receive({buffer.data(), size_t(bytes)}));
+      if (engine.status() == gipusb::Stage::Recovering) {
+        session.write(port, engine.start());
+        engine.started();
+      }
+    }
+  }
+
+  struct Motor {
+    Session &session;
+    gipusb::Engine &engine;
+    uint8_t endpoint;
+    bool gipMode;
+    haptics::Capabilities caps;
+
+    haptics::Capabilities capabilities() const { return caps; }
+
+    bool start(const haptics::Effect &e) const {
+      auto report =
+          gipMode ? engine.rumble(e.low, e.high, (e.milliseconds + 9) / 10, e.left, e.right, caps.triggers)
+                  : xbox360().rumble(e.low * 255 / 100, e.high * 255 / 100);
+      return !report.data.empty() && !session.output(endpoint, report.data, 100);
+    }
+
+    bool stop() const { return start({}); }
+  } motor{session, engine, port.out, gipMode, caps};
+
+  if (!haptics::play(motor, effect, haptics::Session::wait))
+    throw std::runtime_error("USB pulse rejected");
 }

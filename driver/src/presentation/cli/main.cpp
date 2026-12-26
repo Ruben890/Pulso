@@ -175,6 +175,16 @@ int execute(const Args &args) {
       std::cout << dump(j) << std::endl;
       return 0;
     }
+    if (cmd == "usb-pulse" && args.size() == 10) {
+      std::array<std::string_view, 6> values{};
+      for (size_t n = 0; n < values.size(); ++n)
+        values[n] = args[n + 2];
+      auto effect = haptics::parse(values, {true, true});
+      if (!effect)
+        throw std::invalid_argument("Invalid effect");
+      usbPulse(v, args[1], *effect);
+      return 0;
+    }
     if (args.size() != 3)
       throw std::runtime_error("Invalid arguments");
     if (cmd == "inspect" || cmd == "diagnose" || cmd == "descriptors" || cmd == "capabilities") {

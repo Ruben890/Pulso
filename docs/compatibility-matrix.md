@@ -48,7 +48,7 @@ Para cada modelo registrar firmware, versión del sistema, interfaz y controles.
 | Xbox Series 045E:0B13                              | Evaluar por interfaz                        | Reporte 3 de 64 bits de datos                                                       | Sin validar                                       | Pulso de cuerpo confirmado por el propietario en BLE. Gatillos pendientes | Pendiente                     |
 | Xbox One S, Elite 2                                | SDL3 si identifica la interfaz              | Variantes Microsoft 02E0, 02FD, 0B05, 0B20 y 0B22 con el mismo descriptor de salida | Sin validar                                       | Filtro de variantes y codificador probados en software                    | Pendiente                     |
 | Xbox One, Elite 1, 360                             | SDL3 condicionado al controlador disponible | Sin ruta directa                                                                    | No se asignan jugadores de un receptor compartido | Pendiente                                                                 | Pendiente                     |
-| PowerA 20D6:200C                                   | GIP mediante adaptador                      | Sin validar                                                                         | Sin validar                                       | Salida virtual experimental                                               | Protocolo probado en software |
+| PowerA 20D6:200C                                   | GIP directo y adaptador                     | Sin validar                                                                         | Sin validar                                       | Pulso y parada aceptados por USB. Respuesta táctil pendiente              | Protocolo probado en software |
 | DualShock 3/4, DualSense y Edge                    | SDL3 condicional                            | SDL3 condicional según enlace                                                       | Sin validar                                       | Pendiente por modelo                                                      | Pendiente                     |
 | Switch Pro y Joy-Con                               | SDL3 condicional                            | SDL3 condicional por unidad                                                         | Sin validar                                       | Pendiente. Sin controles HD específicos                                   | Pendiente                     |
 | GameSir, Logitech, 8BitDo, PDP, PowerA y otros HID | SDL3 condicional                            | SDL3 condicional                                                                    | Solo interfaz HID individual                      | Pendiente por variante                                                    | Pendiente                     |
@@ -88,3 +88,15 @@ y múltiplos de la gravedad. La inclinación combina la velocidad angular y la g
 complementario. Una pausa superior a 100 ms reinicia la referencia. Se usan escalas nominales y
 corrección lenta del sesgo en reposo. Un reporte Nintendo puede contener ceros con la IMU apagada.
 La recepción de reportes no confirma que el sensor esté activo. Pendiente de validación física.
+
+### Prueba de salida directa
+
+El PowerA 20D6:200C por USB y el Xbox 045E:0B13 por Bluetooth aceptaron por separado la orden
+de 150 ms al 25 % y 20 % y su parada con el controlador 1.2.17. La confirmación táctil previa
+corresponde únicamente al Xbox Bluetooth. Para probar GIP por USB, detén primero la lectura
+del laboratorio y cierra cualquier juego que esté usando la interfaz. El controlador verifica
+la sesión, el perfil habilitado, el protocolo y los endpoints antes de reclamar la interfaz.
+
+El codificador USB admite además motores de gatillos en 045E:0B12 y la trama de cuerpo de
+Xbox 360 045E:028E. Este último exige un perfil autorizado que no se distribuye por defecto.
+Ambos requieren validación física.
