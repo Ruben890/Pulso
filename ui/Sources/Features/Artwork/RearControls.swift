@@ -42,17 +42,27 @@ private struct PositionedControls: View {
     if !standard.isEmpty || !custom.isEmpty {
       GeometryReader { proxy in
         ForEach(standard + custom, id: \.identity) { control in
-          let active = control.input.map { focus == $0 || pressed & (1 << $0) != 0 } ?? false
-          Text(control.id).font(
-            .system(size: max(10, proxy.size.width * 0.027), weight: .semibold, design: .rounded)
-          )
-          .foregroundStyle(active ? Color.black : .white)
-          .padding(.horizontal, 8).padding(.vertical, 5)
-          .background(active ? Color.mint : Color.black.opacity(0.8), in: Capsule())
-          .overlay(Capsule().stroke(Color.white.opacity(0.45)))
-          .position(x: proxy.size.width * control.x, y: proxy.size.height * control.y)
+          badge(for: control, size: proxy.size)
         }
       }.allowsHitTesting(false)
     }
+  }
+
+  private func badge(for control: AuxiliaryControl, size: CGSize) -> some View {
+    let active = isActive(control.input)
+    let fontSize: CGFloat = max(10, size.width * 0.027)
+    let fill: Color = active ? .mint : .black.opacity(0.8)
+    return Text(control.id)
+      .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+      .foregroundStyle(active ? Color.black : Color.white)
+      .padding(.horizontal, 8).padding(.vertical, 5)
+      .background(fill, in: Capsule())
+      .overlay(Capsule().stroke(Color.white.opacity(0.45)))
+      .position(x: size.width * control.x, y: size.height * control.y)
+  }
+
+  private func isActive(_ input: Int?) -> Bool {
+    guard let input else { return false }
+    return focus == input || (pressed & (1 << input)) != 0
   }
 }
