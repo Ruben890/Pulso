@@ -19,3 +19,7 @@ Secuencia local por sesión sin cero. ACK refleja el número recibido. La captur
 ## HID genérico
 
 El inventario nativo contrasta los elementos IOHID con los campos variables del descriptor en colecciones Application Game Pad y Joystick. El parser conserva desplazamientos por Report ID, rangos físicos y lógicos, signo, padding y campos relativos. Límites de 1024 campos, 32 niveles y 65536 bits de entrada por ID. Los arrays selectores, elementos largos y semántica de sensores propietarios quedan fuera. Un campo absoluto Z no implica por sí solo un gatillo. La detección no autoriza reclamar USB.
+
+## Bluetooth y USB HID reconocidos
+
+controllerctl native status expone registryID como texto. Ejecutar controllerctl native test ID para observar una lectura en cinco segundos o native monitor ID hasta desconexión. La selección no depende del inventario libusb y excluye los dispositivos virtuales de Pulso. Se muestra la trama original y, si coincide la longitud, cada usage y valor. El ID pertenece a la conexión actual. No empareja mandos, no envía órdenes Bluetooth y no implementa las extensiones propietarias de Sony, Nintendo o receptores.

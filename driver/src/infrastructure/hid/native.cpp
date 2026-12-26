@@ -75,6 +75,10 @@ Native::Native() {
             object(),
             d};
     auto j = pad.info;
+    uint64_t registry{};
+    auto service = IOHIDDeviceGetService(d);
+    if (service && IORegistryEntryGetRegistryEntryID(service, &registry) == KERN_SUCCESS)
+      put(j, "registryID", std::to_string(registry));
     put(j, "transport", stringValue(prop(CFSTR("Transport"))));
     put(j, "product", name);
     put(j, "vid", pad.vid);

@@ -22,6 +22,17 @@ int execute(const Args &args) {
     Native().status(args.front() == "virtual");
     return 0;
   }
+  if (args.size() == 3 && args[0] == "native" && (args[1] == "test" || args[1] == "monitor")) {
+    Native inventory;
+    for (auto &pad : inventory.pads) {
+      auto identifier = json_object_object_get(pad.info.get(), "registryID");
+      if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
+        observe(pad.handle, args[1] == "test");
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
+  }
   if (args == Args{"compatibility"})
     return compatibility();
   if (args == Args{"serve"}) {
@@ -107,7 +118,8 @@ int execute(const Args &args) {
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
       "| "
       "serve | "
-      "profiles [validate|reload|generate --device ID] | protocols | native|virtual status");
+      "profiles [validate|reload|generate --device ID] | protocols | native|virtual status | native "
+      "test|monitor REGISTRY_ID");
 }
 } // namespace
 
