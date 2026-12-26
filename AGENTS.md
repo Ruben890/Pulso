@@ -8,5 +8,5 @@
 - Sigue [el estándar C++](docs/standards/cpp-coding-standard.md) y [la guía de contribución](CONTRIBUTING.md). Registra decisiones relevantes en docs/adr.
 - Compila, comprueba formato, análisis estático, pruebas y sanitizers pertinentes. Mide antes y después de optimizar. No elimines pruebas, desactives diagnósticos ni declares compatibilidad sin evidencia. Documenta bloqueos, hardware y resultados reales.
 - Haz commits independientes por responsabilidad. Publica o abre PR únicamente con autorización.
-- Se permite asistencia de IA bajo las [reglas de contribución](CONTRIBUTING.md). Mantén PR pequeños, declara la asistencia y deja la aprobación a una persona independiente. Nunca omitas hooks, revisiones o controles de CI.
+- Se permite asistencia de IA bajo las [reglas de contribución](CONTRIBUTING.md). Mantén PR pequeños, declara la asistencia y reserva la decisión de integrar a una persona. Nunca omitas hooks, revisiones o controles de CI.
 - No hagas commits ni pushes directos a main o master. Crear etiquetas remotas, publicar releases o modificar las protecciones del servidor requiere autorización explícita.
