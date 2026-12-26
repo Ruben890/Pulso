@@ -7,8 +7,11 @@ struct SDLIdentity {
   let current: UInt32
   let required: UInt32
 
+  var exports: Set<String> = []
+
   func supports(_ game: Self) -> Bool {
     architecture == game.architecture && current >= game.required
+      && game.exports.contains("_SDL_DYNAPI_entry") && game.exports.isSubset(of: exports)
   }
 
   static func inspect(_ url: URL, architecture: Int) -> Self? {
@@ -61,6 +64,7 @@ struct SDLIdentity {
     else { return nil }
     var pos = 0
     var identity: Self?
+    var exports: Set<String>?
     for _ in 0..<commands {
       guard pos <= bytes - 8 else { return nil }
       let step = Int(data.word(pos + 4))
@@ -79,9 +83,36 @@ struct SDLIdentity {
         guard required > 0, current >= required else { return nil }
         identity = Self(architecture: architecture, current: current, required: required)
       }
+      if data.word(pos) == LC_SYMTAB {
+        guard step == 24, exports == nil else { return nil }
+        let offset = UInt64(data.word(pos + 8))
+        let count = Int(data.word(pos + 12))
+        let strings = UInt64(data.word(pos + 16))
+        let stringSize = Int(data.word(pos + 20))
+        guard count <= 250000, stringSize <= 8 * 1024 * 1024, offset >= UInt64(32 + bytes),
+          offset + UInt64(count * 16) <= size, strings >= offset + UInt64(count * 16),
+          strings + UInt64(stringSize) <= size,
+          let symbols = read(start + offset, count * 16),
+          let names = read(start + strings, stringSize)
+        else { return nil }
+        var found = Set<String>()
+        for i in 0..<count {
+          let entry = i * 16
+          guard symbols[entry + 4] == 0x0f, symbols[entry + 5] != 0 else { continue }
+          let index = Int(symbols.word(entry))
+          guard index < stringSize,
+            let end = names[index..<min(index + 1024, stringSize)].firstIndex(of: 0)
+          else { return nil }
+          if names[index..<end].starts(with: "_SDL_".utf8) {
+            found.insert(String(decoding: names[index..<end], as: UTF8.self))
+          }
+        }
+        exports = found
+      }
       pos += step
     }
     guard pos == bytes else { return nil }
+    identity?.exports = exports ?? []
     return identity
   }
 }

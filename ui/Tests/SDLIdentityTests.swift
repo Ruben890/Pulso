@@ -25,6 +25,20 @@ func sdlIdentityTests() throws {
       SDLIdentity(architecture: cpu, current: UInt32(505) << 16, required: UInt32(505) << 16))
       == false)
   precondition(SDLIdentity.inspect(file, architecture: Int(CPU_TYPE_X86_64)) == nil)
+  var symHeader = header
+  symHeader[16] = 2
+  symHeader[20] = 72
+  let names = Data("\0_SDL_DYNAPI_entry\0".utf8)
+  let table = encode([UInt32(LC_SYMTAB), 24, 104, 1, 120, UInt32(names.count)])
+  let symbol = encode([1, 0x10f, 1, 0])
+  let image = symHeader + thin.dropFirst(32) + table + symbol + names
+  guard let adapter = try inspect(image) else { preconditionFailure() }
+  precondition(adapter.supports(adapter))
+  var newer = adapter
+  newer.exports.insert("_SDL_NewAPI")
+  precondition(!adapter.supports(newer))
+  let truncated = try inspect(image.dropLast())
+  precondition(truncated == nil)
   let fat =
     encode([
       UInt32(FAT_CIGAM), UInt32(1).byteSwapped, UInt32(cpu).byteSwapped, 0, UInt32(32).byteSwapped,
