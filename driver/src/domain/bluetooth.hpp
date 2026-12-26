@@ -25,6 +25,14 @@ constexpr bool controllerAppearance(uint16_t value) {
   return value == joystick || value == gamepad;
 }
 
+constexpr bool advertisedController(bool hidService, std::string_view model) {
+  if (!hidService)
+    return false;
+  return model == "Xbox Wireless Controller" || model == "Xbox Elite Wireless Controller" ||
+         model == "DualSense Wireless Controller" || model == "DualSense Edge Wireless Controller" ||
+         model == "Nintendo Switch Pro Controller" || model == "Joy-Con (L)" || model == "Joy-Con (R)";
+}
+
 constexpr std::optional<int> battery(int percent) {
   if (percent < 0 || percent > 100)
     return {};

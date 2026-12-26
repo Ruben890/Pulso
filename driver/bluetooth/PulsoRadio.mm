@@ -155,12 +155,11 @@
   NSString *name = advertisement[CBAdvertisementDataLocalNameKey] ?: device.name;
   if (!name.length)
     return;
-  // A HID service alone may belong to a keyboard or mouse.
-  NSRange match =
-      [name rangeOfString:@"gamepad|game controller|wireless controller|xbox|dualshock|dualsense|joy-con|pro "
-                          @"controller|8bitdo|gamesir"
-                  options:NSCaseInsensitiveSearch | NSRegularExpressionSearch];
-  if (match.location == NSNotFound)
+  NSArray<CBUUID *> *services = advertisement[CBAdvertisementDataServiceUUIDsKey];
+  BOOL hid = [services containsObject:[CBUUID UUIDWithString:@"1812"]];
+  const char *model = name.UTF8String;
+  if (!model ||
+      !wireless::advertisedController(hid, {model, [name lengthOfBytesUsingEncoding:NSUTF8StringEncoding]}))
     return;
   PulsoCandidate *row = [PulsoCandidate new];
   row.identifier = device.identifier.UUIDString;
