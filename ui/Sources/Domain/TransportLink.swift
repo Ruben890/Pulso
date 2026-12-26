@@ -2,7 +2,8 @@ import Foundation
 
 extension Pad {
   var serialLink: String? {
-    guard supportsLink, let serial = transportSerial, !serial.isEmpty, serial.utf8.count <= 100
+    guard supportsLink, let serial = transportSerial ?? serial, !serial.isEmpty,
+      serial.utf8.count <= 100
     else { return nil }
     if wiredSeries && serial.count == 28 && serial.allSatisfy({ $0.isHexDigit }) {
       return "1118-2835-bt-" + serial.lowercased()
@@ -14,7 +15,8 @@ extension Pad {
   var transportLinkKey: String { "controller.link." + (serialLink ?? key) }
 
   var supportsLink: Bool {
-    !isBluetooth && nativeHID == 1 && published != 1 && !editable && vid > 0
+    ambiguousLink != true && !isBluetooth && !isOffline && published != 1 && vid > 0
+      && (nativeHID == 1 || editable)
   }
 
   func acceptsWirelessKey(_ candidate: String) -> Bool {
@@ -24,15 +26,30 @@ extension Pad {
     return (1...200).contains(suffix.count) && suffix.allSatisfy { $0.isHexDigit || $0 == "-" }
   }
 
+  func allowsManualLink(_ candidate: String) -> Bool {
+    guard supportsLink else { return false }
+    let parts = candidate.split(separator: "-", maxSplits: 3, omittingEmptySubsequences: false)
+    guard parts.count == 4, parts[0] == String(vid), let product = UInt16(parts[1]),
+      product > 0, parts[2] == "bt", (1...200).contains(parts[3].count)
+    else { return false }
+    return parts[3].allSatisfy { $0.isHexDigit || $0 == "-" }
+  }
+
   func linkedKey(in defaults: UserDefaults = .standard) -> String? {
     guard supportsLink else { return nil }
-    let override = defaults.string(forKey: transportLinkKey)
-    if override == "" { return nil }
-    guard let saved = override ?? serialLink,
-      acceptsWirelessKey(saved),
-      ControllerMembership.load(from: defaults).wirelessKeys(for: self).contains(saved)
+    let choices = ControllerMembership.load(from: defaults).wirelessKeys(for: self)
+    if let saved = defaults.string(forKey: transportLinkKey) {
+      return choices.contains(saved) ? saved : nil
+    }
+    guard let serialLink, let raw = transportSerial ?? serial,
+      Set(raw.trimmingCharacters(in: .whitespacesAndNewlines)).count > 1
     else { return nil }
-    return saved
+    if choices.contains(serialLink) && acceptsWirelessKey(serialLink) { return serialLink }
+    // Cross-product matches require a unique, complete serial from the same vendor.
+    guard raw.utf8.count >= 8 else { return nil }
+    let suffix = "-bt-" + String(serialLink.split(separator: "-").last ?? "")
+    let matches = choices.filter { $0.hasSuffix(suffix) }
+    return matches.count == 1 ? matches.first : nil
   }
 
   var sharedKey: String { linkedKey() ?? registrationKey }

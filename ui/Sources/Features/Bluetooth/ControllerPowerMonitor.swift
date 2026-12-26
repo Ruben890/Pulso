@@ -17,6 +17,7 @@ final class ControllerPowerMonitor {
         by: {
           $0.id == $1.id && $0.connection == $1.connection && $0.medium == $1.medium
             && $0.product == $1.product && $0.serial == $1.serial
+            && $0.transportSerial == $1.transportSerial && $0.vid == $1.vid && $0.pid == $1.pid
         })
     else { return }
     inventory = active
@@ -60,7 +61,11 @@ final class ControllerPowerMonitor {
         battery.batteryState != .unknown
       else { continue }
       if battery.batteryState == .charging { charging.insert(pad.id) }
-      if system[pad.id] == nil { system[pad.id] = BatteryReading.percent(battery.batteryLevel) }
+      if battery.batteryState == .full {
+        system[pad.id] = 100
+      } else if system[pad.id] == nil {
+        system[pad.id] = BatteryReading.percent(battery.batteryLevel)
+      }
     }
     readings.refresh(system)
     publish(readings.levels, charging)

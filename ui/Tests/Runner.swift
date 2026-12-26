@@ -4,6 +4,8 @@ import Foundation
   static func main() throws {
     accessoryPowerTests()
     transportTests()
+    universalTransportTests()
+    chargeSessionTests()
     inventoryTests()
     joyConGroupingTests()
     motionTests()

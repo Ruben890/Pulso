@@ -20,9 +20,16 @@ struct ControllerInventory: Equatable {
       if defaults.string(forKey: key) != peer.id { defaults.set(peer.id, forKey: key) }
     }
 
-    let links = Set(live.compactMap { $0.linkedKey(in: defaults) })
+    let owners = Dictionary(grouping: live.filter(\.supportsLink)) {
+      $0.linkedKey(in: defaults) ?? $0.transportLinkKey
+    }
+    let conflicts = Set(
+      owners.values.filter { Set($0.map(\.id)).count > 1 }.flatMap { $0.map(\.id) })
+    let links = Set(
+      live.filter { !conflicts.contains($0.id) }.compactMap { $0.linkedKey(in: defaults) })
     var seen = Set<String>()
-    for pad in live {
+    for var pad in live {
+      if conflicts.contains(pad.id) { pad.ambiguousLink = true }
       if pad.isBluetooth && links.contains(pad.registrationKey) { continue }
       let identity = pad.linkedKey(in: defaults) ?? pad.registrationKey
       guard seen.insert(identity).inserted else { continue }

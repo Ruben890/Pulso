@@ -16,6 +16,7 @@ enum ConnectionMedium: String, Decodable {
 struct Pad: Identifiable, Decodable, Equatable {
   let id: String
   var connection: String? = nil
+  var ambiguousLink: Bool? = nil
   var transportSerial: String? = nil
   var usbMotors: Int? = nil
   var hapticRegistry: String? = nil

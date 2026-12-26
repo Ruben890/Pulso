@@ -9,7 +9,9 @@ struct TransportLinkMenu: View {
     VStack(alignment: .leading, spacing: 4) {
       Menu(localized("Perfil Bluetooth por USB")) {
         ForEach(choices, id: \.self) { key in
-          let name = UserDefaults.standard.string(forKey: "controllerName." + key) ?? pad.title
+          let name =
+            UserDefaults.standard.string(forKey: "controllerName." + key)
+            ?? key.components(separatedBy: "-bt-").first ?? pad.detectedTitle
           Button {
             UserDefaults.standard.set(key, forKey: pad.transportLinkKey)
             hub.select(pad.id)

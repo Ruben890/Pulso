@@ -30,25 +30,23 @@ import SwiftUI
   }
   @Published private var batteryLevels = [String: Int]()
   @Published private(set) var charging = Set<String>()
-  private var reminded = Set<String>()
+  private var reminders = ChargeSessions()
 
   private func checkChargeReminders() {
-    var reached = Set<String>()
+    reminders.retain(pads.map(\.sharedKey))
     for pad in pads where !pad.isOffline {
-      guard let value = batteryLevel(for: pad),
-        !pad.isBluetooth || charging.contains(pad.id) || value == 100
-      else { continue }
+      guard let value = batteryLevel(for: pad) else { continue }
       let profile =
         pad.id == selected ? profiles.activeName : (try? ProfileDocument.read(pad).book.activeName)
       let key = ChargeReminder.key(pad, profile: profile)
-      guard let limit = ChargeReminder(rawValue: UserDefaults.standard.integer(forKey: key)),
-        limit.reached(value)
-      else { continue }
-      let token = key + "." + String(limit.rawValue)
-      reached.insert(token)
-      if !reminded.contains(token) { Task { await alerts.charged(pad, value: value) } }
+      let limit = ChargeReminder(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .disabled
+      if reminders.shouldNotify(
+        device: pad.sharedKey, profile: key, threshold: limit,
+        level: value, wired: !pad.isBluetooth, charging: charging.contains(pad.id))
+      {
+        Task { await alerts.charged(pad, value: value) }
+      }
     }
-    reminded = reached
   }
 
   private let power = ControllerPowerMonitor()
@@ -311,25 +309,36 @@ import SwiftUI
     do {
       async let offline = Bridge.remembered()
       let scanned = try await Bridge.scan()
-      let snapshot = ControllerInventory(scanned: scanned, paired: await offline ?? remembered)
+      let paired = await offline ?? remembered
+      let old = pad
+      let previousKey = old.sharedKey
+      let activeBeforeScan = active
+      // Resolve simultaneous USB and wireless arrivals against the same membership.
+      for device in scanned
+      where device.isBluetooth && !device.isOffline && !membership.contains(device)
+        && !detected.contains(where: { $0.id == device.id && $0.connection == device.connection })
+      {
+        device.recoverArtworkIfUnique(membership: membership)
+        membership.set(device, included: true)
+      }
+      let snapshot = ControllerInventory(scanned: scanned, paired: paired)
       let list = snapshot.connected
+      for device in list where !membership.contains(device) && device.linkedKey() != nil {
+        membership.set(device, included: true)
+      }
       if list == detected {
         if snapshot != inventory { inventory = snapshot }
+        if previousKey != pad.sharedKey { select(pad.id, automatic: true) }
         return
       }
       if list != detected {
-        let old = pad
-        let activeBeforeScan = active
         let arrivals = list.filter { device in
           !detected.contains {
             $0.id == device.id && $0.connection == device.connection && $0.vid == device.vid
               && $0.pid == device.pid
           }
         }
-        for device in arrivals where device.isBluetooth {
-          device.recoverArtworkIfUnique(membership: membership)
-        }
-        for device in arrivals where device.isBluetooth || device.needsGameController {
+        for device in arrivals where device.needsGameController {
           if !membership.contains(device) { membership.set(device, included: true) }
         }
         if (old.isBluetooth || old.supportsLink) && !list.contains(where: { $0.id == old.id }) {
@@ -355,7 +364,9 @@ import SwiftUI
           !lab.active && !lab.starting && !activeBeforeScan
         {
           select(first.id, automatic: true)
-        } else if old.id != pad.id || !list.contains(where: { $0.id == selected }) {
+        } else if old.id != pad.id || previousKey != pad.sharedKey
+          || !list.contains(where: { $0.id == selected })
+        {
           select(pad.id, automatic: true)
         }
       }

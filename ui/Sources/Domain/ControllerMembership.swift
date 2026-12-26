@@ -9,7 +9,7 @@ struct ControllerMembership {
   }
 
   func wirelessKeys(for pad: Pad) -> [String] {
-    keys.filter(pad.acceptsWirelessKey).sorted()
+    keys.filter(pad.allowsManualLink).sorted()
   }
 
   func contains(_ device: Pad) -> Bool {
