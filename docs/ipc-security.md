@@ -9,3 +9,5 @@ En sesiones de consola sin tubería, la lectura sigue disponible para el mismo U
 El diagnóstico Swift LocalDebug arranca apagado y usa 127.0.0.1. Sus datos son visibles a otros procesos locales cuando se activa.
 
 La prueba de saturación reprodujo un bloqueo en send con MSG_DONTWAIT en macOS 27.3. Ambos extremos configurados usan además O_NONBLOCK. Un cliente que no consume se desconecta y el lector activo continúa. La prueba limita el tiempo de ejecución y comprueba POLLHUP y reconexión.
+
+En v3 el cliente de salida comienza en 1 y continúa en orden, de UINT32_MAX a 1. Se cierra la conexión ante saltos o comandos inválidos. El lector restablece el tamaño de cabecera entre mensajes y descuenta el tiempo consumido del plazo monotónico.

@@ -11,6 +11,10 @@ namespace share {
 enum class Message : uint8_t { Hello = 1, Raw, Input, Output };
 enum class Access : uint8_t { Read = 1, Rumble = 3 };
 
+constexpr uint32_t nextRequest(uint32_t previous) noexcept {
+  return previous == UINT32_MAX ? 1 : previous + 1;
+}
+
 struct Frame {
   uint32_t length{};
   uint32_t hasState{};
@@ -139,6 +143,8 @@ struct Reader {
   enum class Result { Pending, Complete, Closed };
 
   Result readSome(int fd, int flags = MSG_DONTWAIT) {
+    if (!used)
+      packet.size = Packet::header;
     auto n = recv(fd, packet.bytes.data() + used, packet.size - used, flags);
     if (n < 0 && (errno == EAGAIN || errno == EINTR))
       return Result::Pending;
@@ -160,7 +166,8 @@ struct Reader {
   bool read(int fd, bool handshake = false) {
     auto start = Clock::now();
     for (;;) {
-      if (expired())
+      auto deadline = handshake ? start : since;
+      if ((handshake || used) && Clock::now() >= deadline + std::chrono::seconds(1))
         return false;
       auto previous = used;
       auto result = readSome(fd, (!used && !handshake) ? 0 : MSG_DONTWAIT);
@@ -169,9 +176,13 @@ struct Reader {
       if (used != previous)
         continue;
       pollfd event{fd, POLLIN, 0};
-      int timeout = used || handshake ? 1000 : -1;
-      if (expired() || (handshake && Clock::now() - start > std::chrono::seconds(1)))
-        return false;
+      int timeout = -1;
+      if (used || handshake) {
+        auto remaining = deadline + std::chrono::seconds(1) - Clock::now();
+        if (remaining <= Clock::duration::zero())
+          return false;
+        timeout = int(std::chrono::ceil<std::chrono::milliseconds>(remaining).count());
+      }
       int r = poll(&event, 1, timeout);
       if (r < 0 && errno == EINTR)
         continue;

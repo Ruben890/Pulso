@@ -108,10 +108,10 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
             continue;
           auto &packet = conn.reader.packet;
           if (result == Reader::Result::Complete && packet.type() == Message::Output &&
-              packet.id() > conn.request) {
+              packet.id() == nextRequest(conn.request) &&
+              rumble({packet.bytes.data() + Packet::header, packet.size - Packet::header})) {
             conn.request = packet.id();
             write({packet.bytes.data() + Packet::header, packet.size - Packet::header});
-            packet.size = Packet::header;
             continue;
           }
         }

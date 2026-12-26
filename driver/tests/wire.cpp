@@ -20,6 +20,11 @@ void fragments() {
   Frame output;
   assert(reader.packet.id() == 0x12345678 && reader.packet.decode(output) && output.output.axes[2] == -123 &&
          output.data[1] == 55);
+  static_assert(nextRequest(UINT32_MAX) == 1 && nextRequest(0) == 1);
+  f.length = 1;
+  packet.encode(f, Message::Raw, 2);
+  assert(packet.sendTo(sockets[0]) && reader.read(sockets[1], true));
+  assert(reader.packet.id() == 2 && reader.packet.decode(output) && output.length == 1);
   packet.word(6, 65535);
   assert(!packet.parseHeader());
   close(sockets[0]);
