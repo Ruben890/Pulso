@@ -10,7 +10,7 @@ La evidencia se registra por modelo y transporte. Las pruebas de IOHID no acredi
 | Xbox 360                                       | USB                                 | Parser validado con fixtures. Activación según catálogo                                                                           |
 | PDP Afterglow Wave, GameSir, otros Xbox One    | GIP                                 | Inicialización por modelo pendiente                                                                                               |
 | 8BitDo y genéricos                             | HID USB o Bluetooth                 | Parser de campos variables validado con fixtures. Detección física pendiente                                                      |
-| DualShock 3/4, DualSense, Switch Pro y Joy-Con | HID nativo si macOS los expone      | Observación parcial. Sensores, salidas propietarias y fusión Joy-Con pendientes                                                   |
+| DualShock 3/4, DualSense, Switch Pro y Joy-Con | HID nativo si macOS los expone      | Sensores parciales y agrupación Joy-Con mediante SDL. Falta prueba física                                                         |
 | Receptores propietarios                        | Radio                               | No compatibles con un transporte propio de Pulso                                                                                  |
 | SDL3                                           | Joystick virtual de SDL y adaptador | Aislamiento de entradas y desconexión verificados con 1, 2, 4, 6, 8 y 16 mandos                                                   |
 | SDL2 y SDL3 físicos                            | Enumeración                         | Xbox Bluetooth 045E:0B13 con intercambio A/B aceptado por SDL2, SDL3 y la biblioteca SDL3 de Ryujinx en procesos de prueba        |
@@ -25,12 +25,12 @@ El adaptador libusb solo aplica a programas que admitan cargarlo. La prueba de S
 
 macOS 27.3 arm64. Un Microsoft Xbox Wireless Controller 045E:0B13 por Bluetooth LE. Firmware sin identificar. IOHID enumeró una interfaz. La lectura de centro devolvió 93 muestras de cuatro ejes sin escribir preferencias. GameController enumeró uno, SDL2 y SDL3 enumeraron uno cada uno como gamepad. La prueba de creación virtual CoreHID fue rechazada. No se probó una segunda unidad en esta ejecución.
 
-| Familia                          | Evidencia nueva                                        | Sin validar en esta ejecución                                                         |
-| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Xbox BLE                         | Enumeración y lectura física de ejes                   | Botones, gatillos, cruceta, batería, desconexión, reconexión y vibración desde juegos |
-| Sony 054C:05C4, 09CC, 0CE6, 0DF2 | Vectores DS4 y DualSense, incluidos reportes corruptos | Entrada física, sensores, panel táctil y salidas                                      |
-| Xbox 360 cableado                | Codificación de LED y motores                          | Transferencia, inicialización y recepción física                                      |
-| PowerA 20D6:200C                 | Reporte virtual experimental y vibración USB directa   | Autorización virtual y vibración desde juegos                                         |
+| Familia                          | Evidencia nueva                                        | Sin validar en esta ejecución                    |
+| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| Xbox BLE                         | Lectura de ejes y batería. Reconexión con USB          | Gatillos, cruceta y vibración desde juegos       |
+| Sony 054C:05C4, 09CC, 0CE6, 0DF2 | Vectores DS4 y DualSense, incluidos reportes corruptos | Entrada física, sensores, panel táctil y salidas |
+| Xbox 360 cableado                | Codificación de LED y motores                          | Transferencia, inicialización y recepción física |
+| PowerA 20D6:200C                 | Reporte virtual experimental y vibración USB directa   | Autorización virtual y vibración desde juegos    |
 
 Para cada modelo registrar firmware, versión del sistema, interfaz y controles. Repetir con dos unidades del mismo modelo. Asignar radios y mapas distintos, invertir el orden de reconexión y comprobar que cada perfil conserva su unidad. Registrar por separado Steam, Ryujinx, RPCS3, RetroArch, PCSX2 y navegador. En cada consumidor comprobar un único dispositivo por mando, movimiento, neutralidad al desconectar, restauración tras suspensión y ausencia de entradas dobles. Todos estos juegos y Gamepad API quedan pendientes en esta ronda.
 
@@ -134,4 +134,10 @@ también puede causar un tiempo de espera. Pulso no reenvía el comando automát
 
 ### Salida de Sony
 
-La salida directa reconoce los formatos de DualShock 4 (05C4 y 09CC), DualSense (0CE6) y Edge (0DF2) de Sony 054C. Comprueba los tamaños del descriptor de entrada y salida. En USB emplea los reportes 05 y 02 respectivamente. En Bluetooth usa 11 y 31 en hexadecimal, 78 bytes y CRC de salida con prefijo A2. El alcance es vibración convencional. Quedan pendientes los gatillos adaptativos, iluminación y la validación en hardware. Referencias de protocolo en SDL3, archivos SDL_hidapi_ps4.c y SDL_hidapi_ps5.c de la revisión fijada.
+La salida directa reconoce los formatos de DualShock 4 (05C4 y 09CC), DualSense (0CE6) y Edge (0DF2) de Sony 054C. Comprueba los tamaños del descriptor de entrada y salida. En USB emplea los reportes 05 y 02 respectivamente. En Bluetooth usa 11 y 31 en hexadecimal, 78 bytes y CRC de salida con prefijo A2. El alcance es vibración convencional. En una ruta independiente, el laboratorio permite probar durante 750 ms la luz que expone GameController y una resistencia limitada en los gatillos DualSense inicialmente inactivos. Falta la validación en hardware. Referencias de protocolo en SDL3, archivos SDL_hidapi_ps4.c y SDL_hidapi_ps5.c de la revisión fijada.
+
+## Cambio de transporte y agrupación
+
+El propietario comprobó sticks y botones con Xbox Series X|S 045E:0B12 mediante GameController en USB. Confirmó que se reanuda la prueba del laboratorio al pasar a 045E:0B13 por Bluetooth y al volver al cable. Se validó la correspondencia de serie entre ambas rutas. La deduplicación de inventarios superpuestos se prueba por separado con dos unidades iguales. Falta validar el cambio durante una partida.
+
+Con un único Joy-Con izquierdo y uno derecho, el lanzador permite solicitar a SDL que los combine o los mantenga separados. Esta preferencia se aplica al iniciar la aplicación compatible. El ayudante de vibración los abre individualmente. Falta comprobar ambas rutas con mandos físicos.

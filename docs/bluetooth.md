@@ -1,5 +1,15 @@
 # Mandos Bluetooth en Pulso
 
+## Pasar del cable a Bluetooth
+
+Con un Xbox Series X|S ya registrado por Bluetooth, conecta un cable de datos y abre **Probar**. Pulso compara el número de serie de ambas conexiones y da prioridad al cable. Cuando el mando vuelve a aparecer dentro de 30 segundos, el laboratorio puede retomar la prueba y el perfil. La continuidad de una partida depende de que el juego admita la reconexión.
+
+Si falta un identificador común, utiliza **Perfiles → Perfil Bluetooth por USB** en mandos nativos compatibles. En mandos sin serie, la elección queda asociada al puerto. Si conectas otro mando al mismo puerto, revisa la asociación o elige **Usar perfil USB independiente**. Para un primer enlace inalámbrico, selecciona **Enlazar en Bluetooth…** y completa el emparejamiento en macOS.
+
+El rayo indica alimentación USB. Una batería con rayo indica carga confirmada por macOS. En **Perfiles → Aviso de carga** puedes elegir 80 % o 100 %. Se necesita una lectura válida y permiso para notificaciones. El aviso no interrumpe la alimentación. El [kit recargable Xbox](https://www.xbox.com/en-US/accessories/batteries-chargers/play-and-charge-kit) admite jugar mientras se carga. El cable por sí solo no confirma que la batería se esté cargando.
+
+## Mandos registrados
+
 En **Inicio → Mis mandos**, Pulso muestra juntos los mandos conectados y los que macOS registra como gamepad o joystick **Sin conexión**. Los mandos del mismo nombre se numeran mientras están desconectados. Pulsa **Conectar…** para abrir los ajustes del Mac. El registro por sí solo no activa entradas ni crea perfiles.
 
 Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos. Para repetirla, pon el mando en modo de emparejamiento y pulsa **Buscar**. Si la radio está apagada, Pulso espera a que la actives. Si macOS bloquea el acceso, revisa **Privacidad y seguridad → Bluetooth**.
