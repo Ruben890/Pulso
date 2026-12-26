@@ -24,13 +24,17 @@ struct BluetoothGameSession {
   }
 
   static func environment(
-    _ sessions: [Self], library: URL, game: String = "", defaults: UserDefaults = .standard
+    _ sessions: [Self], library: URL, motors: [GameMotorPower] = [], game: String = "",
+    defaults: UserDefaults = .standard
   ) throws -> [String: String] {
-    guard !sessions.isEmpty else { return [:] }
+    guard !sessions.isEmpty || !motors.isEmpty else { return [:] }
     guard sessions.count <= 8, Set(sessions.map(\.connection)).count == sessions.count,
       !library.path.contains(",")
     else { throw CocoaError(.fileReadCorruptFile) }
-    let power = sessions.map { "\($0.connection),\($0.settings.motorPower);" }.joined()
+    let power = try GameMotorPower.encode(
+      sessions.map {
+        GameMotorPower(connection: $0.connection, percent: $0.settings.motorPower)
+      } + motors)
     let motion = sessions.map { session -> String in
       let key = StickMotion.key(session.registration, game: game)
       let fallback = StickMotion.key(session.registration, game: "")

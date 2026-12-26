@@ -397,9 +397,9 @@
 "Los cambios se guardan solo en este mando." = "Los cambios se guardan solo en este mando.";
 "Recuperar diseño anterior" = "Recuperar diseño anterior";
 "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando." = "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando.";
-"Cierra el juego y ábrelo desde Pulso para actualizar los perfiles Bluetooth." = "Cierra el juego y ábrelo desde Pulso para actualizar los perfiles Bluetooth.";
-"Adaptador Bluetooth cargado · Perfiles por mando" = "Adaptador Bluetooth cargado · Perfiles por mando";
-"El juego no confirmó el adaptador Bluetooth. Comprueba la entrada en sus ajustes." = "El juego no confirmó el adaptador Bluetooth. Comprueba la entrada en sus ajustes.";
+"Cierra el juego y ábrelo desde Pulso para actualizar los perfiles." = "Cierra el juego y ábrelo desde Pulso para actualizar los perfiles.";
+"Adaptador SDL3 cargado · Perfiles por mando" = "Adaptador SDL3 cargado · Perfiles por mando";
+"El juego no confirmó el adaptador SDL3. Comprueba la entrada en sus ajustes." = "El juego no confirmó el adaptador SDL3. Comprueba la entrada en sus ajustes.";
 "Calibración y botones por mando en SDL3 compatible" = "Calibración y botones por mando en SDL3 compatible";
 "Abre el juego desde Pulso para aplicar la calibración y los botones de cada Xbox en SDL3 compatible. Si reconectas el mando o cambias de perfil, vuelve a abrir el juego." = "Abre el juego desde Pulso para aplicar la calibración y los botones de cada Xbox en SDL3 compatible. Si reconectas el mando o cambias de perfil, vuelve a abrir el juego.";
 "Bluetooth conectado" = "Bluetooth conectado";

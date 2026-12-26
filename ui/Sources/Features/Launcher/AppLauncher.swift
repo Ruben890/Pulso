@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
   }
 
   var prepare: (URL) async -> Bool = { _ in false }
+  var motorProfiles: () throws -> [GameMotorPower] = { [] }
   var bluetoothProfiles: () throws -> [BluetoothGameSession] = { [] }
   var allowed: () -> Bool = { false }
 
@@ -49,9 +50,9 @@ import UniformTypeIdentifiers
     if let app = NSWorkspace.shared.runningApplications.first(where: {
       $0.executableURL == executable
     }) {
-      if let profiles = try? bluetoothProfiles(), !profiles.isEmpty {
+      if (try? bluetoothProfiles().isEmpty) == false || (try? motorProfiles().isEmpty) == false {
         message = localized(
-          "Cierra el juego y ábrelo desde Pulso para actualizar los perfiles Bluetooth.")
+          "Cierra el juego y ábrelo desde Pulso para actualizar los perfiles.")
       } else {
         inspect(app, libs: libs)
       }
@@ -65,8 +66,10 @@ import UniformTypeIdentifiers
       var calibrated = false
       do {
         let sessions = try bluetoothProfiles()
-        if !sessions.isEmpty, let library = BluetoothRuntime.library(for: bundle) {
-          bluetooth = try BluetoothGameSession.environment(sessions, library: library, game: url.path)
+        let motors = try motorProfiles()
+        if !sessions.isEmpty || !motors.isEmpty, let library = BluetoothRuntime.library(for: bundle) {
+          bluetooth = try BluetoothGameSession.environment(
+            sessions, library: library, motors: motors, game: url.path)
           calibrated = true
         } else {
           bluetooth[BluetoothGameMap.environmentKey] = try BluetoothGameMap.mapping(
@@ -104,9 +107,9 @@ import UniformTypeIdentifiers
             bluetooth["SDL3_DYNAMIC_API"] ?? "", pid: app.processIdentifier)
           message =
             loaded
-            ? localized("Adaptador Bluetooth cargado · Perfiles por mando")
+            ? localized("Adaptador SDL3 cargado · Perfiles por mando")
             : localized(
-              "El juego no confirmó el adaptador Bluetooth. Comprueba la entrada en sus ajustes.")
+              "El juego no confirmó el adaptador SDL3. Comprueba la entrada en sus ajustes.")
         } else if !bluetooth.isEmpty {
           message = localized(
             "Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL.")

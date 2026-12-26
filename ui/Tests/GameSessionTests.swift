@@ -15,6 +15,17 @@ func gameSessionTests() throws {
   let first = try session("41", 5)
   let second = try session("42", 22)
   let library = URL(fileURLWithPath: "/Applications/Pulso.app/Contents/Frameworks/PulsoSDL3.dylib")
+  var generic = Pad(
+    id: "123", hapticRegistry: "314", vid: 1356, pid: 3302, approved: 0, product: "DualSense",
+    nativeHID: 1, serial: nil, leftYToRightXPermille: nil, protocol: .gamepad)
+  precondition(GameMotorPower.registry(generic) == 314)
+  generic.published = 1
+  precondition(GameMotorPower.registry(generic) == nil)
+  let motor = GameMotorPower(connection: 314, percent: 22)
+  let onlyMotors = try BluetoothGameSession.environment([], library: library, motors: [motor])
+  precondition(onlyMotors["PULSO_HAPTICS_V1"] == "314,22;" && onlyMotors["PULSO_BLE_V1"] == "")
+  precondition((try? GameMotorPower.encode([motor, motor])) == nil)
+  precondition((try? GameMotorPower.encode([GameMotorPower(connection: 0, percent: 101)])) == nil)
   let result = try BluetoothGameSession.environment([first, second], library: library)
   precondition(result["PULSO_HAPTICS_V1"] == "41,0;42,45;")
   let suite = UUID().uuidString

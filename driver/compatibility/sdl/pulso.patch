@@ -23,17 +23,7 @@
 -
 +
      SDL_AddHintCallback(SDL_HINT_JOYSTICK_HIDAPI_XBOX_ONE_HOME_LED,
-@@ -635,4 +645,8 @@
-         rumble_packet[4] = ctx->low_frequency_rumble;
-         rumble_packet[5] = ctx->high_frequency_rumble;
-+        if (ctx->device->vendor_id == 0x045e && ctx->device->product_id == 0x0b13) {
-+            extern void pulso_motor_power(const char *, Uint8 *);
-+            pulso_motor_power(ctx->device->path, rumble_packet + 2);
-+        }
--
-+
-         if (SDL_HIDAPI_SendRumbleWithCallbackAndUnlock(ctx->device, rumble_packet, sizeof(rumble_packet), HIDAPI_DriverXboxOne_RumbleSent, ctx) != sizeof(rumble_packet)) {
-@@ -1451,8 +1465,19 @@
+@@ -1451,8 +1461,19 @@
  }
 -
 +
@@ -55,7 +45,7 @@
 -
 +
      if (size == 16) {
-@@ -2088,4 +2113,13 @@
+@@ -2088,4 +2109,13 @@
  }
 -
 +
@@ -70,12 +60,35 @@
 +
  static void HIDAPI_DriverXboxOne_CloseJoystick(SDL_HIDAPI_Device *device, SDL_Joystick *joystick)
  {
-@@ -2119,4 +2153,5 @@
+@@ -2119,4 +2149,5 @@
      .GetJoystickCapabilities = HIDAPI_DriverXboxOne_GetJoystickCapabilities,
      .SetJoystickLED = HIDAPI_DriverXboxOne_SetJoystickLED,
 +    .SetJoystickSensorsEnabled = Pulso_SetStickSensor,
      .CloseJoystick = HIDAPI_DriverXboxOne_CloseJoystick,
      .FreeDevice = HIDAPI_DriverXboxOne_FreeDevice,
+--- a/src/joystick/hidapi/SDL_hidapijoystick.c
++++ b/src/joystick/hidapi/SDL_hidapijoystick.c
+@@ -1570,4 +1570,7 @@
+ }
+-
++
++/* Pulso: scale only identified HID sessions before device-specific encoding. */
++extern void pulso_motor_power(const char *, Uint16 *, Uint16 *);
++
+ static bool HIDAPI_JoystickRumble(SDL_Joystick *joystick, Uint16 low_frequency_rumble, Uint16 high_frequency_rumble)
+ {
+@@ -1577,4 +1580,5 @@
+     if (HIDAPI_GetJoystickDevice(joystick, &device)) {
+         if (device->driver->RumbleJoystick) {
++            pulso_motor_power(device->path, &low_frequency_rumble, &high_frequency_rumble);
+             result = device->driver->RumbleJoystick(device, joystick, low_frequency_rumble, high_frequency_rumble);
+         } else {
+@@ -1595,4 +1599,5 @@
+     if (HIDAPI_GetJoystickDevice(joystick, &device)) {
+         if (device->driver->RumbleJoystickTriggers) {
++            pulso_motor_power(device->path, &left_rumble, &right_rumble);
+             result = device->driver->RumbleJoystickTriggers(device, joystick, left_rumble, right_rumble);
+         } else {
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -4349 +4349 @@

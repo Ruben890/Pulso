@@ -6,18 +6,21 @@
 
 extern "C" void pulso_xbox_ble(const char *, uint8_t *, int) noexcept;
 
-extern "C" void pulso_motor_power(const char *, uint8_t *) noexcept;
+extern "C" void pulso_motor_power(const char *, uint16_t *, uint16_t *) noexcept;
 
 int main() {
   stickTests();
   assert(!setenv("PULSO_HAPTICS_V1", "41,0;42,50;", 1));
-  std::array<uint8_t, 4> motors{10, 20, 80, 100};
-  pulso_motor_power("DevSrvsID:43", motors.data());
-  assert(motors[0] == 10 && motors[3] == 100);
-  pulso_motor_power("DevSrvsID:42", motors.data());
-  assert((motors == std::array<uint8_t, 4>{5, 10, 40, 50}));
-  pulso_motor_power("DevSrvsID:41", motors.data());
-  assert((motors == std::array<uint8_t, 4>{}));
+  std::array<uint16_t, 4> motors{10, 20, 80, 65535};
+  for (unsigned channel : {0u, 2u})
+    pulso_motor_power("DevSrvsID:43", &motors[channel], &motors[channel + 1]);
+  assert(motors[0] == 10 && motors[3] == 65535);
+  for (unsigned channel : {0u, 2u})
+    pulso_motor_power("DevSrvsID:42", &motors[channel], &motors[channel + 1]);
+  assert((motors == std::array<uint16_t, 4>{5, 10, 40, 32768}));
+  for (unsigned channel : {0u, 2u})
+    pulso_motor_power("DevSrvsID:41", &motors[channel], &motors[channel + 1]);
+  assert((motors == std::array<uint16_t, 4>{}));
   const char *profiles = "41,35,35,100,100,100,100,100,100,100,100,0,40,100,0,100,100,0,1,0,2,3,4,5,6,7,8,9;"
                          "42,0,0,100,80,100,100,100,100,100,100,0,100,100,0,100,100,0,0,1,2,3,4,5,6,7,8,9;";
   assert(setenv("PULSO_BLE_V1", profiles, 1) == 0);

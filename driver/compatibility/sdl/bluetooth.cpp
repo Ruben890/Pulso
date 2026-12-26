@@ -1,4 +1,3 @@
-#include "domain/haptics.hpp"
 #include "domain/model.hpp"
 #include "stick_motion.hpp"
 #include <array>
@@ -152,21 +151,21 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
   }
 }
 
-extern "C" void pulso_motor_power(const char *path, uint8_t *motors) noexcept {
+extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *second) noexcept {
   constexpr std::string_view prefix = "DevSrvsID:";
-  if (!path || !motors || !std::string_view(path).starts_with(prefix))
+  if (!path || !first || !second || !std::string_view(path).starts_with(prefix))
     return;
   const auto key = number(std::string_view(path).substr(prefix.size()));
   if (!key || !*key)
     return;
-  using Table = std::array<std::pair<uint64_t, uint8_t>, 8>;
+  using Table = std::array<std::pair<uint64_t, uint8_t>, 16>;
   static const auto levels = []() -> Table {
     Table table{};
     auto raw = std::getenv("PULSO_HAPTICS_V1");
     if (!raw)
       return {};
     std::string_view input(raw);
-    if (input.size() > 256)
+    if (input.size() > 512)
       return {};
     for (auto &entry : table) {
       if (input.empty())
@@ -190,8 +189,9 @@ extern "C" void pulso_motor_power(const char *path, uint8_t *motors) noexcept {
   for (auto [id, power] : levels) {
     if (id != *key)
       continue;
-    for (size_t i = 0; i < 4; ++i)
-      motors[i] = haptics::scale(motors[i], power);
+    auto scale = [power](uint16_t value) { return uint16_t((unsigned(value) * power + 50) / 100); };
+    *first = scale(*first);
+    *second = scale(*second);
     return;
   }
 }
