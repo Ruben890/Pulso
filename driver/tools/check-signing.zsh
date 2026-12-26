@@ -33,13 +33,7 @@ allowed=$(read_profile "Entitlements:$key" 2>/dev/null || echo false)
 echo "Profile HID permission = $allowed"
 expiration=$(/usr/bin/plutil -extract ExpirationDate raw -o - "$tmp/profile")
 echo "Expiration = $expiration"
-expires=$(/bin/date -ju -f '%Y-%m-%dT%H:%M:%SZ' "$expiration" +%s)
-if (( expires <= $(/bin/date +%s) )); then
-  echo "Expired profile" >&2
-  exit 4
-fi
-[[ -n "$team" && "$signer" == "$team" && "$bundle" == local.udc.controlleradapter ]] || exit 3
-signedID=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.application-identifier' "$tmp/signed")
-[[ "$signedID" == "$identifier" ]] || exit 3
-[[ "$identifier" == "$team.local.udc.controlleradapter" && "$allowed" == true && "$signed" == true ]] || exit 3
+source "${0:A:h}/signing-policy.zsh"
+signedID=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.application-identifier' "$tmp/signed" 2>/dev/null || true)
+validate_signing_policy "$expiration" "$signer" "$team" "$bundle" "$signedID" "$identifier" "$allowed" "$signed"
 echo "Profile and signature declare HID. Check runtime separately with controller-adapter --check."

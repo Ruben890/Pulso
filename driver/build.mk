@@ -163,3 +163,8 @@ stress: build/virtual-test
 SOAK_CYCLES ?= 100
 soak: build/virtual-test
 	build/virtual-test --soak "$(SOAK_CYCLES)"
+
+.PHONY: signing-test
+signing-test:
+	zsh driver/tests/signing-policy.zsh
+test: signing-test
