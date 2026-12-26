@@ -10,6 +10,7 @@
 
 namespace {
 struct Consumer {
+  bool booleanResult{};
   std::promise<unsigned> started;
   std::promise<bool> stopped;
   share::Server server;
@@ -57,11 +58,25 @@ void test() {
   desc.nbuttons = 12;
 #ifdef PULSO_SDL2
   desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+  // Probe only a disposable virtual joystick. SDL2 uses zero for success,
+  // while some SDL2 compatibility builds forward a boolean to SDL3.
+  bool called = false;
+  desc.userdata = &called;
+  desc.Rumble = [](void *ctx, Uint16, Uint16) {
+    *static_cast<bool *>(ctx) = true;
+    return 0;
+  };
+  const auto probeID = SDL_JoystickAttachVirtualEx(&desc);
+  assert(probeID >= 0);
+  auto probe = SDL_JoystickOpen(probeID);
+  assert(probe);
+  first.booleanResult = SDL_JoystickRumble(probe, 1, 1, 10) != 0;
+  assert(called);
+  SDL_JoystickClose(probe);
+  assert(!SDL_JoystickDetachVirtual(probeID));
+  desc.userdata = &first;
   desc.Rumble = [](void *ctx, Uint16 l, Uint16 h) {
-    SDL_version version{};
-    SDL_GetVersion(&version);
-    // Homebrew sdl2-compat 2.32.74 forwards the virtual callback as an SDL3 boolean.
-    const bool booleanResult = version.major == 2 && version.minor == 32 && version.patch == 74;
+    const bool booleanResult = static_cast<Consumer *>(ctx)->booleanResult;
     const bool accepted = Consumer::submit(ctx, l, h);
     if (booleanResult)
       return int(accepted);
