@@ -51,6 +51,8 @@ enum class Item : uint8_t {
   UsageMax = 40,
   PhysicalMin = 52,
   PhysicalMax = 68,
+  Output = 144,
+  Feature = 176,
   Size = 116,
   Input = 128,
   Id = 132,
@@ -143,6 +145,8 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       first.reset();
       break;
     case Item::Collection:
+      if (first)
+        return {};
       if (!depth)
         pad = value == 1 && !usages.empty() && (usages.front() == 0x10004 || usages.front() == 0x10005);
       if (++depth > 32)
@@ -154,8 +158,13 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       if (!--depth)
         pad = false;
       break;
+    case Item::Feature:
+    case Item::Output:
+      if (!depth || !g.width || !g.count || g.width > 32 || g.count > 1024 || (numbered && !g.id))
+        return {};
+      break;
     case Item::Input: {
-      if (!depth || !g.width || g.width > 32 || !g.count || g.count > 1024 || (numbered && !g.id))
+      if (first || !depth || !g.width || g.width > 32 || !g.count || g.count > 1024 || (numbered && !g.id))
         return {};
       auto &offset = out.bits[g.id];
       if (offset + g.width * g.count > 65536)
@@ -184,7 +193,7 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       first.reset();
     }
   }
-  if (depth || !stack.empty() || out.fields.empty())
+  if (first || !usages.empty() || depth || !stack.empty() || out.fields.empty())
     return {};
   out.capabilities.evidence = Evidence::Detected;
   return out;

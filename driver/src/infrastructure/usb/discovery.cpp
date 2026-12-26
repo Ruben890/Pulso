@@ -42,6 +42,7 @@ void interfaces(Device &dev, int count) {
         put(j, "protocol", i.proto);
         put(j, "extra", hexBytes(v.extra, v.extra_length));
         put(j, "endpoints", eps);
+        bool ambiguous = false;
         for (int k = 0; k < v.bNumEndpoints; k++) {
           auto &e = v.endpoint[k];
           auto ep = object();
@@ -53,12 +54,15 @@ void interfaces(Device &dev, int count) {
           if ((e.bmAttributes & 3) != LIBUSB_TRANSFER_TYPE_INTERRUPT)
             continue;
           if (e.bEndpointAddress & 128) {
+            ambiguous |= i.in != 0;
             i.in = e.bEndpointAddress;
             i.size = e.wMaxPacketSize & 2047;
-          } else
+          } else {
+            ambiguous |= i.out != 0;
             i.out = e.bEndpointAddress;
+          }
         }
-        if (!i.alt)
+        if (!i.alt && !ambiguous)
           if (auto adapter = probe(i)) {
             matches++;
             dev.d.port = i;

@@ -23,3 +23,5 @@ El inventario nativo contrasta los elementos IOHID con los campos variables del 
 ## Bluetooth y USB HID reconocidos
 
 controllerctl native status expone registryID como texto. Ejecutar controllerctl native test ID para observar una lectura en cinco segundos o native monitor ID hasta desconexión. La selección no depende del inventario libusb y excluye los dispositivos virtuales de Pulso. Se muestra la trama original y, si coincide la longitud, cada usage y valor. El ID pertenece a la conexión actual. No empareja mandos, no envía órdenes Bluetooth y no implementa las extensiones propietarias de Sony, Nintendo o receptores.
+
+Xbox 360 cableado cuenta con codificadores de vibración y LED probados por bytes. No se activan automáticamente ni se aplican a receptores. Se excluyen endpoints de dirección incorrecta o ambiguos. Los descriptores HID se rechazan si dejan rangos locales abiertos o sitúan una salida fuera de colección.

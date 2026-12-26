@@ -25,6 +25,12 @@ void descriptorTests() {
   assert(!layout->fields.at(11).read(b));
   for (size_t n = 0; n < d.size(); n++)
     assert(!hid::parse({d.data(), n}));
+  auto trailing = d;
+  trailing.insert(trailing.end(), {25, 1});
+  assert(!hid::parse(trailing));
+  trailing = d;
+  trailing.insert(trailing.end(), {145, 2});
+  assert(!hid::parse(trailing));
   d[3] = 6;
   assert(!hid::parse(d));
   Bytes mouse{5, 1, 9, 4, 161, 1, 9, 48, 21, 129, 37, 127, 117, 8, 149, 1, 129, 6, 192};
