@@ -17,4 +17,30 @@ inline std::optional<bool> shareState(const ControllerIdentity &id, std::span<co
     return {};
   }
 }
+
+inline constexpr uint64_t shareMask = uint64_t{1} << 11;
+
+class ObserverControls {
+  std::optional<ControllerState> previous;
+  bool guide{};
+
+public:
+  std::optional<ControllerState> update(const ControllerIdentity &id, std::span<const uint8_t> report,
+                                        std::optional<ControllerState> input) {
+    if (input) {
+      if (shareState(id, report).value_or(false))
+        input->buttons |= shareMask;
+      previous = input;
+    } else {
+      if (report.size() != 6 || report[0] != uint8_t(Command::Guide) ||
+          (report[1] & ~ackWanted) != internal || report[3] != 2 || report[4] > 1 || report[5] != 0x5b)
+        return {};
+      guide = report[4] != 0;
+      input = previous;
+    }
+    if (input && guide)
+      input->buttons |= Engine::guideMask;
+    return input;
+  }
+};
 } // namespace gipusb

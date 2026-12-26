@@ -278,7 +278,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     auto shareButton = useGip ? gipusb::shareState(v.d.identity, {b.data(), size_t(n)}) : std::nullopt;
     if (useGip && !sampling) {
       if (s && shareButton.value_or(false))
-        s->buttons |= 1u << 11;
+        s->buttons |= gipusb::shareMask;
       s = engine.mergeGuide(s);
     }
     if (mode == Mode::Share && !s) {
