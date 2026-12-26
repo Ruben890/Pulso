@@ -84,8 +84,10 @@ import SwiftUI
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let title = trimmed.isEmpty ? current.detectedTitle : trimmed
     do {
-      let document = try ProfileDocument.read(current).linked(to: title, action: action)
+      let previous = try ProfileDocument.read(current)
+      let document = try previous.linked(to: title, action: action)
       try document.settings.write(current, profiles: document.book)
+      ShortcutStore.followLink(current, from: previous.book, to: document.book)
     } catch ProfileBook.LinkError.duplicate {
       error = localized("Ese nombre ya está en uso.")
       return false
@@ -172,6 +174,7 @@ import SwiftUI
         if doc.book.primaryName == nil {
           let linked = try doc.linked(to: device.title, action: .migration)
           try linked.settings.write(device, profiles: linked.book)
+          ShortcutStore.followLink(device, from: doc.book, to: linked.book)
         }
       } else {
         try device.prepareDraft()
@@ -279,6 +282,7 @@ import SwiftUI
         do {
           let linked = try doc.linked(to: pad.title, action: .migration)
           try linked.settings.write(pad, profiles: linked.book)
+          ShortcutStore.followLink(pad, from: doc.book, to: linked.book)
           profiles = linked.book
           settings = linked.settings
         } catch { self.error = localized("No se pudo guardar el perfil.") }

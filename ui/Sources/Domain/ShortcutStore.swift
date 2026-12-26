@@ -21,4 +21,17 @@ struct ShortcutStore {
     else { return }
     defaults.set(data, forKey: key)
   }
+
+  static func followLink(
+    _ pad: Pad, from previous: ProfileBook, to linked: ProfileBook,
+    in defaults: UserDefaults = .standard
+  ) {
+    guard let name = linked.primaryName, linked.entries[name] != nil,
+      let old = previous.names.first(where: { linked.entries[$0] == nil })
+    else { return }
+    let source = ShortcutStore(pad: pad, profile: old)
+    let destination = ShortcutStore(pad: pad, profile: name)
+    destination.save(source.load(from: defaults), in: defaults)
+    defaults.removeObject(forKey: source.key)
+  }
 }

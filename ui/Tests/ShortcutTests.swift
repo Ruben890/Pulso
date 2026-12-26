@@ -50,6 +50,18 @@ func shortcutStoreTests() {
   store.save([rule], in: defaults)
   precondition(store.load(from: defaults) == [rule])
   precondition(ShortcutStore(pad: .empty, profile: "B").load(from: defaults).isEmpty)
+  var previous = ProfileBook()
+  try! previous.linkController("A", settings: Settings())
+  previous.add("Other", settings: Settings())
+  var linked = previous
+  try! linked.linkController("B", settings: Settings())
+  ShortcutStore.followLink(.empty, from: previous, to: linked, in: defaults)
+  precondition(store.load(from: defaults).isEmpty)
+  let renamed = ShortcutStore(pad: .empty, profile: "B")
+  precondition(renamed.load(from: defaults) == [rule])
+  precondition(ShortcutStore(pad: .empty, profile: "Other").load(from: defaults).isEmpty)
+  ShortcutStore.followLink(.empty, from: linked, to: linked, in: defaults)
+  precondition(renamed.load(from: defaults) == [rule])
   defaults.set(Data([0]), forKey: store.key)
   precondition(store.load(from: defaults).isEmpty)
 }
