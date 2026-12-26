@@ -1,35 +1,24 @@
 # Ramas protegidas y entregas
 
-## Activación en GitHub
+## Integración
 
-Los hooks actúan en cada clon configurado. Para cubrir la interfaz web, API y otros clones se requiere
-el [conjunto de reglas](../.github/rulesets/protected.json) en GitHub.
+El [conjunto de reglas](../.github/rulesets/protected.json) de main y master exige PR, conversaciones
+resueltas, rama actualizada y **Pulso CI** satisfactorio. No hay excepciones para administradores.
+Se bloquean el borrado, la reescritura y la creación de ambas ramas. Master queda reservada.
+Mientras trabaje una sola persona, la revisión humana puede hacerla la propia autora del PR.
+Al añadir colaboradores, actualiza las reglas en GitHub y el JSON para exigir otra aprobación.
 
-1. Integra primero el workflow y confirma que aparece el resultado **Pulso CI** en un PR. Comprueba que
-   hay una segunda persona con permisos de revisión. Sin ella, la aprobación obligatoria impedirá integrar.
-2. En Settings → Rules → Rulesets revisa las reglas existentes. Importa el JSON como reglas de rama si aún
-   no existe, o actualiza el conjunto equivalente conservando controles más estrictos. Comprueba el estado
-   Active, la fuente GitHub Actions del check y la ausencia de excepciones.
-3. Verifica en Rule insights la cobertura de main y master. La regla de creación impide recrear master
-   cuando no existe. Verifica en un PR de prueba que se exige una aprobación nueva tras otro commit,
-   conversaciones resueltas, rama actualizada y CI satisfactoria. No pruebes forzando pushes a producción.
+## Entregas de desarrollo
 
-## Etiquetas
+Actualiza la versión comercial y la compilación en `ui/Info.plist` mediante PR para cada nueva entrega.
+Los PR generan y comprueban el DMG y ZIP. Tras integrar en main y superar todas las pruebas, Actions crea
+la etiqueta vX.Y.Z en el commit verificado y publica un prelanzamiento con ambos archivos y sus sumas SHA-256.
+La versión 1.2.15 genera v1.2.15. Abrir el DMG y arrastrar Pulso a Aplicaciones.
 
-Incrementa la versión comercial y el número de compilación en `ui/Info.plist` mediante PR. Tras integrarlo,
-desde el commit revisado de main y con autorización de entrega, crea y envía solo la etiqueta correspondiente.
+Si la release ya existe, se conserva. Una etiqueta de otra revisión detiene el proceso. Si falla la publicación,
+comprueba los borradores y los archivos adjuntos en Releases antes de reintentar la misma ejecución.
+También puedes ejecutar el workflow manualmente sobre main. Las ramas de trabajo no publican.
+No muevas etiquetas existentes. Los cambios de CI requieren revisión humana antes de integrar.
 
-```sh
-git tag -a v1.2.15 -m 'Pulso 1.2.15 (29)'
-git push origin refs/tags/v1.2.15
-```
-
-Una etiqueta vX.Y.Z debe coincidir con la app compilada y apuntar a un commit integrado en main.
-Tras las pruebas, GitHub Actions descarga el ZIP verificado, comprueba SHA-256 y crea un borrador de
-prelanzamiento. Si ya existe una entrega, revísala antes de reintentar. No muevas etiquetas publicadas.
-Los PR no reciben permisos de escritura para publicar. Limita la creación de etiquetas v\* a responsables
-de entrega desde los ajustes del repositorio.
-
-La firma ad hoc solo sirve para desarrollo. La distribución pública requiere el [proceso de firma](driverkit.md),
-notarización y verificación con `driver/tools/package.zsh distribution`. No publiques el ZIP de desarrollo
-como versión estable.
+La firma ad hoc solo sirve para desarrollo. La distribución estable requiere el [proceso de firma](driverkit.md),
+notarización y verificación con `driver/tools/package.zsh distribution`.
