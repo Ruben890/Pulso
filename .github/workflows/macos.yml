@@ -53,3 +53,16 @@ jobs:
       - run: brew install libusb sdl3
       - run: make virtual-test BREW="$(brew --prefix)"
       - run: make fuzz BREW="$(brew --prefix)"
+  quality:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb json-c
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install clang-format==19.1.7 clang-tidy==19.1.0
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
+      - run: make format-check
+      - run: make analyze BREW="$(brew --prefix)"
+      - run: make tidy BREW="$(brew --prefix)"

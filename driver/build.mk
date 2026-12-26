@@ -116,3 +116,16 @@ libfuzzer: | build
 fuzz: | build
 	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp -o build/mutate-parsers
 	build/mutate-parsers
+
+CLANG_FORMAT ?= clang-format
+CLANG_TIDY ?= clang-tidy
+CHECK_SOURCES = $(wildcard driver/src/domain/*.cpp driver/src/domain/protocol/*.cpp) driver/src/infrastructure/hid/paired.cpp driver/compatibility/usb/client.cpp
+.PHONY: format-check analyze tidy
+format-check:
+	$(CLANG_FORMAT) --dry-run --Werror $$(git ls-files 'driver/*.cpp' 'driver/*.hpp' 'driver/*.mm' 'driver/*.h')
+analyze:
+	@set -e; for file in $(CHECK_SOURCES); do \
+	  $(CXX) $(CXXFLAGS) -Wpedantic -Wshadow -Wformat=2 --analyze -Xanalyzer -analyzer-output=text "$$file"; \
+	done
+tidy:
+	$(CLANG_TIDY) $(CHECK_SOURCES) -- $(CXXFLAGS) -isysroot $$(xcrun --show-sdk-path)
