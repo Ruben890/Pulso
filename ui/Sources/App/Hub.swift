@@ -39,6 +39,9 @@ import SwiftUI
     reminders.retain(pads.map(\.sharedKey))
     for pad in pads where !pad.isOffline {
       guard let value = batteryLevel(for: pad) else { continue }
+      BatteryHistory.record(
+        key: pad.sharedKey, level: value, charging: charging.contains(pad.id),
+        wired: !pad.isBluetooth)
       let profile =
         pad.id == selected ? profiles.activeName : (try? ProfileDocument.read(pad).book.activeName)
       let key = ChargeReminder.key(pad, profile: profile)

@@ -14,6 +14,7 @@ import Foundation
     try shortcutArchiveTests()
     universalTransportTests()
     chargeSessionTests()
+    batteryHistoryTests()
     inventoryTests()
     joyConGroupingTests()
     nintendoMotionTests()

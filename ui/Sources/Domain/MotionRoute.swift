@@ -80,6 +80,13 @@ struct MotionRoute: Codable, Equatable {
       + Data(game.utf8).base64EncodedString()
   }
 
+  static func remove(_ device: String, defaults: UserDefaults = .standard) {
+    let prefix = key(device, "")
+    for stored in defaults.dictionaryRepresentation().keys where stored.hasPrefix(prefix) {
+      defaults.removeObject(forKey: stored)
+    }
+  }
+
   static func load(_ device: String, game: String, defaults: UserDefaults = .standard) -> Self {
     guard
       let data = defaults.data(forKey: key(device, game)) ?? defaults.data(forKey: key(device, "")),

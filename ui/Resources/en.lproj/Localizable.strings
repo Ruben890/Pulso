@@ -602,3 +602,7 @@
 "¿Reemplazar el perfil DSU?" = "Replace DSU profile?";
 "Perfil DSU incompatible o dañado." = "Invalid or incompatible DSU profile.";
 "Copiar CSV" = "Copy CSV";
+"Historial de batería" = "Battery history";
+"Sin lecturas registradas" = "No readings recorded";
+"Cambios de nivel y carga informados por el mando." = "Level and charging changes reported by the controller.";
+"¿Borrar el historial de este mando?" = "Clear history for this controller?";
