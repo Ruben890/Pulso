@@ -3,7 +3,7 @@
 #include "domain/protocol/hid_state.hpp"
 #include "domain/protocol/sony.hpp"
 #include "domain/protocol/switch.hpp"
-#include "features/calibration/calibration.hpp"
+#include "features/calibration/reload.hpp"
 #include "infrastructure/usb/lab.hpp"
 #include <chrono>
 #include <stdexcept>
@@ -18,6 +18,7 @@ struct Session {
   sony::Link link;
   nintendo::Model switchModel;
   ControllerConfiguration config{};
+  PreferenceReload reload{};
   LabStream stream{};
   std::array<uint8_t, 8193> prefixed{};
   unsigned samples{};
@@ -80,6 +81,7 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       return;
     ++session.samples;
     if (session.mode == Capture::Lab) {
+      session.reload.apply(session.config);
       session.stream.send(*state, calibrated(*state, session.config), sensors);
     } else {
       for (auto axis : state->axes)
@@ -110,8 +112,10 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
                   pad.bluetooth ? sony::Link::Bluetooth : sony::Link::USB,
                   nintendo::model(pad.vid, pad.pid)};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
-  if (mode == Capture::Lab)
+  if (mode == Capture::Lab) {
     loadPreferences(identity, session.config, pad.bluetooth);
+    session.reload.start(identity, session.config, pad.bluetooth);
+  }
   Bytes buffer(65536);
   if (IOHIDDeviceOpen(device, 0))
     throw std::runtime_error("HID open failed: check access or busy device");

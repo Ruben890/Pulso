@@ -13,9 +13,9 @@ class PreferenceReload {
   std::jthread worker;
 
 public:
-  void start(ControllerIdentity id, ControllerConfiguration initial) {
-    worker =
-        std::jthread([this, id = std::move(id), current = std::move(initial)](std::stop_token stop) mutable {
+  void start(ControllerIdentity id, ControllerConfiguration initial, bool bluetooth = false) {
+    worker = std::jthread(
+        [this, bluetooth, id = std::move(id), current = std::move(initial)](std::stop_token stop) mutable {
           std::unique_lock lock(mutex);
           while (!stop.stop_requested()) {
             timer.wait_for(lock, stop, std::chrono::seconds(1), [] { return false; });
@@ -24,7 +24,7 @@ public:
             lock.unlock();
             try {
               auto next = current;
-              if (loadPreferences(id, next) && next != current) {
+              if (loadPreferences(id, next, bluetooth) && next != current) {
                 current = next;
                 std::lock_guard guard(mutex);
                 pending = std::move(next);
