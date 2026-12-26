@@ -20,9 +20,19 @@ La CLI admite `build/controllerctl bluetooth lab ID`, `bluetooth center ID` y `b
 
 ## Juegos SDL
 
-Guarda el perfil activo y usa **Inicio → Aplicaciones → Abrir con Pulso** con el juego cerrado. Para el Xbox 045E:0B13 con el identificador SDL HIDAPI reconocido en macOS, Pulso entrega las diez asignaciones de botones en el entorno de lanzamiento mediante `SDL_GAMECONTROLLERCONFIG`. Conserva cruceta, guía, sticks y gatillos nativos. Si los botones mantienen el orden original, deja intacto el mapa del juego.
+Enciende los mandos antes de abrir el juego. Selecciona cada Xbox en Inicio, guarda su calibración y activa el perfil correspondiente. Con el juego cerrado, pulsa **Inicio → Aplicaciones → Abrir con Pulso**.
 
-SDL aplica un mapa por identificador de modelo. Dos Xbox del mismo tipo necesitan el mismo mapa de botones para abrir el juego desde Pulso. Si difieren, Pulso avisa antes de iniciar. Al cambiar el mapa vuelve a abrir el juego. Otros identificadores de firmware, juegos con su propia configuración y lectores directos de HID pueden ignorarlo. Las zonas muertas, el recorrido y las curvas de gatillos Bluetooth se aplican en el laboratorio y no se transfieren por esta vía.
+### SDL3 con HIDAPI de Xbox
+
+Para el Xbox Bluetooth 045E:0B13, Pulso puede cargar una compilación de SDL3 con el mismo cálculo de zonas muertas, recorrido, curvas de gatillos y mapa de diez botones que usa por USB. Cada mando conserva el perfil asociado a su serie. Al abrir el juego, Pulso vincula esos ajustes al identificador de la conexión HID actual. Dos mandos del mismo modelo pueden usar ajustes diferentes. El adaptador transforma los reportes del dispositivo existente y conserva la cruceta, Guía y Compartir.
+
+Pulso detecta las bibliotecas SDL3 en Frameworks y junto al ejecutable. Usa la opción de arranque `SDL3_DYNAMIC_API` y envía hasta ocho perfiles mediante `PULSO_BLE_V1`, sin incluir nombres, direcciones ni series. La confirmación de carga indica que la biblioteca está en el proceso. Comprueba la respuesta en la pantalla de entradas del juego. Las aplicaciones con restricciones de carga, SDL integrado de forma estática u otros lectores pueden ignorar el adaptador.
+
+Al cambiar perfiles o reconectar un mando, vuelve a abrir el juego para actualizar los identificadores y ajustes. Los reportes sin coincidencia conservan la entrada nativa. No se modifica la instalación del juego.
+
+### Otros juegos SDL
+
+La ruta de botones mediante `SDL_GAMECONTROLLERCONFIG` usa un mapa por modelo. Con mapas distintos, Pulso avisa antes de abrir el juego. Esta ruta no aplica la calibración individual.
 
 ## Límites de la integración
 

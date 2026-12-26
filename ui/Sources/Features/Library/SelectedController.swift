@@ -37,7 +37,7 @@ struct SelectedController: View {
             HelpIcon(.profile)
           }
           if hub.pad.isBluetooth && hub.canEdit {
-            Text(localized("Botones en juegos SDL compatibles · Calibración en Probar")).font(
+            Text(localized("Calibración y botones por mando en SDL3 compatible")).font(
               .caption
             ).foregroundStyle(
               .secondary)

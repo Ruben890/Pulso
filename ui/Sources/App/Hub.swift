@@ -166,7 +166,7 @@ import SwiftUI
     apps.bluetoothProfiles = { [weak self] in
       guard let self else { return [] }
       return try self.pads.filter { $0.isBluetooth && $0.editable }.map {
-        try ProfileDocument.read($0).settings
+        try BluetoothGameSession(device: $0, settings: ProfileDocument.read($0).settings)
       }
     }
     apps.prepare = { [weak self] executable in

@@ -22,3 +22,5 @@ En arm64 macOS 27.3 se completaron test, virtual-test, pulso, probes, fuzz, sani
 ## Varios mandos
 
 Instala SDL3 con `brew install sdl3` y ejecuta `make virtual-test`. La prueba conecta 1, 2, 4, 6 y 8 mandos mediante la API de joysticks virtuales de SDL3. Para cada grupo verifica botones, gatillos y ejes por canal, retira un mando y comprueba que los demás mantienen su estado. Los dispositivos solo existen en el proceso de prueba.
+
+Con CMake y Ninja instalados, `make bluetooth-games` genera la biblioteca SDL3 de Pulso. Ejecuta `make bluetooth-game-test` para comprobar dos perfiles independientes, rutas desconocidas y reportes truncados con AddressSanitizer y UndefinedBehaviorSanitizer.

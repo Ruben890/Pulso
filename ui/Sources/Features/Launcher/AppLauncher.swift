@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
   }
 
   var prepare: (URL) async -> Bool = { _ in false }
-  var bluetoothProfiles: () throws -> [Settings] = { [] }
+  var bluetoothProfiles: () throws -> [BluetoothGameSession] = { [] }
   var allowed: () -> Bool = { false }
 
   func add(_ url: URL) {
@@ -51,7 +51,7 @@ import UniformTypeIdentifiers
     }) {
       if let profiles = try? bluetoothProfiles(), !profiles.isEmpty {
         message = localized(
-          "Cierra el juego y ábrelo desde Pulso para actualizar los botones Bluetooth.")
+          "Cierra el juego y ábrelo desde Pulso para actualizar los perfiles Bluetooth.")
       } else {
         inspect(app, libs: libs)
       }
@@ -61,9 +61,17 @@ import UniformTypeIdentifiers
     message = localized("Abriendo ") + url.deletingPathExtension().lastPathComponent
     Task {
       defer { busy = false }
-      let mapping: String?
+      var bluetooth = [String: String]()
+      var calibrated = false
       do {
-        mapping = try BluetoothGameMap.mapping(for: bluetoothProfiles())
+        let sessions = try bluetoothProfiles()
+        if !sessions.isEmpty, let library = BluetoothRuntime.library(for: bundle) {
+          bluetooth = try BluetoothGameSession.environment(sessions, library: library)
+          calibrated = true
+        } else {
+          bluetooth[BluetoothGameMap.environmentKey] = try BluetoothGameMap.mapping(
+            for: sessions.map(\.settings))
+        }
       } catch BluetoothGameMap.Failure.conflictingProfiles {
         message = localized(
           "Los Xbox Bluetooth usan mapas distintos. SDL comparte los botones por modelo. Elige el mismo mapa en ambos o desconecta uno."
@@ -86,12 +94,20 @@ import UniformTypeIdentifiers
       }
       let config = NSWorkspace.OpenConfiguration()
       var environment = ["DYLD_FALLBACK_LIBRARY_PATH": libs.path, "PULSO_SHARE": "1"]
-      environment[BluetoothGameMap.environmentKey] = mapping
+      environment.merge(bluetooth) { _, new in new }
       config.environment = environment
       do {
         let app = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
         try await Task.sleep(for: .seconds(3))
-        if mapping != nil {
+        if calibrated {
+          let loaded = await Self.loaded(
+            bluetooth["SDL3_DYNAMIC_API"] ?? "", pid: app.processIdentifier)
+          message =
+            loaded
+            ? localized("Adaptador Bluetooth cargado · Perfiles por mando")
+            : localized(
+              "El juego no confirmó el adaptador Bluetooth. Comprueba la entrada en sus ajustes.")
+        } else if !bluetooth.isEmpty {
           message = localized(
             "Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL.")
         } else {
@@ -106,19 +122,7 @@ import UniformTypeIdentifiers
     let expected = libs.appendingPathComponent("libusb-1.0.dylib").resolvingSymlinksInPath().path
     let name = app.localizedName ?? localized("Aplicación")
     Task {
-      let loaded = await Task.detached {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-        process.arguments = ["-p", String(pid), "-Fn"]
-        process.standardOutput = pipe
-        do { try process.run() } catch { return false }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).split(separator: "\n").contains {
-          $0 == "n" + expected
-        }
-      }.value
+      let loaded = await Self.loaded(expected, pid: pid)
       message =
         name
         + (loaded
@@ -127,5 +131,21 @@ import UniformTypeIdentifiers
             " · No se confirmó la carga. Si ya estaba abierta, guarda y ciérrala antes de reintentar."
           ))
     }
+  }
+
+  private static func loaded(_ expected: String, pid: pid_t) async -> Bool {
+    await Task.detached {
+      let process = Process()
+      let pipe = Pipe()
+      process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+      process.arguments = ["-p", String(pid), "-Fn"]
+      process.standardOutput = pipe
+      do { try process.run() } catch { return false }
+      let data = pipe.fileHandleForReading.readDataToEndOfFile()
+      process.waitUntilExit()
+      return String(decoding: data, as: UTF8.self).split(separator: "\n").contains {
+        $0 == "n" + expected
+      }
+    }.value
   }
 }

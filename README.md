@@ -114,7 +114,7 @@ Usa `version` 1, `name` de 1 a 36 caracteres, colores `shell`, `grip` y `accent`
 
 En **Inicio → Aplicaciones → Añadir aplicación** elige una app abierta o búscala en disco. Guarda tu partida si la app ya estaba abierta, ciérrala y ábrela desde Pulso para cargar el adaptador. Una vez cargado, puedes abrir el laboratorio mientras la app sigue funcionando. Si otro proceso ocupa el USB en exclusiva, libera el mando antes de iniciar la sesión compartida.
 
-En un Xbox Bluetooth compatible, Pulso transmite el mapa de botones al iniciar juegos SDL. Consulta los [límites por modelo](docs/bluetooth.md#juegos-sdl).
+En un Xbox Bluetooth compatible, Pulso aplica perfiles individuales de botones y calibración al abrir juegos SDL3 compatibles. Consulta los [límites por modelo](docs/bluetooth.md#juegos-sdl).
 
 El control USB por aplicación requiere que el programa admita la carga de libusb compatible. El lector de Pulso distribuye los reportes mediante un socket local. La publicación HID para todo el sistema requiere un adaptador firmado con la autorización correspondiente de Apple. Mantén SIP activo.
 
@@ -131,7 +131,7 @@ Para saber qué funciones puedes usar, consulta la [matriz de compatibilidad](do
 Usa un Mac Apple Silicon con Xcode, sus herramientas de línea de comandos y Homebrew. Conserva las bibliotecas de Homebrew instaladas para ejecutar la aplicación.
 
 ```sh
-brew install libusb json-c
+brew install libusb json-c cmake ninja
 make -j4 pulso test BREW="$(brew --prefix)"
 open build/preview.noindex/Pulso.app
 ```

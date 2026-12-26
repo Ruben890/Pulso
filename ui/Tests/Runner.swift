@@ -4,6 +4,7 @@ import Foundation
   static func main() throws {
     try bluetoothTests()
     faceButtonTests()
+    try gameSessionTests()
     try bluetoothGameMapTests()
     try controllerArtworkTests()
     try calibrationTests()

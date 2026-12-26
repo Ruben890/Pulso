@@ -51,7 +51,7 @@ struct Editor: View {
               Text(
                 localized(
                   hub.pad.isBluetooth
-                    ? "Abre el juego desde Pulso para usar los botones en SDL. La calibración y las curvas se aplican en Probar."
+                    ? "Abre el juego desde Pulso para aplicar la calibración y los botones de cada Xbox en SDL3 compatible. Si reconectas el mando o cambias de perfil, vuelve a abrir el juego."
                     : "El servicio HID lee el perfil de cada mando y aplica sus ajustes al recibir datos."
                 )
               )
