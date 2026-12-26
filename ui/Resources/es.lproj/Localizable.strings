@@ -606,3 +606,9 @@
 "Sin lecturas registradas" = "Sin lecturas registradas";
 "Cambios de nivel y carga informados por el mando." = "Cambios de nivel y carga informados por el mando.";
 "¿Borrar el historial de este mando?" = "¿Borrar el historial de este mando?";
+"Últimos 6 segundos" = "Últimos 6 segundos";
+"Salida DSU" = "Salida DSU";
+"Asigna un slot e inicia DSU para ver la salida." = "Asigna un slot e inicia DSU para ver la salida.";
+"Giroscopio virtual" = "Giroscopio virtual";
+"Mueve el stick para girar. La aceleración representa la gravedad virtual." = "Mueve el stick para girar. La aceleración representa la gravedad virtual.";
+"Inicia la prueba y mueve el mando o el stick." = "Inicia la prueba y mueve el mando o el stick.";

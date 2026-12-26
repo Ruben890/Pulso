@@ -5,7 +5,6 @@ struct Laboratory: View {
   @ObservedObject var lab: LabSession
   let pad: Pad
   @State private var previewMotion = false
-  @State private var showMotion = false
   @State private var showTriggers = false
   @State private var compare = false
   @AppStorage var icon: String
@@ -51,7 +50,8 @@ struct Laboratory: View {
           }
         }
         HelpIcon(.rate)
-        MotionServerButton(server: hub.motionServer, pad: pad, games: hub.apps.favorites)
+        Button(localized("Giroscopio")) { hub.showGyroscope() }
+        Button("DSU…") { hub.showDSU() }.disabled(!hub.active)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }
         }.buttonStyle(.borderedProminent).disabled(!hub.active || hub.saving || lab.starting)
@@ -124,24 +124,10 @@ struct Laboratory: View {
           localized(
             "Recorrido · %ld/8 extremos   ·   %ld/2 gatillos", c.travel.count, c.triggers.count))
         Spacer()
-        if let reading = value?.sensors, let value {
-          Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
-            VStack {
-              MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
-              HStack {
-                Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(
-                  !lab.active)
-                Button(localized("Recentrar")) { lab.recenter() }.disabled(!lab.active)
-                Button(localized("Restablecer")) { lab.resetGyro() }
-              }
-              if !lab.gyroStatus.isEmpty { Text(lab.gyroStatus).font(.caption) }
-            }.padding(.bottom)
-          }
-        }
         if let model = NintendoDevice(pad) {
           NintendoMotionButton(
             pad: pad, model: model, pads: hub.detected, games: hub.apps.favorites)
-        } else if value?.sensors == nil {
+        } else if value?.sensors?.hasMotion != true {
           Button {
             previewMotion = true
           } label: {

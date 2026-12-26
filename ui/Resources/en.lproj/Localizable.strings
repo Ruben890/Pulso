@@ -606,3 +606,9 @@
 "Sin lecturas registradas" = "No readings recorded";
 "Cambios de nivel y carga informados por el mando." = "Level and charging changes reported by the controller.";
 "¿Borrar el historial de este mando?" = "Clear history for this controller?";
+"Últimos 6 segundos" = "Last 6 seconds";
+"Salida DSU" = "DSU output";
+"Asigna un slot e inicia DSU para ver la salida." = "Assign a slot and start DSU to see output.";
+"Giroscopio virtual" = "Virtual gyroscope";
+"Mueve el stick para girar. La aceleración representa la gravedad virtual." = "Move the stick to rotate. Acceleration represents virtual gravity.";
+"Inicia la prueba y mueve el mando o el stick." = "Start the test and move the controller or stick.";

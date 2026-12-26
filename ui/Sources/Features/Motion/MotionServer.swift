@@ -98,28 +98,7 @@ import Foundation
       let route = MotionRoute.load(device, game: activeGame)
       guard routes[index] != route else { continue }
       routes[index] = route
-      var profile = PulsoProfile()
-      profile.gate = route.gate
-      profile.modifier = route.modifier
-      profile.trigger = route.trigger
-      profile.cooldown = route.cooldown
-      profile.triggerStick = route.triggerStick ? 1 : 0
-      profile.triggerLeft = route.triggerLeft ? 1 : 0
-      profile.triggerRight = route.triggerRight ? 1 : 0
-      profile.source = route.source.rawValue
-      profile.plane = route.plane.rawValue
-      profile.right = route.right ? 1 : 0
-      profile.quadratic = route.quadratic ? 1 : 0
-      profile.gesture = route.gesture.rawValue
-      profile.pitch = route.gain[0]
-      profile.yaw = route.gain[1]
-      profile.roll = route.gain[2]
-      profile.deadzone = route.deadzone
-      profile.smoothing = route.smoothing
-      profile.duration = route.duration
-      profile.intensity = route.intensity
-      profile.cycles = route.cycles
-      pulso_configure(handle, UInt8(index), profile)
+      pulso_configure(handle, UInt8(index), route.bridgeProfile)
     }
   }
 
@@ -139,7 +118,7 @@ import Foundation
     input.hat = UInt8(clamping: sample.hat)
     input.lt = UInt8(clamping: sample.triggers[0] * 255 / 1023)
     input.rt = UInt8(clamping: sample.triggers[1] * 255 / 1023)
-    if let sensors = sample.sensors, sensors.acceleration != .zero || sensors.gyro != .zero {
+    if let sensors = sample.sensors, sensors.hasMotion {
       let gyro = sensors.gyro - bias
       input.physical = 1
       input.gx = gyro.x

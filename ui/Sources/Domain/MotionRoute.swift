@@ -8,7 +8,7 @@ enum LogicalController: String, Codable, CaseIterable {
   case pro = "Switch Pro"
 }
 
-enum MotionMode: UInt8, Codable, CaseIterable { case stick, physical, hybrid }
+enum MotionMode: UInt8, Codable, CaseIterable { case stick, physical, hybrid, automatic }
 enum RotationPlane: UInt8, Codable, CaseIterable { case pitchYaw, pitchRoll, yawRoll }
 enum MotionGesture: UInt8, Codable, CaseIterable {
   case none, shake, forward, back, left, right, turn, pitch, roll, up, down, circle, oscillate,
@@ -48,7 +48,7 @@ enum MotionPreset: String, CaseIterable {
     case .spin:
       route.plane = .yawRoll
       route.gesture = .turn
-    case .stick: break
+    case .stick: route.source = .stick
     }
     return route
   }
@@ -60,7 +60,7 @@ struct MotionRoute: Codable, Equatable {
   var cooldown = 0.1
   var triggerLeft = false
   var triggerRight = false
-  var source = MotionMode.stick
+  var source = MotionMode.automatic
   var plane = RotationPlane.pitchYaw
   var right = true
   var quadratic = false

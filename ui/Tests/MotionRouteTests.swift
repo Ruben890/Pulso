@@ -1,6 +1,11 @@
 import Foundation
 
 func motionRouteTests() {
+  precondition(MotionRoute().source == .automatic)
+  precondition(MotionPreset.stick.settings.source == .stick)
+  let idle = LabSensors(gyro: .zero, acceleration: SIMD3(0, 1, 0))
+  precondition(idle.hasMotion)
+  precondition(!LabSensors(gyro: .zero, acceleration: .zero).hasMotion)
   let suite = UUID().uuidString
   let defaults = UserDefaults(suiteName: suite)!
   defer { defaults.removePersistentDomain(forName: suite) }

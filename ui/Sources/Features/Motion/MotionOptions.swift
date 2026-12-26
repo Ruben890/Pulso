@@ -25,10 +25,11 @@ struct MotionOptions: View {
       }
       Text(localized("Elige el mismo tipo de mando dentro del emulador.")).font(.caption)
       Picker(localized("Fuente"), selection: $route.source) {
+        Text(localized("Automática")).tag(MotionMode.automatic)
         Text("Stick").tag(MotionMode.stick)
         Text(localized("Sensor físico")).tag(MotionMode.physical)
         Text(localized("Híbrida")).tag(MotionMode.hybrid)
-      }.pickerStyle(.segmented)
+      }
       if route.source != .physical {
         Picker("Stick", selection: $route.right) {
           Text(localized("Izquierdo")).tag(false)
