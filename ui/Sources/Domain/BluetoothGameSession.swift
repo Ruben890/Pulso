@@ -35,9 +35,15 @@ struct BluetoothGameSession {
       sessions.map {
         GameMotorPower(connection: $0.connection, percent: $0.settings.motorPower)
       } + motors)
-    let motion = sessions.map { session -> String in
-      let key = StickMotion.key(session.registration, game: game)
-      let fallback = StickMotion.key(session.registration, game: "")
+    let inputs =
+      sessions.map {
+        GameMotorPower(
+          connection: $0.connection, percent: $0.settings.motorPower, registration: $0.registration)
+      } + motors
+    let motion = inputs.map { session -> String in
+      guard let registration = session.registration else { return "" }
+      let key = StickMotion.key(registration, game: game)
+      let fallback = StickMotion.key(registration, game: "")
       guard let data = defaults.data(forKey: key) ?? defaults.data(forKey: fallback),
         let options = try? JSONDecoder().decode(StickMotion.self, from: data)
       else { return "" }

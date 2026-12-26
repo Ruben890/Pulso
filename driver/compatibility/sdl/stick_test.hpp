@@ -4,6 +4,8 @@
 #include <cstdlib>
 extern "C" bool pulso_stick_sensor(const char *, const uint8_t *, int, uint8_t *, float *) noexcept;
 
+extern "C" bool pulso_axes_sensor(const char *, const int16_t *, unsigned, uint8_t *, float *) noexcept;
+
 inline void stickTests() {
   for (auto text : {"0,1,180,12,0,0;", "9,2,1,1,1,1;", "9,0,720,81,0,1;", "9,0,180,0,8,0;",
                     "9,0,180,0,0,0;9,0,180,0,0,0;", "1,1,180,0,0,0;x"})
@@ -12,6 +14,10 @@ inline void stickTests() {
   uint8_t latch{}, other{};
   std::array<uint8_t, 17> raw{1, 0, 128, 255, 127, 0, 192, 255, 127};
   float out[3]{};
+  std::array<int16_t, 4> axes{0, 0, 16384, 0};
+  assert(!pulso_axes_sensor("DevSrvsID:43", axes.data(), 0, &other, out));
+  assert(pulso_axes_sensor("DevSrvsID:42", axes.data(), 0, &other, out));
+  assert(out[1] < -0.78 && out[1] > -0.79);
   auto run = [&] {
     assert(pulso_stick_sensor("DevSrvsID:41", raw.data(), 17, &latch, out));
     return out[1];

@@ -190,7 +190,7 @@ import SwiftUI
       return try self.pads.compactMap { device in
         guard let registry = GameMotorPower.registry(device) else { return nil }
         let power = try ProfileDocument.read(device).settings.motorPower
-        return GameMotorPower(connection: registry, percent: power)
+        return GameMotorPower(connection: registry, percent: power, registration: device.registrationKey)
       }
     }
     apps.bluetoothProfiles = { [weak self] in

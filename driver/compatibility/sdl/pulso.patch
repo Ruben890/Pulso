@@ -68,7 +68,30 @@
      .FreeDevice = HIDAPI_DriverXboxOne_FreeDevice,
 --- a/src/joystick/hidapi/SDL_hidapijoystick.c
 +++ b/src/joystick/hidapi/SDL_hidapijoystick.c
-@@ -1570,4 +1570,7 @@
+@@ -39,5 +39,10 @@
+ {
+     SDL_HIDAPI_Device *device;
++    bool pulso_motion;
++    bool pulso_enabled;
++    Uint8 pulso_state;
+ };
++
++extern bool pulso_axes_sensor(const char *, const Sint16 *, unsigned, Uint8 *, float *);
+-
++
+ static SDL_HIDAPI_DeviceDriver *SDL_HIDAPI_drivers[] = {
+@@ -1544,3 +1549,9 @@
+     }
+-
++
++    if (device->joystick_type == SDL_JOYSTICK_TYPE_GAMEPAD && joystick->nsensors == 0 &&
++        joystick->naxes == SDL_GAMEPAD_AXIS_COUNT && joystick->nbuttons >= SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER + 1 &&
++        pulso_axes_sensor(device->path, NULL, 0, NULL, NULL)) {
++        SDL_PrivateJoystickAddSensor(joystick, SDL_SENSOR_GYRO, 0.0f);
++        hwdata->pulso_motion = joystick->nsensors == 1;
++    }
+     HIDAPI_UpdateJoystickProperties(device, joystick);
+@@ -1570,4 +1581,7 @@
  }
 -
 +
@@ -77,18 +100,53 @@
 +
  static bool HIDAPI_JoystickRumble(SDL_Joystick *joystick, Uint16 low_frequency_rumble, Uint16 high_frequency_rumble)
  {
-@@ -1577,4 +1580,5 @@
+@@ -1577,4 +1591,5 @@
      if (HIDAPI_GetJoystickDevice(joystick, &device)) {
          if (device->driver->RumbleJoystick) {
 +            pulso_motor_power(device->path, &low_frequency_rumble, &high_frequency_rumble);
              result = device->driver->RumbleJoystick(device, joystick, low_frequency_rumble, high_frequency_rumble);
          } else {
-@@ -1595,4 +1599,5 @@
+@@ -1595,4 +1610,5 @@
      if (HIDAPI_GetJoystickDevice(joystick, &device)) {
          if (device->driver->RumbleJoystickTriggers) {
 +            pulso_motor_power(device->path, &left_rumble, &right_rumble);
              result = device->driver->RumbleJoystickTriggers(device, joystick, left_rumble, right_rumble);
          } else {
+@@ -1648,4 +1664,9 @@
+-
++
+     if (HIDAPI_GetJoystickDevice(joystick, &device)) {
++        if (joystick->hwdata->pulso_motion) {
++            joystick->hwdata->pulso_state = 0;
++            joystick->hwdata->pulso_enabled = enabled;
++            return true;
++        }
+         if (device->driver->SetJoystickSensorsEnabled) {
+             result = device->driver->SetJoystickSensorsEnabled(device, joystick, enabled);
+@@ -1674,4 +1695,22 @@
+ static void HIDAPI_JoystickUpdate(SDL_Joystick *joystick)
+ {
+-    // This is handled in SDL_HIDAPI_UpdateDevices()
++    struct joystick_hwdata *hw = joystick->hwdata;
++    if (hw && hw->pulso_enabled && joystick->axes && joystick->buttons && joystick->attached) {
++        const int order[10] = { SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
++            SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
++            SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_STICK,
++            SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_BACK };
++        Sint16 axes[4];
++        unsigned buttons = 0;
++        float velocity[3] = {0};
++        for (int i = 0; i < 4; ++i) {
++            axes[i] = joystick->axes[i].value;
++        }
++        for (int i = 0; i < 10; ++i) {
++            if (joystick->buttons[order[i]]) buttons |= 1u << i;
++        }
++        Uint64 now = SDL_GetTicksNS();
++        pulso_axes_sensor(hw->device->path, axes, buttons, &hw->pulso_state, velocity);
++        SDL_SendJoystickSensor(now, joystick, SDL_SENSOR_GYRO, now, velocity, 3);
++    }
+ }
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -4349 +4349 @@

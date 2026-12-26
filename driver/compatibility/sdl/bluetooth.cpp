@@ -153,8 +153,8 @@ struct Snapshot {
       if (next->profiles[i].registry != original[i].registry)
         return {};
     for (auto binding : next->motion)
-      if (binding.session && std::none_of(original.begin(), original.end(),
-                                          [binding](const auto &p) { return p.registry == binding.session; }))
+      if (binding.session && std::none_of(initial.begin(), initial.end(),
+                                          [binding](auto pair) { return pair.first == binding.session; }))
         return {};
     return next;
   }
@@ -274,5 +274,31 @@ extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int si
     stickmotion::sample(binding, data, *state, out);
     return true;
   }
+  return false;
+}
+
+extern "C" bool pulso_axes_sensor(const char *path, const int16_t *axes, unsigned buttons, uint8_t *state,
+                                  float *out) noexcept {
+  constexpr std::string_view prefix = "DevSrvsID:";
+  if (!path || !std::string_view(path).starts_with(prefix))
+    return false;
+  auto id = number(std::string_view(path).substr(prefix.size()));
+  if (!id || !*id)
+    return false;
+  static const auto bindings = stickmotion::parse(environment("PULSO_STICK_V1"));
+  auto latest = snapshot();
+  for (const auto &binding : latest ? latest->motion : bindings) {
+    if (binding.session != *id)
+      continue;
+    if (!axes)
+      return true;
+    if (!state || !out)
+      return false;
+    int i = binding.side ? 2 : 0;
+    stickmotion::axes(binding, axes[i] / 32768., -axes[i + 1] / 32768., buttons, *state, out);
+    return true;
+  }
+  if (state)
+    *state = 0;
   return false;
 }

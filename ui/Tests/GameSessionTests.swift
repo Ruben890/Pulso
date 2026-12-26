@@ -41,6 +41,12 @@ func gameSessionTests() throws {
   let mapped = try BluetoothGameSession.environment(
     [first, second], library: library, game: game, defaults: defaults)
   precondition(mapped["PULSO_STICK_V1"] == "41,1,180,12,8,3;")
+  let extra = GameMotorPower(connection: 77, percent: 100, registration: "second-device")
+  defaults.set(
+    try JSONEncoder().encode(motion), forKey: StickMotion.key("second-device", game: game))
+  let mixed = try BluetoothGameSession.environment(
+    [first], library: library, motors: [extra], game: game, defaults: defaults)
+  precondition(mixed["PULSO_STICK_V1"] == "41,1,180,12,8,3;77,1,180,12,8,3;")
   let other = try BluetoothGameSession.environment(
     [first, second], library: library, game: "Other", defaults: defaults)
   precondition(other["PULSO_STICK_V1"] == "")

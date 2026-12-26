@@ -41,7 +41,7 @@ private struct StickOptions: View {
     self.lab = lab
     self.enabled = enabled
     count = pad.buttonCount
-    canSend = pad.isBluetooth && pad.editable
+    canSend = (pad.isBluetooth && pad.editable) || GameMotorPower.registry(pad) != nil
     let key = StickMotion.key(pad.registrationKey, game: game)
     _saved = AppStorage(wrappedValue: Data(), key)
   }
