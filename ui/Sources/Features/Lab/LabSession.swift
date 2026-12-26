@@ -26,6 +26,12 @@ import SwiftUI
   }
 
   @Published var message = ""
+  let shortcuts = LabShortcuts()
+
+  func recenter() {
+    attitude = Attitude()
+  }
+
   let debug = LocalDebug()
   var curve: () -> [Int] = { TriggerCurve.standard }
   var inventory: () -> [Pad] = { [] }
@@ -83,6 +89,7 @@ import SwiftUI
   private var progress = LabCoverage()
 
   func setVisible(_ value: Bool) {
+    if !value { shortcuts.reset() }
     visible = value
     if visible { flush() }
   }
@@ -104,6 +111,7 @@ import SwiftUI
   }
 
   func stop() {
+    shortcuts.reset()
     interruptedAt = .distantPast
     calibration = nil
     gyroStatus = ""
@@ -171,6 +179,7 @@ import SwiftUI
       active = true
     }
     last = Date()
+    if visible { shortcuts.read(value.buttons) }
     let previous = pending ?? sample
     var measured = value
     if let raw = value.sensors {

@@ -224,6 +224,7 @@ import SwiftUI
       }
       return true
     }
+    lab.shortcuts.perform = { [weak self] action in self?.performShortcut(action) }
     lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in
       guard let self, !pad.isBluetooth, self.temporaryActive else { return }
@@ -256,6 +257,7 @@ import SwiftUI
       switching?.cancel()
     }
     lab.reset()
+    defer { configureShortcuts() }
     selected = id
     invalid = false
     guard active else {
@@ -382,7 +384,9 @@ import SwiftUI
     do {
       let document = ProfileDocument(settings: value, book: book ?? profiles)
       try value.write(pad, profiles: document.book)
+      let changed = profiles.activeName != document.book.activeName
       profiles = document.book
+      if changed { configureShortcuts() }
       settings = value
       if book == nil { UserDefaults.standard.removeObject(forKey: pad.labKey) }
     } catch { self.error = localized("No se pudo guardar el perfil.") }

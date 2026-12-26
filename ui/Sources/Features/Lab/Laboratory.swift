@@ -68,7 +68,15 @@ struct Laboratory: View {
           HStack {
             Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, displayedButtons.count))
               .font(.headline)
+            if !pad.rearControls.isEmpty {
+              RearControlPreview(pad: pad, lab: lab)
+            }
             ExtraButtonMenu(pad: pad, mask: c.buttons)
+            ShortcutEditor(
+              pad: pad, buttons: displayedButtons, names: names,
+              store: ShortcutStore(pad: pad, profile: hub.profiles.activeName)
+            )
+            .id(ShortcutStore(pad: pad, profile: hub.profiles.activeName).key)
           }
           ScrollView {
             LazyVGrid(
@@ -81,7 +89,8 @@ struct Laboratory: View {
                 let mapped = (value?.mapped ?? 0) & (1 << i) != 0
                 HStack(spacing: 3) {
                   if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
-                  Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+                  Text(pad.inputTitle(i, legends: names)).lineLimit(1).help(
+                    pad.inputTitle(i, legends: names))
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 4)
                 .background(

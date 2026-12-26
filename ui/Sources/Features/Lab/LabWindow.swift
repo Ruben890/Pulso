@@ -36,5 +36,10 @@ private struct LabContainer: View {
 
   var body: some View {
     Laboratory(pad: hub.pad, lab: hub.lab).id(hub.pad.id)
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)
+      ) { _ in
+        hub.lab.shortcuts.reset()
+      }
   }
 }
