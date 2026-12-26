@@ -45,3 +45,5 @@ Consulta los mandos sin conexión con `build/controllerctl paired --json`. Pulso
 La captura Bluetooth nativa reconoce reportes simples de 10 bytes y extendidos de 78 de DualShock 4 y DualSense por VID/PID. Verifica CRC de entrada en extendidos. Probado con vectores sintéticos y valores CRC independientes. Requiere descriptor aceptado y validación física. No se activan sensores, audio ni gatillos adaptativos.
 
 Las búsquedas descartan eventos tardíos con el adaptador apagado o de un temporizador anterior. Las filas ya conocidas pueden cambiar de estado incluso con 64 candidatos. Ajustes distingue comprobación, fallo y falta de autorización.
+
+El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. La presencia de una arquitectura común no acredita la ABI ni la carga. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
