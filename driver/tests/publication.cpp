@@ -30,7 +30,11 @@ void publicationTests() {
   assert(selectHidRoute(d, VirtualProfile::Automatic, false) == HidRoute::Permission);
   assert(selectHidRoute(d, VirtualProfile::GenericHID, true) == HidRoute::Generic);
   assert(selectHidRoute(d, VirtualProfile::AppleGameControllerCompatible, true) == HidRoute::Unavailable);
+  assert(selectHidRoute(d, VirtualProfile::MonitorOnly, false) == HidRoute::Monitor);
+  assert(selectHidRoute(d, VirtualProfile::NativePassthrough, true) == HidRoute::Unavailable);
+  assert(selectHidRoute(d, VirtualProfile::CompatibilityAdapter, false) == HidRoute::Adapter);
   d.state = ControllerConnectionState::Native;
+  assert(selectHidRoute(d, VirtualProfile::GenericHID, true) == HidRoute::Physical);
   assert(selectHidRoute(d, VirtualProfile::Automatic, true) == HidRoute::Physical);
   d.state = ControllerConnectionState::Managed;
   assert(selectHidRoute(d, VirtualProfile::Automatic, true) == HidRoute::Existing);

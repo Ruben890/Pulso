@@ -67,6 +67,9 @@ extern "C" void udc_configure(libusb_device *dev, udc_input_filter *filter, unsi
     id.pid = d.idProduct;
     if (!profiles.allows(controller))
       return;
+    auto route = profiles.routes.at({id.vid, id.pid});
+    if (route == VirtualProfile::MonitorOnly || route == VirtualProfile::NativePassthrough)
+      return;
     identify(id, libusb_get_session_data(dev));
     int gain = localCompensation(id);
     auto config = profiles.settings.at({id.vid, id.pid});

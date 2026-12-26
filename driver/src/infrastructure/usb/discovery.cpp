@@ -116,6 +116,8 @@ Inventory::Inventory(const Profiles &profiles) {
       if (p.bluetooth || p.vid != i.vid || p.pid != i.pid)
         continue;
       if (p.published) {
+        if (d.state == ControllerConnectionState::Native)
+          continue;
         auto serial = IOHIDDeviceGetProperty(p.handle, CFSTR("SerialNumber"));
         char value[1024]{};
         if (serial && CFGetTypeID(serial) == CFStringGetTypeID() &&
@@ -132,7 +134,10 @@ Inventory::Inventory(const Profiles &profiles) {
       if (loc && p.location == loc)
         dev.native = p.handle;
     }
-    d.approved = profiles.allows(d) && d.state == ControllerConnectionState::Unknown;
+    if (profiles.allows(d))
+      d.profile = profiles.routes.at({i.vid, i.pid});
+    d.approved = profiles.allows(d) && d.state == ControllerConnectionState::Unknown &&
+                 d.profile != VirtualProfile::NativePassthrough;
     put(j, "published", d.state == ControllerConnectionState::Managed);
     put(j, "nativeHID", d.state == ControllerConnectionState::Native);
     if (d.approved || (d.state == ControllerConnectionState::Managed && profiles.allows(d))) {

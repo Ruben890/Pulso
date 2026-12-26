@@ -1,5 +1,6 @@
 #include "service.hpp"
 #include "access.hpp"
+#include "infrastructure/hid/route.hpp"
 #include "infrastructure/usb/session.hpp"
 #include <atomic>
 #include <iostream>
@@ -37,9 +38,13 @@ void serve() {
     std::set<unsigned long> connected;
     for (auto &v : inv.devices) {
       auto session = libusb_get_session_data(v.usb);
-      if (v.d.approved || v.d.state == ControllerConnectionState::Managed)
+      if (!profiles.allows(v.d) ||
+          (v.d.profile != VirtualProfile::Automatic && v.d.profile != VirtualProfile::GenericHID))
+        continue;
+      auto route = selectHidRoute(v.d, v.d.profile, true);
+      if (route == HidRoute::Generic || route == HidRoute::Existing)
         connected.insert(session);
-      if (v.d.approved)
+      if (route == HidRoute::Generic)
         workers.try_emplace(session, v);
     }
     std::erase_if(workers, [&](auto &entry) {

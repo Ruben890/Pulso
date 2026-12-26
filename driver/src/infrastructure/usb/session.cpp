@@ -80,6 +80,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if ((mode == Mode::Lab || mode == Mode::Center || mode == Mode::Circle) &&
       (v.d.approved || v.d.state == ControllerConnectionState::Managed) && observeShared(v, mode))
     return;
+  if (v.d.profile == VirtualProfile::MonitorOnly && mode != Mode::Capture)
+    throw std::runtime_error("Passive capture only");
   if (!v.d.approved)
     throw std::runtime_error("USB access blocked: native, unknown or disabled profile");
   auto i = v.d.port;
@@ -88,7 +90,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     throw std::runtime_error("Protocol mismatch");
   if (mode == Mode::Serve) {
     requireVirtualHid();
-    if (selectHidRoute(v.d, VirtualProfile::Automatic, true) != HidRoute::Generic)
+    if (selectHidRoute(v.d, v.d.profile, true) != HidRoute::Generic)
       throw std::runtime_error("Virtual publication unavailable or already active");
   }
   if (mode == Mode::Share) {

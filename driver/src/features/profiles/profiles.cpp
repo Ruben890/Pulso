@@ -57,6 +57,7 @@ Profiles::Profiles(const fs::path &dir) {
         fail();
       return n;
     };
+    auto route = VirtualProfile::Automatic;
     if (json_object_object_get(j.get(), "schemaVersion")) {
       if (num("schemaVersion") != 1)
         fail();
@@ -66,14 +67,22 @@ Profiles::Profiles(const fs::path &dir) {
             size_t(json_object_get_string_len(text)) != std::string_view(json_object_get_string(text)).size())
           fail();
       }
-      constexpr std::string_view usb = "USB", automatic = "Automatic", pending = "pending",
-                                 fixture = "fixture";
+      constexpr std::string_view usb = "USB", pending = "pending", fixture = "fixture";
       auto text = [&](const char *key) {
         return std::string_view(json_object_get_string(field(key, json_type_string)));
       };
       auto evidence = text("validation");
-      if (text("transport") != usb || text("virtualProfile") != automatic ||
-          (evidence != pending && evidence != fixture))
+      static const std::map<std::string_view, VirtualProfile> strategies{
+          {"Automatic", VirtualProfile::Automatic},
+          {"GenericHID", VirtualProfile::GenericHID},
+          {"NativePassthrough", VirtualProfile::NativePassthrough},
+          {"MonitorOnly", VirtualProfile::MonitorOnly},
+          {"CompatibilityAdapter", VirtualProfile::CompatibilityAdapter}};
+      auto strategy = strategies.find(text("virtualProfile"));
+      if (strategy == strategies.end())
+        fail();
+      route = strategy->second;
+      if (text("transport") != usb || (evidence != pending && evidence != fixture))
         fail();
     }
     auto key = std::pair{num("vid"), num("pid")};
@@ -125,6 +134,7 @@ Profiles::Profiles(const fs::path &dir) {
       }
     }
     settings[key] = config;
+    routes[key] = route;
     if (json_object_get_boolean(field("enabled", json_type_boolean))) {
       if (p != Protocol::Gip && p != Protocol::X360)
         fail();
