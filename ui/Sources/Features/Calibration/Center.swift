@@ -4,9 +4,8 @@ enum CenterFailure: Error { case insufficient, unstable }
 
 extension Settings {
   mutating func center(_ data: Data) throws {
-    let samples = String(decoding: data, as: UTF8.self).split(separator: "\n").map {
-      $0.split(separator: " ").compactMap { Int16($0).map(Double.init) }
-    }.filter { $0.count == 4 }
+    let samples = String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap(
+      CalibrationSample.axes)
     // Quiet controllers send only changes. Both readers sample for up to five seconds.
     guard samples.count >= 5 else { throw CenterFailure.insufficient }
     var zones = [Int]()
