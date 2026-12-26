@@ -50,12 +50,24 @@ struct LabCoverage {
   var travel = Set<Int>()
   var rate = 0
   var interval = 0.0
+  private(set) var jitter: Double?
+  private var timing = ReportTiming()
   private var elapsed = 0
   private var packets = 0
+
+  mutating func resetTiming() {
+    timing = ReportTiming()
+    elapsed = 0
+    packets = 0
+    rate = 0
+    interval = 0
+    jitter = nil
+  }
 
   func sameIndicators(as other: LabCoverage) -> Bool {
     buttons == other.buttons && directions == other.directions && triggers == other.triggers
       && travel == other.travel && rate == other.rate && interval == other.interval
+      && jitter == other.jitter
   }
 
   mutating func record(_ sample: LabSample) {
@@ -65,12 +77,19 @@ struct LabCoverage {
     for (i, value) in sample.axes.enumerated() where abs(value) > 23000 {
       travel.insert(i * 2 + (value > 0 ? 1 : 0))
     }
+    if sample.micros > 1_000_000 {
+      resetTiming()
+      return
+    }
     guard sample.micros > 0 else { return }
+    timing.record(micros: sample.micros, count: sample.count)
     elapsed += sample.micros
     packets += sample.count
     if elapsed >= 500000 {
       interval = Double(elapsed) / Double(packets) / 1000
       rate = Int(1000 / interval)
+      jitter = timing.jitter
+      timing = ReportTiming()
       elapsed = 0
       packets = 0
     }

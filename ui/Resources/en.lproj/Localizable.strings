@@ -461,3 +461,4 @@
 "Se copiará el ajuste activo sin borrar el original." = "The active settings will be copied and the original will be preserved.";
 "Copiar y activar" = "Copy and activate";
 "USB sin serie · Puerto" = "USB without serial · Port";
+"Variación · %.2f ms" = "Jitter · %.2f ms";

@@ -194,8 +194,7 @@ import SwiftUI
         try? await Task.sleep(for: .seconds(1))
         guard reader === process else { return }
         if Date().timeIntervalSince(last) > 1 && progress.rate != 0 {
-          progress.rate = 0
-          progress.interval = 0
+          progress.resetTiming()
           if visible { coverage = progress }
         }
         if sample == nil && pending == nil && Date().timeIntervalSince(last) > 6 {

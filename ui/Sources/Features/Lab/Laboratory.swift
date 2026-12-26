@@ -29,12 +29,19 @@ struct Laboratory: View {
           Text(pad.title).foregroundStyle(.secondary)
         }
         Spacer()
-        Text(
-          c.rate == 0 || !lab.active
-            ? localized("Sin actividad reciente")
-            : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
-        )
-        .monospacedDigit()
+        VStack(alignment: .trailing, spacing: 3) {
+          Text(
+            c.rate == 0 || !lab.active
+              ? localized("Sin actividad reciente")
+              : "\(c.rate) Hz  ·  "
+                + String(format: localized("%.2f ms entre reportes"), c.interval)
+          )
+          .monospacedDigit()
+          if lab.active, let jitter = c.jitter {
+            Text(String(format: localized("Variación · %.2f ms"), jitter))
+              .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+          }
+        }
         HelpIcon(.rate)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }
