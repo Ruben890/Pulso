@@ -1,4 +1,8 @@
 {
+  "schemaVersion": 1,
+  "transport": "USB",
+  "validation": "pending",
+  "virtualProfile": "Automatic",
   "vid": 1118,
   "pid": 2834,
   "protocol": "GIP",

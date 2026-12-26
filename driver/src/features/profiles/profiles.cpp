@@ -39,6 +39,8 @@ Profiles::Profiles(const fs::path &dir) {
   for (const auto &f : files) {
     if (f.path().extension() != ".json")
       continue;
+    if (f.file_size() > 65536)
+      throw std::runtime_error("Profile exceeds 64 KiB");
     auto j = own(json_object_from_file(f.path().c_str()));
     auto fail = [&]() { throw std::runtime_error("Invalid or duplicate profile " + f.path().string()); };
     if (!json_object_is_type(j.get(), json_type_object))
@@ -55,10 +57,31 @@ Profiles::Profiles(const fs::path &dir) {
         fail();
       return n;
     };
+    if (json_object_object_get(j.get(), "schemaVersion")) {
+      if (num("schemaVersion") != 1)
+        fail();
+      for (auto key : {"model", "reference", "transport", "validation", "virtualProfile"}) {
+        auto text = field(key, json_type_string);
+        if (!json_object_get_string_len(text) ||
+            size_t(json_object_get_string_len(text)) != std::string_view(json_object_get_string(text)).size())
+          fail();
+      }
+      constexpr std::string_view usb = "USB", automatic = "Automatic", pending = "pending",
+                                 fixture = "fixture";
+      auto text = [&](const char *key) {
+        return std::string_view(json_object_get_string(field(key, json_type_string)));
+      };
+      auto evidence = text("validation");
+      if (text("transport") != usb || text("virtualProfile") != automatic ||
+          (evidence != pending && evidence != fixture))
+        fail();
+    }
     auto key = std::pair{num("vid"), num("pid")};
     if (!seen.insert(key).second)
       fail();
     std::string name = json_object_get_string(field("protocol", json_type_string));
+    if (name.size() != size_t(json_object_get_string_len(field("protocol", json_type_string))))
+      fail();
     Protocol p{};
     for (size_t i = 0; i < names.size(); i++)
       if (name == names[i])

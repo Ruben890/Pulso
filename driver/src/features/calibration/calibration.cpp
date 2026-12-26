@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "domain/identity.hpp"
 #include "infrastructure/json/json.hpp"
 #include <cstdlib>
 
@@ -32,20 +33,20 @@ int localCompensation(const ControllerIdentity &id) {
     return 0;
   auto path = std::filesystem::path(home) / "Library/Application Support/UDC" /
               (std::to_string(id.vid) + "-" + std::to_string(id.pid) + ".json");
+  if (auto key = preferenceKey(id)) {
+    auto individual = path.parent_path() / (*key + ".compensation.json");
+    if (std::filesystem::is_regular_file(individual))
+      return axisCompensation(id, individual);
+  }
   return axisCompensation(id, path);
 }
 
 bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config) {
   auto home = std::getenv("HOME");
-  if (!home || id.serial.empty() || id.serial.size() > 100)
+  auto key = preferenceKey(id);
+  if (!home || !key)
     return false;
-  std::string key = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
-  constexpr char hex[] = "0123456789abcdef";
-  for (unsigned char c : id.serial) {
-    key += hex[c >> 4];
-    key += hex[c & 15];
-  }
-  auto path = std::filesystem::path(home) / "Library/Application Support/UDC" / (key + ".json");
+  auto path = std::filesystem::path(home) / "Library/Application Support/UDC" / (*key + ".json");
   auto obj = own(json_object_from_file(path.c_str()));
   if (!obj || !json_object_is_type(obj.get(), json_type_object))
     return false;
