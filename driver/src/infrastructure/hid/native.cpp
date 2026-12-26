@@ -110,7 +110,7 @@ Native::Native() {
                                    layout->outputBits[xboxble::reportId]))
           put(j, "pulseAvailable", 1);
         if (!pad.bluetooth && !pad.published && sony::family(pad.vid, pad.pid) != sony::Family::Other &&
-            layout->bits[1] == 504)
+            layout->bits[1] == (sony::family(pad.vid, pad.pid) == sony::Family::DualShock3 ? 384u : 504u))
           put(j, "extendedLab", 1);
         auto c = layout->capabilities;
         put(j, "descriptorButtons", c.buttons);

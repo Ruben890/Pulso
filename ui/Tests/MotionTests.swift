@@ -6,6 +6,9 @@ func motionTests() {
   precondition(level.touch == SIMD2(400, 200) && level.battery == 51)
   precondition(LabSample(prefix + "0 0 0 0 1000 0 400 -1 51") == nil)
   precondition(LabSample(prefix + "0 0 0 0 1000 0 -1 -1 102") == nil)
+  let multi = LabSample(prefix + "0 0 0 0 1000 0 400 200 51 600 300")
+  precondition(multi?.sensors?.secondTouch == SIMD2(600, 300))
+  precondition(LabSample(prefix + "0 0 0 0 1000 0 400 200 51 600 -1") == nil)
   let turn = LabSample(prefix + "90000 0 0 0 0 0 -1 -1 -1")!.sensors!
   var attitude = Attitude()
   attitude.update(level, micros: 0)

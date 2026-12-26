@@ -3,16 +3,25 @@ import Foundation
 struct LabSensors: Equatable {
   let gyro, acceleration: SIMD3<Double>
   let touch: SIMD2<Int>?
+  let secondTouch: SIMD2<Int>?
   let battery: Int?
 
   init?(_ input: ArraySlice<Int>) {
     let values = Array(input)
-    guard values.count == 9,
+    guard [9, 11].contains(values.count),
       values[0...2].allSatisfy({ (-2_300_000...2_300_000).contains($0) }),
       values[3...5].allSatisfy({ (-8000...8000).contains($0) }),
       (values[6] == -1 && values[7] == -1) || values[6...7].allSatisfy({ (0...4095).contains($0) }),
       (-1...100).contains(values[8])
     else { return nil }
+    if values.count == 11 {
+      guard values[6] >= 0, values[9...10].allSatisfy({ (0...4095).contains($0) }) else {
+        return nil
+      }
+      secondTouch = SIMD2(values[9], values[10])
+    } else {
+      secondTouch = nil
+    }
     gyro = SIMD3(Double(values[0]), Double(values[1]), Double(values[2])) / 1000
     acceleration = SIMD3(Double(values[3]), Double(values[4]), Double(values[5])) / 1000
     touch = values[6] < 0 ? nil : SIMD2(values[6], values[7])

@@ -15,7 +15,7 @@ struct LabSample {
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
-    guard parts.count == v.count, [15, 18, 27].contains(v.count), v[0] > 0,
+    guard parts.count == v.count, [15, 18, 27, 29].contains(v.count), v[0] > 0,
       UInt32(exactly: v[0]) != nil,
       UInt32(exactly: v[1]) != nil, UInt16(exactly: v[6]) != nil, UInt16(exactly: v[11]) != nil,
       (0...8).contains(v[12]), v[13...14].allSatisfy({ (0...1023).contains($0) }),
@@ -28,8 +28,8 @@ struct LabSample {
       inputHigh = v[16] << 16
       outputHigh = v[17] << 16
     }
-    if v.count == 27 {
-      guard let reading = LabSensors(v[18...26]) else { return nil }
+    if v.count >= 27 {
+      guard let reading = LabSensors(v[18...]) else { return nil }
       sensors = reading
     }
     count = v[0]

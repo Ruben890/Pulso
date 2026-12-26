@@ -48,6 +48,7 @@ class ResponseWindow {
   Command expected;
   Reply status = Reply::Waiting;
   bool active = false;
+  std::optional<uint8_t> drainedTick;
 
 public:
   explicit ResponseWindow(Command command) : expected(command) {}
@@ -57,9 +58,19 @@ public:
   Reply result() const { return status; }
 
   bool receive(std::span<const uint8_t> report) {
-    if (!active || status != Reply::Waiting)
+    if (status != Reply::Waiting)
       return false;
-    status = reply(expected, report);
+    const auto next = reply(expected, report);
+    if (next == Reply::Waiting)
+      return false;
+    if (!active) {
+      drainedTick = report[1];
+      return false;
+    }
+    // The device clock is eight bits. A repeated tick cannot prove a fresh acknowledgement.
+    if (drainedTick && *drainedTick == report[1])
+      return false;
+    status = next;
     return status != Reply::Waiting;
   }
 };

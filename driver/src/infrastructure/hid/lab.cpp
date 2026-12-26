@@ -55,7 +55,8 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       }
     } else if (session.family != sony::Family::Other &&
                (id == 17 || id == 49 ||
-                (id == 1 && (report.size() == 10 || session.link == sony::Link::USB)))) {
+                (id == 1 && (report.size() == 10 || session.family == sony::Family::DualShock3 ||
+                             session.link == sony::Link::USB)))) {
       if (report.empty() || report.front() != id)
         return;
       if (auto reading = sony::decode(session.family, session.link, report)) {
@@ -67,8 +68,8 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
           for (const auto &contact : reading->contacts) {
             if (!contact.active)
               continue;
-            sensors->touch = {contact.x, contact.y};
-            break;
+            auto &target = sensors->touch[0] < 0 ? sensors->touch : sensors->secondTouch;
+            target = {contact.x, contact.y};
           }
         }
       }

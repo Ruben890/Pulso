@@ -1,14 +1,17 @@
 #pragma once
 #include "adapter.hpp"
+#include "dualshock3.hpp"
 #include <algorithm>
 
 namespace sony {
-enum class Family { Other, DualShock4, DualSense };
+enum class Family { Other, DualShock3, DualShock4, DualSense };
 
 constexpr Family family(int vid, int pid) {
   if (vid != 0x054c)
     return Family::Other;
   switch (pid) {
+  case 0x0268:
+    return Family::DualShock3;
   case 0x05c4:
   case 0x09cc:
     return Family::DualShock4;
@@ -54,6 +57,14 @@ struct Reading {
 inline std::optional<Reading> decode(Family model, Link link, std::span<const uint8_t> data) {
   if (model == Family::Other || data.empty())
     return {};
+  if (model == Family::DualShock3) {
+    auto input = dualShock3(data);
+    if (!input)
+      return {};
+    Reading result;
+    result.input = *input;
+    return result;
+  }
   size_t trigger = 7, buttons = 4;
   Reading reading{};
   if (link == Link::USB) {
@@ -98,6 +109,10 @@ inline std::optional<Reading> decode(Family model, Link link, std::span<const ui
   if (!reading.extended)
     return reading;
   const bool ds4 = model == Family::DualShock4;
+  const auto special = data[buttons + 2];
+  state.buttons |= uint64_t(special & (ds4 ? 3 : 7)) << 10;
+  if (!ds4)
+    state.buttons |= uint64_t(special >> 4) << 13;
   const size_t motion = ds4 ? 12 : 15;
   for (size_t i = 0; i < 3; ++i) {
     reading.gyro[i] = int16_t(word(data, motion + 2 * i));

@@ -24,6 +24,9 @@ struct MotionReadout: View {
       Divider()
       Text(localized("Inclinación") + " · " + String(format: "%.1f°  /  %.1f°", pitch, roll))
       if let touch = reading.touch { Text(localized("Contacto") + " · \(touch.x), \(touch.y)") }
+      if let touch = reading.secondTouch {
+        Text(localized("Contacto") + " 2 · \(touch.x), \(touch.y)")
+      }
       Text(localized("Escala nominal · Sin calibración de fábrica")).font(.caption).foregroundStyle(
         .secondary)
     }.monospacedDigit().padding().frame(width: 398)

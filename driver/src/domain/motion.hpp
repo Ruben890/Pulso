@@ -11,6 +11,7 @@ struct Reading {
   std::array<int, 3> milliDegrees{}, milliGravity{};
   std::array<int, 2> touch{-1, -1};
   int battery = -1;
+  std::array<int, 2> secondTouch{-1, -1};
 };
 
 enum class Layout { Standard, Rotated, Right };

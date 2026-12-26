@@ -32,6 +32,8 @@ public:
         std::cout << ' ' << value;
       std::cout << ' ' << sensors->touch[0] << ' ' << sensors->touch[1] << ' ' << sensors->battery;
     }
+    if (sensors && sensors->secondTouch[0] >= 0)
+      std::cout << ' ' << sensors->secondTouch[0] << ' ' << sensors->secondTouch[1];
     std::cout << std::endl;
     last = now;
   }

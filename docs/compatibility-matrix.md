@@ -39,7 +39,7 @@ Para cada modelo registrar firmware, versión del sistema, interfaz y controles.
 - Xbox BLE 045E:0B13. Probados el filtro de capacidad de salida, el pulso y el intento de parada ante error mediante pruebas unitarias. El propietario confirmó la vibración física desde el [laboratorio Bluetooth](bluetooth.md). Queda pendiente la vibración solicitada por juegos.
 - DualShock 4 y DualSense. El monitor reconoce movimiento, dos contactos y nivel estimado de batería en reportes completos. Falta contrastar los datos en mandos reales por [USB y Bluetooth](protocols.md).
 - GIP. El botón Guía conserva los ejes previos y se libera por sesión en las pruebas. Falta comprobar el botón físico y la publicación virtual.
-- HID genérico. Los selectores de botones se leen por ID de reporte. El monitor conserva usos por encima de 16. El estado interno conserva hasta 64 botones. El IPC v3 publica 16.
+- HID genérico. Los selectores de botones se leen por ID de reporte. El monitor conserva usos por encima de 16. El estado interno conserva hasta 64 botones. El IPC v3 clásico publica 16 y su extensión admite 64.
 
 ## Vibración por transporte
 
@@ -72,15 +72,15 @@ ser necesario reiniciar el proceso. En el laboratorio compartido, Guía conserva
 El lector genérico y el laboratorio admiten los usos de botón del 1 al 64, incluso cuando llegan
 en reportes diferentes. La línea de laboratorio conserva sus 15 campos originales y añade el sufijo
 `2 máscaraAltaOriginal máscaraAltaCalibrada` cuando hay botones superiores al 16 activos. Las máscaras
-altas contienen hasta 48 bits. Los perfiles conservan su formato y el IPC v3 y el dispositivo virtual
-siguen enviando los 16 bits inferiores.
+altas contienen hasta 48 bits. Los perfiles conservan su formato. El dispositivo virtual y el IPC clásico
+envían los 16 bits inferiores. Los clientes con v3-wide reciben los 64 bits.
 
 ## Sensores en el laboratorio
 
 | Familia              | Reporte                                 | Lecturas                                                                      |
 | -------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
-| DualShock 4          | USB 1 de 64 bytes, Bluetooth 17 con CRC | Giroscopio, aceleración, contacto activo y batería                            |
-| DualSense y Edge     | USB 1 de 64 bytes, Bluetooth 49 con CRC | Giroscopio, aceleración, contacto activo y batería                            |
+| DualShock 4          | USB 1 de 64 bytes, Bluetooth 17 con CRC | Giroscopio, aceleración, hasta dos contactos y batería                        |
+| DualSense y Edge     | USB 1 de 64 bytes, Bluetooth 49 con CRC | Giroscopio, aceleración, hasta dos contactos y batería                        |
 | Switch Pro y Joy-Con | Bluetooth 48 en decimal                 | Última muestra del grupo de tres y batería. Orientación vertical para Joy-Con |
 
 En **Probar**, abre **Sensores** cuando haya reportes extendidos. Las unidades son grados por segundo
@@ -117,3 +117,16 @@ Para la prueba del receptor 360, consulta `controllerctl devices --all --json`. 
 presencia y capacidades en ese puerto y devuelve entradas de laboratorio. No publica mandos ni
 activa vibración. Una ranura identifica la conexión actual y puede cambiar de jugador tras reconectar.
 La implementación se basa en SDL3, archivos SDL_hidapi_xbox360w.c y usb_ids.h de la revisión fijada.
+
+## Lectura avanzada
+
+DualShock 3 054C:0268 reconoce el reporte 1 de 49 bytes con botones, sticks y gatillos analógicos.
+No se envía una orden para activar ese modo. En los reportes completos de Sony se conservan los
+botones de sistema y panel táctil. Los reportes DualSense incluyen micrófono y los bits de función
+y palancas usados por Edge. Si hay un segundo contacto se agregan sus dos coordenadas al final de la
+muestra. Las pruebas cubren la decodificación y el contrato del laboratorio. Falta validación física.
+
+Para Nintendo, Pulso descarta respuestas anteriores a la ventana y rechaza una repetición del último
+tick observado para el mismo subcomando durante el drenaje. El ACK no incluye el número de secuencia
+del emisor. Un ACK tardío nunca visto puede resultar indistinguible de uno actual. Un tick repetido
+también puede causar un tiempo de espera. Pulso no reenvía el comando automáticamente.
