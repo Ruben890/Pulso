@@ -484,3 +484,8 @@
 "Usar perfil USB independiente" = "Usar perfil USB independiente";
 "Enlazar en Bluetooth…" = "Enlazar en Bluetooth…";
 "Elige el mismo mando. Sin número de serie, la asociación se guarda para este puerto USB." = "Elige el mismo mando. Sin número de serie, la asociación se guarda para este puerto USB.";
+"Luz y resistencia" = "Luz y resistencia";
+"Probar luz" = "Probar luz";
+"Prueba de 750 ms. Suelta los gatillos antes de empezar." = "Prueba de 750 ms. Suelta los gatillos antes de empezar.";
+"Comprueba la conexión y suelta los gatillos." = "Comprueba la conexión y suelta los gatillos.";
+"Combinar Joy-Con al abrir juegos SDL compatibles" = "Combinar Joy-Con al abrir juegos SDL compatibles";

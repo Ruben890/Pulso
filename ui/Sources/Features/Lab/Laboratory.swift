@@ -139,6 +139,7 @@ struct Laboratory: View {
             }
         }
         HelpIcon(.coverage)
+        FeedbackControls(pad: pad)
         ProfileVibration()
         Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
         Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
