@@ -17,6 +17,8 @@ void motionTests();
 void bluetoothTests();
 void pairedTests();
 void peerTests();
+void revocationTests();
+int activeWriter(uint64_t);
 int probePeer(uint64_t, bool);
 void slowClientTests();
 void permissionTests();
@@ -40,8 +42,12 @@ void hidTests();
 void policyTests();
 void usbFilterTests();
 void preferenceTests();
+void portPreferenceTests();
+void profileCatalogTests();
 
 int main(int argc, char **argv) {
+  if (argc == 3 && std::string_view(argv[1]) == "active-writer")
+    return activeWriter(std::stoull(argv[2]));
   if (argc == 3)
     return probePeer(std::stoull(argv[2]), std::string_view(argv[1]) == "grant");
   switchCommandTests();
@@ -56,6 +62,7 @@ int main(int argc, char **argv) {
   bluetoothTests();
   pairedTests();
   peerTests();
+  revocationTests();
   slowClientTests();
   permissionTests();
   publicationTests();
@@ -78,5 +85,7 @@ int main(int argc, char **argv) {
   policyTests();
   usbFilterTests();
   preferenceTests();
+  portPreferenceTests();
+  profileCatalogTests();
   std::cout << "GIP, Xbox360, HID and profile checks passed\n";
 }

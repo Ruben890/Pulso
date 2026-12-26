@@ -1,5 +1,6 @@
 #include "profiles.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "infrastructure/json/bounded.hpp"
 #include <filesystem>
 #include <mach-o/dyld.h>
 #include <set>
@@ -41,7 +42,7 @@ Profiles::Profiles(const fs::path &dir) {
       continue;
     if (f.file_size() > 65536)
       throw std::runtime_error("Profile exceeds 64 KiB");
-    auto j = own(json_object_from_file(f.path().c_str()));
+    auto j = preferences::Input(f.path()).parse();
     auto fail = [&]() { throw std::runtime_error("Invalid or duplicate profile " + f.path().string()); };
     if (!json_object_is_type(j.get(), json_type_object))
       fail();
