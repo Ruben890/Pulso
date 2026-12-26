@@ -11,7 +11,7 @@ Pulso te permite configurar mandos USB y Bluetooth en macOS y usarlos con aplica
 3. En **Probar**, mueve los sticks, aprieta los gatillos y comprueba los botones. Si necesitas ajustar la respuesta, abre **Configurar**.
 4. Para compartir la lectura, [abre el juego desde Pulso](#compartir-con-otras-aplicaciones).
 
-Al iniciar sesión, Pulso puede quedarse en la barra de menús sin abrir ventanas. Haz clic en el icono del mando para ver el panel compacto. Para volver a Inicio, elige **Abrir Pulso**, haz clic derecho en el icono o abre la aplicación desde Spotlight.
+Al iniciar sesión, Pulso puede quedarse en la barra de menús sin abrir ventanas. Haz clic en el icono del mando para ver el panel compacto. Con varios mandos, cada fila indica la conexión y, cuando está disponible, la batería. Selecciona una fila para probar o configurar ese mando. Para volver a Inicio, elige **Abrir Pulso**, haz clic derecho en el icono o abre la aplicación desde Spotlight.
 
 En **Ajustes** puedes elegir español, inglés o el idioma del sistema. Pulso solicita el inicio automático la primera vez que se abre. Para cambiarlo, usa **Iniciar Pulso al iniciar sesión**. Si macOS solicita autorización, pulsa **Abrir ítems de inicio**. La detección USB se configura por separado.
 

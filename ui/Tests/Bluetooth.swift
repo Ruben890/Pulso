@@ -21,6 +21,11 @@ func bluetoothTests() throws {
   precondition(xbox.arguments(for: .circle) == ["bluetooth", "circle", "42"])
   var usb = device
   usb.medium = .usb
+  precondition(device.menuConnection == localized("Bluetooth conectado"))
+  precondition(usb.menuConnection == localized("USB conectado"))
+  var offlinePad = device
+  offlinePad.offline = 1
+  precondition(offlinePad.menuConnection == localized("Sin conexión"))
   precondition(usb.registrationKey != device.registrationKey)
   let invalid = input.replacingOccurrences(of: "74", with: "255")
   let unknown = try JSONDecoder().decode(Pad.self, from: Data(invalid.utf8))

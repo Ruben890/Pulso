@@ -22,3 +22,11 @@ extension Pad {
     return details.joined(separator: " · ")
   }
 }
+
+extension Pad {
+  var menuConnection: String {
+    if isOffline { return localized("Sin conexión") }
+    if isBluetooth { return localized("Bluetooth conectado") }
+    return localized("USB conectado")
+  }
+}
