@@ -147,8 +147,8 @@ La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions]
 - [Arquitectura](docs/architecture.md) y [protocolos de entrada](docs/protocols.md)
 - [Incorporación de mandos](docs/controller-development.md) y [seguridad de la conexión local](docs/ipc-security.md)
 - [Publicación HID](docs/virtual-hid.md) y [firma y permisos de Apple](docs/driverkit.md)
-- [Pruebas](docs/testing.md) y [mediciones de rendimiento](docs/benchmarks.md)
-- [Comparación técnica](docs/audit/comparative-analysis.md) y [fuentes consultadas](docs/references.md)
+- [Pruebas](docs/testing.md)
+- [Fuentes consultadas](docs/references.md)
 
 ## Licencia
 
@@ -158,6 +158,6 @@ La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions]
 
 `build/controllerctl doctor` y `build/controllerctl export-diagnostics` producen JSON con interfaces reconocidas, modelos VID/PID, transporte, protocolo, perfiles habilitados y cantidad publicada. Se excluyen nombres, rutas, números de serie, direcciones, IDs de sesión y reportes. Revisa el resultado antes de compartirlo. `build/controllerctl permissions` solo inspecciona el permiso HID del proceso CLI. Para el helper utiliza la [guía de firma](docs/driverkit.md).
 
-## Estado de preparación
+## Compatibilidad
 
-Consulta la [matriz de compatibilidad](docs/compatibility-matrix.md), el [seguimiento por fase](docs/roadmap/production-readiness.md), las [pruebas](docs/testing.md), las [mediciones](docs/benchmarks.md) y la [guía de firma y distribución](docs/driverkit.md). La detección en macOS y la compatibilidad con un juego se comprueban por separado. La publicación virtual requiere autorización y validación en el Mac de destino.
+Consulta la [matriz de compatibilidad](docs/compatibility-matrix.md), las [pruebas](docs/testing.md), y la [guía de firma y distribución](docs/driverkit.md). La detección en macOS y la compatibilidad con un juego se comprueban por separado. La publicación virtual requiere autorización y validación en el Mac de destino.
