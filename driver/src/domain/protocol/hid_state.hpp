@@ -6,6 +6,8 @@ class StateReader {
   bool rotations;
   bool xbox;
   ControllerState current;
+  std::array<uint16_t, 256> held{};
+  std::vector<uint8_t> reports;
 
   int button(unsigned usage) const {
     if (!xbox)
@@ -19,7 +21,11 @@ public:
   StateReader(const Layout &layout, bool microsoft)
       : rotations(std::any_of(layout.fields.begin(), layout.fields.end(),
                               [](const Field &f) { return f.usage == 0x10033; })),
-        xbox(microsoft) {}
+        xbox(microsoft) {
+    for (size_t id = 0; id < layout.bits.size(); ++id)
+      if (layout.bits[id])
+        reports.push_back(uint8_t(id));
+  }
 
   std::optional<ControllerState> decode(const Layout &layout, uint32_t id, std::span<const uint8_t> data,
                                         bool sticksOnly = false) {
@@ -27,7 +33,31 @@ public:
         data.size() != (layout.bits[id] + 7) / 8 + unsigned(id != 0))
       return {};
     auto next = current;
+    next.buttons = 0;
     bool changed = false;
+    uint16_t selected = 0;
+    for (const auto &array : layout.arrays) {
+      if (array.first.id != id)
+        continue;
+      auto maskFor = [&](uint32_t usage) -> uint16_t {
+        if ((usage >> 16) != 9)
+          return 0;
+        auto index = button(usage & 0xffff);
+        if (index < 0)
+          return 0;
+        return uint16_t(1u << index);
+      };
+      uint16_t mask = 0;
+      for (auto usage : array.usages)
+        mask |= maskFor(usage);
+      if (!mask)
+        continue;
+      if (!array.visit(data, [&](uint32_t usage) { selected |= maskFor(usage); }))
+        return {};
+
+      changed = true;
+    }
+
     unsigned axes = 0;
     for (const auto &f : layout.fields) {
       if (f.id != id || f.relative)
@@ -43,8 +73,7 @@ public:
         auto mask = uint16_t(1u << index);
         if (*value)
           next.buttons |= mask;
-        else
-          next.buttons &= uint16_t(~mask);
+
       } else if (u == 0x10039) {
         auto direction = *value - f.minimum;
         next.hat = direction >= 0 && direction < 8 ? uint8_t(direction) : 8;
@@ -81,6 +110,9 @@ public:
     }
     if (!changed || (sticksOnly && axes != 15))
       return {};
+    held[id] = next.buttons | selected;
+    for (auto report : reports)
+      next.buttons |= held[report];
     current = next;
     return current;
   }

@@ -33,6 +33,9 @@ void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uin
         if (auto value = field.read(data))
           std::cout << "usage=" << field.usage << " value=" << *value << "\n";
       }
+      for (const auto &array : r.layout->arrays)
+        if (array.first.id == id)
+          array.visit(data, [](uint32_t usage) { std::cout << "usage=" << usage << " selected\n"; });
       std::cout.flush();
     }
   }

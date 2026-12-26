@@ -4,6 +4,8 @@
 void switchTests();
 void sonyTests();
 void usbEventTests();
+void selectorTests();
+
 void hidStateTests();
 
 void bluetoothTests();
@@ -37,6 +39,7 @@ int main(int argc, char **argv) {
   switchTests();
   sonyTests();
   usbEventTests();
+  selectorTests();
   hidStateTests();
   bluetoothTests();
   pairedTests();
