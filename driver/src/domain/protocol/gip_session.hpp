@@ -28,6 +28,10 @@ class Engine {
   Stage stage = Stage::Disconnected;
   uint8_t counter{};
   Identification identification;
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point deadline{};
+  unsigned attempts{};
+  bool announced{};
 
   uint8_t next() {
     if (++counter == 0)
@@ -40,7 +44,20 @@ public:
 
   bool hasIdentification() const { return identification.received(); }
 
+  const Identification &identity() const noexcept { return identification; }
+
+  ControllerOutputReport requestIdentity(Clock::time_point now = Clock::now()) {
+    if (!announced || (stage != Stage::Negotiating && stage != Stage::InputActive) || hasIdentification() ||
+        attempts >= 3 || (attempts && now < deadline))
+      return {};
+    deadline = now + std::chrono::seconds(2 << attempts);
+    ++attempts;
+    return {{uint8_t(Command::Identify), internal, next(), 0}};
+  }
+
   void discover() {
+    announced = false;
+    attempts = 0;
     identification.reset();
     counter = 0;
     stage = Stage::Discovered;
@@ -86,6 +103,9 @@ public:
     case Command::Announce:
       if (flags != internal || !data[2] || data[3] < 28 || data[10] || data[11])
         return {};
+      if (!announced || hasIdentification())
+        attempts = 0;
+      announced = true;
       identification.reset();
       stage = Stage::Recovering;
       break;

@@ -10,6 +10,7 @@ class Identification {
   size_t total{}, used{};
   Clock::time_point expires{};
   bool complete{};
+  Bytes inbound, outbound;
 
   static std::optional<unsigned> number(std::span<const uint8_t> &bytes) {
     unsigned result{};
@@ -23,7 +24,7 @@ class Identification {
     return {};
   }
 
-  static bool valid(std::span<const uint8_t> data) {
+  bool commit(std::span<const uint8_t> data) {
     if (data.size() < 32)
       return false;
     for (size_t index = 16; index < 32; index += 2) {
@@ -31,6 +32,23 @@ class Identification {
       if (offset && (offset < 32 || offset >= data.size()))
         return false;
     }
+    auto capabilities = [&](size_t field) -> std::optional<std::span<const uint8_t>> {
+      auto offset = word(data, field);
+      if (!offset)
+        return std::span<const uint8_t>{};
+      size_t size = data[offset];
+      if (!size || size > data.size() - offset - 1)
+        return {};
+      return data.subspan(offset + 1, size);
+    };
+    auto out = capabilities(22), in = capabilities(24);
+    if (!out || !in)
+      return false;
+    Bytes nextOut(out->begin(), out->end()), nextIn(in->begin(), in->end());
+    outbound.swap(nextOut);
+    inbound.swap(nextIn);
+    total = used = 0;
+    complete = true;
     return true;
   }
 
@@ -42,7 +60,13 @@ public:
   void reset() noexcept {
     total = used = 0;
     complete = false;
+    inbound.clear();
+    outbound.clear();
   }
+
+  std::span<const uint8_t> inputCapabilities() const noexcept { return inbound; }
+
+  std::span<const uint8_t> outputCapabilities() const noexcept { return outbound; }
 
   bool received() const noexcept { return complete; }
 
@@ -52,10 +76,8 @@ public:
     if (!length)
       return {};
     if (!fragmented) {
-      if (first || *length != payload.size() || payload.size() > storage.size() || !valid(payload))
+      if (first || *length != payload.size() || payload.size() > storage.size() || !commit(payload))
         return {};
-      reset();
-      complete = true;
       return Progress{payload.size(), 0};
     }
     auto offset = number(payload);
@@ -71,10 +93,8 @@ public:
       return {};
     }
     if (!*length) {
-      if (used != total || !valid({storage.data(), used}))
+      if (used != total || !commit({storage.data(), used}))
         return {};
-      reset();
-      complete = true;
       return Progress{*offset, 0};
     }
     std::copy(payload.begin(), payload.end(), storage.begin() + used);

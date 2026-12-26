@@ -166,8 +166,11 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         session.write(i, engine.rumble(request->left, request->right, request->duration));
       }
     }
-    if (r == LIBUSB_ERROR_TIMEOUT)
+    if (r == LIBUSB_ERROR_TIMEOUT) {
+      if (useGip)
+        session.write(i, engine.requestIdentity());
       continue;
+    }
     check(r);
     if (mode != Mode::Share && mode != Mode::Lab && !sampling && mode != Mode::Serve &&
         (mode != Mode::Test || packets++ < 6))
@@ -178,6 +181,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         session.write(i, engine.start());
         engine.started();
       }
+      session.write(i, engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
     if (mode == Mode::Share && !s) {
