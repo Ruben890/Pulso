@@ -153,7 +153,7 @@ Para usar un mando sin sensores en emuladores compatibles, consulta [Movimiento 
 Para probar los protocolos y el movimiento sin compilar la app, ejecuta `make portable-test CXX=clang++`.
 El [flujo rápido](.github/workflows/tests.yml) ejecuta estas pruebas en los PR y en la rama principal.
 
-La primera compilación descarga y verifica libusb. La [validación completa en macOS](docs/github.md) se ejecuta al integrar cambios de versión o del workflow de entrega en `main`. También puedes iniciarla desde **Actions → Pulso para macOS → Run workflow**.
+La primera compilación descarga y verifica libusb. Inicia la [validación completa en macOS](docs/github.md) desde **Actions → Pulso para macOS → Run workflow**. Las etiquetas y las entregas se publican manualmente.
 
 - `ui/` contiene la interfaz SwiftUI, recursos e idiomas.
 - `driver/` contiene el lector, la corrección de entradas, la distribución local y los adaptadores.
