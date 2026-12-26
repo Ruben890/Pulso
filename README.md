@@ -77,21 +77,23 @@ En **Vibración**, compara la salida prevista de ambos motores con lo que siente
 
 ## Giroscopio y movimiento
 
-Abre **Probar** y elige la ruta según el mando y la aplicación.
+En **Inicio → Mis mandos**, selecciona tu mando y pulsa **Giroscopio**, junto a **Probar**. Se abre una ventana independiente. También puedes llegar desde **Probar → Giroscopio**. Ambas ventanas comparten la lectura del mismo mando.
 
-| Quiero                                                    | Dónde empezar                                                                                                               |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Ver la rotación y la inclinación de un mando con sensores | Inicia la prueba y abre **Sensores**. En mandos Nintendo compatibles, revisa **IMU**.                                       |
-| Apuntar con un stick en una aplicación SDL3 compatible    | Abre **Movimiento por stick** y vuelve a abrir la aplicación desde Pulso.                                                   |
-| Enviar movimiento a un emulador con Cemuhook              | En **DSU…**, elige un slot y una fuente de movimiento. Pulsa **Iniciar** y configura el mismo puerto y slot en el emulador. |
+1. Pulsa **Iniciar prueba** y deja **Fuente → Automática**. Si Pulso recibe datos de movimiento, verás **Sensor físico**. En un Xbox sin IMU, verás **Giroscopio virtual**.
+2. Mueve el stick derecho arriba y abajo. Observa la velocidad de giro y la inclinación. Puedes elegir el izquierdo en esa misma ventana.
+3. Alterna entre **Giroscopio** (°/s) y **Aceleración** (g) para ver las curvas X, Y y Z. Suelta el stick y pulsa **Recentrar** para volver a la postura inicial.
 
-![Lectura de los tres ejes del giroscopio y del acelerómetro en reposo](docs/images/sensores.png)
+![Ventana Giroscopio con el stick derecho, la inclinación y las gráficas de giro por eje](docs/images/sensores.png)
 
-El giroscopio mide la velocidad de giro en grados por segundo. El acelerómetro muestra la aceleración en unidades de gravedad. Con el mando quieto, el giro debería acercarse a cero y la magnitud de la aceleración a 1 g. Si el giro persiste, deja el mando inmóvil y pulsa **Calibrar giroscopio**. Usa **Recentrar** para fijar la postura de referencia.
+El stick controla la velocidad de giro. Al soltarlo, el mando virtual conserva la inclinación alcanzada. La aceleración virtual indica cómo se reparte la gravedad entre los tres ejes. En un mando con IMU, deja el mando quieto y usa **Calibrar giroscopio** si deriva. En Nintendo compatibles, **IMU** permite activar el sensor.
 
-![Servidor DSU con el slot 0 y el stick derecho seleccionado](docs/images/dsu.png)
+### Enviar movimiento al juego
 
-Para probar sin sensor físico, selecciona **Stick**. Pulso convierte el desplazamiento en rotación y calcula cómo cambia la gravedad al inclinar el mando virtual. Prueba **Sacudir** para enviar un gesto. Confirma el movimiento dentro del emulador y después en el juego.
+Para ver las gráficas locales basta con **Giroscopio**. Para un emulador compatible con Cemuhook, abre **DSU…** desde Giroscopio o Probar. La ventana separa los ajustes de conexión y perfiles de la gráfica de salida. Asigna un slot, pulsa **Iniciar** y configura el mismo puerto y slot en el emulador.
+
+![Ventana DSU con configuración de conexión y perfil a la izquierda y salida a la derecha](docs/images/dsu.png)
+
+Para aplicaciones SDL3 compatibles, abre **Probar → Movimiento por stick** y vuelve a abrir el juego desde Pulso. Comprueba siempre la respuesta en el juego.
 
 Consulta la [guía de movimiento](docs/motion-dsu.md) para configurar dos jugadores, ajustar ejes y gestos por juego y revisar la salida con gráficas y CSV.
 
