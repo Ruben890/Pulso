@@ -1,13 +1,13 @@
 # Pulso
 
-Pulso te permite configurar mandos USB en macOS y usarlos con aplicaciones compatibles. Puedes cambiar de mando desde la barra de menús, guardar un perfil para cada juego y comprobar en el laboratorio cómo responde cada control antes y después de la calibración.
+Pulso te permite configurar mandos USB y Bluetooth en macOS y usarlos con aplicaciones compatibles. Puedes cambiar de mando desde la barra de menús, guardar un perfil para cada juego y comprobar en el laboratorio cómo responde cada control antes y después de la calibración.
 
 ![Inicio con un PowerA y el perfil Carreras](docs/images/inicio.png)
 
 ## Primeros pasos
 
-1. Conecta el mando y abre **Inicio → Añadir mando → Mandos conectados**.
-2. Pulsa **Añadir**. Pulso crea el perfil principal del mando.
+1. Conecta el mando y abre **Inicio → Mis mandos**.
+2. Por USB, pulsa **Añadir**. Los mandos Bluetooth conectados se incorporan automáticamente.
 3. En **Probar**, mueve los sticks, aprieta los gatillos y comprueba los botones. Si necesitas ajustar la respuesta, abre **Configurar**.
 4. Para compartir la lectura, [abre el juego desde Pulso](#compartir-con-otras-aplicaciones).
 
@@ -17,7 +17,7 @@ En **Ajustes** puedes elegir español, inglés o el idioma del sistema. Pulso so
 
 ## Conectar un mando Bluetooth
 
-En **Inicio → Mis mandos** verás también los mandos enlazados que macOS identifica como **Sin conexión**. Para buscar uno nuevo abre **Añadir mando → Buscar por Bluetooth**. Si el mando ya está conectado al Mac, pulsa **Añadir** junto a su nombre. Para encontrar otro, activa Bluetooth, pon el mando en modo de emparejamiento y pulsa **Buscar**.
+En **Inicio → Mis mandos** verás también los mandos enlazados que macOS identifica como **Sin conexión**. Para buscar uno nuevo abre **Añadir mando → Buscar por Bluetooth**. Si ya está conectado, selecciónalo para probarlo o personalizarlo. Para encontrar otro, activa Bluetooth, pon el mando en modo de emparejamiento y pulsa **Buscar**.
 
 Consulta [cómo conectar, desconectar y desvincular mandos Bluetooth](docs/bluetooth.md).
 
@@ -68,7 +68,7 @@ Al añadir un mando USB, Pulso crea y activa un perfil con el mismo nombre. Al r
 4. El candado identifica el perfil principal. Puedes editarlo y calibrarlo. Pulso protege siempre el principal y el último perfil disponible.
 5. Para borrar un perfil adicional, pulsa su papelera en **Perfiles** y confirma con **OK**. Si estaba activo, se recuperan los ajustes del principal.
 
-Para eliminar el mando junto con todos sus perfiles y su calibración, pulsa **Eliminar mando** en Inicio y confirma. Pulso envía los archivos a la Papelera. Para conservar los datos, haz clic derecho en la barra lateral, elige **Quitar de Mis mandos** y confirma. Puedes volver a añadirlo sin perder los perfiles ni la calibración.
+Para eliminar el mando junto con todos sus perfiles y su calibración, pulsa **Eliminar mando** en Inicio y confirma. Pulso envía los archivos a la Papelera. Para conservar los datos de un mando USB, haz clic derecho en la barra lateral, elige **Quitar de Mis mandos** y confirma. Puedes volver a añadirlo sin perder los perfiles ni la calibración.
 
 ![Perfiles del mando](docs/images/perfiles.png)
 
@@ -96,6 +96,8 @@ En **Gatillos…** elige la sensibilidad de cada lado, prueba ambos por separado
 
 ![Selector de modelos y temas](docs/images/temas.png)
 
+El nombre de la ventana de personalización identifica el mando seleccionado. El color se guarda automáticamente por mando. Si editaste el diseño cuando la ventana decía **Sin mandos**, puedes usar **Recuperar diseño anterior** en el modelo correspondiente.
+
 Selecciona **Personalizar**, cambia de vista y elige los colores de carcasa y agarres o un tema incluido. Hay acabados de cristal, camuflaje azul, verde y Guardia, entre otros.
 
 | Orbital                                    | 8 bits                                      | Sombra                                           |
@@ -112,7 +114,9 @@ Usa `version` 1, `name` de 1 a 36 caracteres, colores `shell`, `grip` y `accent`
 
 En **Inicio → Aplicaciones → Añadir aplicación** elige una app abierta o búscala en disco. Guarda tu partida si la app ya estaba abierta, ciérrala y ábrela desde Pulso para cargar el adaptador. Una vez cargado, puedes abrir el laboratorio mientras la app sigue funcionando. Si otro proceso ocupa el USB en exclusiva, libera el mando antes de iniciar la sesión compartida.
 
-El control por aplicación requiere que el programa admita la carga de libusb compatible. El lector de Pulso distribuye los reportes mediante un socket local. La publicación HID para todo el sistema requiere un adaptador firmado con la autorización correspondiente de Apple. Mantén SIP activo.
+En un Xbox Bluetooth compatible, Pulso transmite el mapa de botones al iniciar juegos SDL. Consulta los [límites por modelo](docs/bluetooth.md#juegos-sdl).
+
+El control USB por aplicación requiere que el programa admita la carga de libusb compatible. El lector de Pulso distribuye los reportes mediante un socket local. La publicación HID para todo el sistema requiere un adaptador firmado con la autorización correspondiente de Apple. Mantén SIP activo.
 
 En **Ajustes → Adaptador**, pulsa **Volver a comprobar** para verificar la firma. La hora de la última comprobación se actualiza al terminar. Si aparece **Firma local sin permiso HID**, puedes usar el control por aplicación con programas compatibles mientras obtienes el permiso de Apple.
 
