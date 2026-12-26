@@ -69,18 +69,30 @@ struct Pad: Identifiable, Decodable, Equatable {
       return !isOffline && nativeHID == 1 && connection != nil && vid == 0x045e && pid == 0x0b13
         && (serial?.utf8.count ?? 0) <= 100
     }
-    return (approved == 1 || published == 1) && self.protocol == .gip && !(serial ?? "").isEmpty
+    return (approved == 1 || published == 1) && self.protocol == .gip
+      && (!(serial ?? "").isEmpty || hasPortIdentity)
       && (serial?.utf8.count ?? 0) <= 100
   }
+  var hasPortIdentity: Bool {
+    !isBluetooth && (serial ?? "").isEmpty && (1...20).contains(id.utf8.count)
+      && id.utf8.allSatisfy { (48...57).contains($0) }
+  }
+
+  var modelPrefix: String { "\(vid)-\(pid)-" }
+
   var key: String {
     let suffix = (serial ?? "").utf8.map { String(format: "%02x", $0) }.joined()
     let model = "\(vid)-\(pid)-"
     if isBluetooth { return model + "bt-" + (suffix.isEmpty ? id : suffix) }
+    if hasPortIdentity { return model + "port-" + id }
+    if suffix.isEmpty {
+      return model + "local-" + id.utf8.prefix(100).map { String(format: "%02x", $0) }.joined()
+    }
     return model + suffix
   }
   var registrationKey: String {
     guard !isBluetooth, (serial ?? "").isEmpty else { return key }
-    return key + id
+    return modelPrefix + id
   }
 
   static let empty = Pad(

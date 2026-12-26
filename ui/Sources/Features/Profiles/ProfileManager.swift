@@ -43,6 +43,7 @@ struct ProfileManager: View {
         }
         HStack {
           ProfileVibration()
+          ProfileRecoveryMenu(pad: hub.pad).id(hub.pad.registrationKey)
           Spacer()
           Text(
             hub.settings.motorPower == 0 ? localized("Desactivada") : "\(hub.settings.motorPower)%"

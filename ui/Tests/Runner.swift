@@ -21,6 +21,7 @@ import Foundation
     try catalogTests()
     try controllerTests()
     membershipTests()
+    try portProfileTests()
     try controllerRemovalTests()
     legendTests()
     labTests()

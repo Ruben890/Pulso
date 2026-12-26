@@ -127,3 +127,12 @@ La gráfica representa la orden prevista en el tiempo y refleja el porcentaje de
 **Probar vibración** utiliza el borrador. **Guardar en el perfil** conserva el interruptor, la potencia
 y el patrón. **Cancelar** descarta el borrador. El patrón se usa para pruebas. En los juegos compatibles
 el efecto lo decide el juego y Pulso ajusta su potencia.
+
+### Recuperar un perfil
+
+Para un mando USB GIP admitido sin serie, Pulso utiliza el puerto como identidad. Dos unidades en
+puertos diferentes conservan ajustes independientes. Si intercambias los cables, los ajustes permanecen
+en el puerto. En **Perfiles → Copiar perfil de…** puedes elegir otro puerto del mismo modelo y confirmar
+la copia de su ajuste activo. También puedes recuperar el ajuste de una identidad Bluetooth anterior
+del mismo modelo. La copia recibe un nombre nuevo, queda activa y conserva el original. No se puede
+deducir qué unidad cambió de puerto cuando ambas carecen de serie.

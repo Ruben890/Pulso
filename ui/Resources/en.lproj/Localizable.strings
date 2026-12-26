@@ -455,3 +455,9 @@
 "Curva cuadrática" = "Quadratic curve";
 "Enviar como giroscopio al abrir con SDL3" = "Send as gyroscope when launching with SDL3";
 "Alternar al pulsar la combinación en el juego" = "Toggle when pressing the combination in game";
+"Copiar perfil de…" = "Copy profile from…";
+"Perfil anterior" = "Previous profile";
+"Copia" = "Copy";
+"Se copiará el ajuste activo sin borrar el original." = "The active settings will be copied and the original will be preserved.";
+"Copiar y activar" = "Copy and activate";
+"USB sin serie · Puerto" = "USB without serial · Port";
