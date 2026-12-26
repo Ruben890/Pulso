@@ -12,7 +12,7 @@ La publicación HID y reclamar interfaces USB son decisiones distintas. Falta un
 
 ## Desarrollo y distribución
 
-Usar una revisión limpia, las versiones fijadas de SDL y libusb, el mismo Xcode y la misma arquitectura. Registrar las versiones Homebrew del SBOM. No se ha demostrado reproducibilidad bit a bit. El versionado comercial es mayor.menor.parche, con número de compilación creciente por entrega. La rama conserva 1.2.15 (29) como versión de desarrollo.
+Usar una revisión limpia, las versiones fijadas de SDL y libusb, el mismo Xcode y la misma arquitectura. Registrar las versiones Homebrew del SBOM. No se ha demostrado reproducibilidad bit a bit. El versionado comercial es mayor.menor.parche, con número de compilación creciente por entrega. La rama conserva 1.2.16 (30) como versión de desarrollo.
 
 1. Ejecutar `make -j4 pulso test virtual-test bluetooth-game-test`. El paquete contiene un SBOM CycloneDX de cuatro componentes directos con SHA-256 de entradas de compilación y bibliotecas antes de la firma de distribución. No incluye los frameworks de macOS. Adjuntar fuentes y materiales de reenlace según los avisos.
 2. Para pruebas locales ejecutar `zsh driver/tools/package.zsh development build/preview.noindex/Pulso.app`. El ZIP se genera en build/packages con checksum, se extrae en una carpeta temporal, se comprueba su firma y se leen los perfiles. No usar ese ZIP como lanzamiento público.
