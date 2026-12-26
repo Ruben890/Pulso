@@ -15,3 +15,7 @@ P->>M: ACK si se solicita
 ```
 
 Secuencia local por sesión sin cero. ACK refleja el número recibido. La captura permanece pasiva. La máquina admite mensajes cortos del cliente principal. El estado Ready indica entrada válida. No se interpreta como negociación completa. Quedan pendientes identificación segmentada, accesorios, LED, keep-alive y verificación PDP. No se aplica un pulso de vibración para inicializar otros modelos. El generador de vibración se prueba con fixtures.
+
+## HID genérico
+
+El inventario nativo contrasta los elementos IOHID con los campos variables del descriptor en colecciones Application Game Pad y Joystick. El parser conserva desplazamientos por Report ID, rangos físicos y lógicos, signo, padding y campos relativos. Límites de 1024 campos, 32 niveles y 65536 bits de entrada por ID. Los arrays selectores, elementos largos y semántica de sensores propietarios quedan fuera. Un campo absoluto Z no implica por sí solo un gatillo. La detección no autoriza reclamar USB.

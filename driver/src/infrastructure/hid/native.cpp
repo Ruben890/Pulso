@@ -1,4 +1,5 @@
 #include "native.hpp"
+#include "domain/protocol/hid_descriptor.hpp"
 #include <IOKit/IOKitLib.h>
 #include <iostream>
 
@@ -84,6 +85,12 @@ Native::Native() {
     if (data && CFGetTypeID(data) == CFDataGetTypeID()) {
       auto b = (CFDataRef)data;
       put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), CFDataGetLength(b)));
+      if (auto layout = hid::parse({CFDataGetBytePtr(b), size_t(CFDataGetLength(b))})) {
+        auto c = layout->capabilities;
+        put(j, "descriptorButtons", c.buttons);
+        put(j, "descriptorAxes", c.axes);
+        put(j, "descriptorHat", c.hat);
+      }
     }
     auto elements = IOHIDDeviceCopyMatchingElements(d, nullptr, 0);
     if (elements) {
