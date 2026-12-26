@@ -18,19 +18,25 @@ Un resultado verde no acredita la compilación de SwiftUI ni la respuesta de man
 Para ejecutar la validación completa, abre **Actions → Pulso para macOS → Run workflow** y selecciona
 una rama de trabajo. El [flujo de entrega](../.github/workflows/macos.yml) conserva las pruebas de macOS,
 el análisis estático, los sanitizers, la cobertura, la simulación SDL, las mediciones y el empaquetado.
-Seleccionar `main` también habilita la publicación tras una compilación satisfactoria.
+El flujo solo se inicia manualmente. El ZIP, el DMG y sus sumas SHA-256 se descargan desde **Artifacts → pulso-development**.
+Ninguna ejecución crea etiquetas ni publica entregas.
 
 ## Entregas de desarrollo
 
-Para una entrega autorizada, incrementa `CFBundleShortVersionString` y `CFBundleVersion` en `ui/Info.plist` mediante PR.
-Al integrar cambios en ese archivo o en `.github/workflows/macos.yml` en `main`, **Pulso para macOS** se ejecuta automáticamente.
-También se puede iniciar manualmente en `main` para publicar una versión pendiente sin cambiar el número.
-Si se superan los controles, Actions crea la etiqueta `vX.Y.Z` y publica el ZIP, el DMG y sus sumas SHA-256.
+Actualiza `CFBundleShortVersionString` y `CFBundleVersion` en `ui/Info.plist` mediante PR.
+Para una etiqueta autorizada, usa el commit verificado de `main` y comprueba que la versión coincide con la app compilada.
+Por ejemplo, para la versión 1.2.17 desde ese commit, ejecuta una sola vez lo siguiente.
 
-Si la release ya existe, se conserva. Una etiqueta de otra revisión detiene el proceso. Si falla la publicación,
-comprueba los borradores y los archivos adjuntos en Releases antes de reintentar la misma ejecución.
-Las ramas de trabajo no publican.
-No muevas etiquetas existentes. Los cambios de CI requieren revisión humana antes de integrar.
+```sh
+git fetch origin main --tags
+bash driver/tools/release-tag.sh v1.2.17 build/preview.noindex/Pulso.app &&
+  git tag -a v1.2.17 -m 'Pulso 1.2.17 (31)' &&
+  git push origin refs/tags/v1.2.17
+```
+
+Conserva las etiquetas existentes. Al subir una etiqueta, GitHub ofrece el código fuente.
+Para distribuir la app con autorización, crea una versión preliminar en **Releases** con esa etiqueta y adjunta
+el ZIP, el DMG y sus sumas SHA-256 de la misma revisión. Los cambios de CI requieren revisión humana.
 
 La firma ad hoc solo sirve para desarrollo. La distribución estable requiere el [proceso de firma](driverkit.md),
 notarización y verificación con `driver/tools/package.zsh distribution`.

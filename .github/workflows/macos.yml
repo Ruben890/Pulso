@@ -1,19 +1,11 @@
 name: Pulso para macOS
 on:
-  push:
-    branches: [main]
-    paths:
-      - ui/Info.plist
-      - .github/workflows/macos.yml
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: macos-26
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
-      number: ${{ steps.version.outputs.number }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -67,18 +59,6 @@ jobs:
           path: |
             build/benchmark.log
             build/soak.log
-      - name: Obtener versión de la app compilada
-        id: version
-        run: |
-          app=build/preview.noindex/Pulso.app
-          tag="v$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            bash driver/tools/release-tag.sh "$tag" "$app"
-          fi
-          number=$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")
-          [[ "$number" =~ ^[0-9]+$ ]]
-          echo "number=$number" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Verificar ZIP y crear DMG
         run: |
           zsh driver/tools/package.zsh development build/preview.noindex/Pulso.app
@@ -88,67 +68,3 @@ jobs:
           name: pulso-development
           path: build/packages/run.*/Pulso-*-development.*
           if-no-files-found: error
-  release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency: pulso-release-${{ needs.build.outputs.tag }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: pulso-development
-          path: package
-      - name: Publicar versión de desarrollo desde el commit verificado
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
-          BUILD: ${{ needs.build.outputs.number }}
-        run: |
-          set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
-          [[ "$BUILD" =~ ^[0-9]+$ ]]
-          shopt -s nullglob globstar
-          files=(package/**/Pulso-"${TAG#v}-$BUILD"-*-development.zip)
-          [[ ${#files[@]} == 1 ]]
-          cd "$(dirname "${files[0]}")"
-          zip=$(basename "${files[0]}")
-          dmg="${zip%.zip}.dmg"
-          for asset in "$zip" "$dmg"; do
-            [[ -s "$asset" && -s "$asset.sha256" ]]
-            [[ "$(sha256sum "$asset")" == "$(cat "$asset.sha256")" ]]
-          done
-          arch=${zip#Pulso-${TAG#v}-$BUILD-}
-          arch=${arch%-development.zip}
-          case "$arch" in arm64|x86_64|universal) ;; *) exit 1 ;; esac
-          api="repos/$GITHUB_REPOSITORY"
-          releases=$(gh api --paginate "$api/releases" --jq '.[].tag_name')
-          if grep -Fxq "$TAG" <<< "$releases"; then
-            echo "La versión $TAG ya existe. Incrementa la versión para otra entrega."
-            exit 0
-          fi
-          refs=$(gh api "$api/git/matching-refs/tags/$TAG")
-          sha=$(jq -r --arg ref "refs/tags/$TAG" '.[] | select(.ref == $ref) | .object.sha' <<< "$refs")
-          if [[ -z "$sha" ]]; then
-            gh api --method POST "$api/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
-          elif [[ "$sha" != "$GITHUB_SHA" ]]; then
-            echo "::error::La etiqueta apunta a otra revisión."
-            exit 1
-          fi
-          notes="$RUNNER_TEMP/install.md"
-          {
-            echo "Compilación $BUILD para macOS ($arch) · Commit $GITHUB_SHA"
-            echo
-            echo "Descarga **$dmg**, ábrelo y arrastra Pulso a Aplicaciones. El ZIP contiene la misma app."
-            echo
-            echo "Para verificar el DMG, descarga también su archivo .sha256 y ejecuta en esa carpeta:"
-            echo
-            echo "    shasum -a 256 -c $dmg.sha256"
-            echo
-            echo "Versión de desarrollo con firma ad hoc, sin notarización de Apple."
-          } > "$notes"
-          gh release create "$TAG" "$zip" "$zip.sha256" "$dmg" "$dmg.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Pulso $TAG ($BUILD) · Desarrollo" --generate-notes \
-            --notes-file "$notes"
