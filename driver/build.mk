@@ -186,3 +186,10 @@ game-rumble-test: driver/tests/virtual/game_rumble.cpp driver/compatibility/usb/
 	build/game-rumble-2
 	$(CXX) $(CXXFLAGS) $^ -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-3
 	build/game-rumble-3
+
+PORTABLE_TESTS = gip gip_session xbox receiver sony switch switch_commands motion
+
+.PHONY: portable-test
+portable-test: driver/tests/portable/main.cpp $(addprefix driver/tests/,$(addsuffix .cpp,$(PORTABLE_TESTS))) driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp | build
+	$(CXX) -std=c++20 -Wall -Wextra -Werror -Idriver/src $^ -o build/portable-tests
+	build/portable-tests

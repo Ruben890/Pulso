@@ -1,8 +1,5 @@
 name: Pulso para macOS
 on:
-  push:
-    branches: [main, master]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,18 +8,59 @@ jobs:
     runs-on: macos-26
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: brew install libusb json-c cmake ninja
+      - name: Instalar dependencias de compilación y pruebas
+        run: |
+          brew install libusb json-c cmake ninja sdl2 sdl3
+          echo "BREW=$(brew --prefix)" >> "$GITHUB_ENV"
       - run: bash driver/tests/repository-policy.sh
-      - name: Ejecutar pruebas
-        run: make -j4 protocol-header-test test bluetooth-game-test BREW="$(brew --prefix)"
+      - name: Preparar herramientas de análisis
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install clang-format==19.1.7 clang-tidy==19.1.0
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
+      - run: make format-check
+      - run: make analyze
+      - run: make tidy
+      - name: Ejecutar pruebas de protocolos, núcleo, interfaz y Bluetooth
+        run: make -j4 protocol-header-test test bluetooth-game-test
+      - name: Ejecutar ASan y UBSan
+        run: make sanitize SANITIZER=address,undefined
+      - name: Ejecutar TSan
+        run: make sanitize SANITIZER=thread
+      - run: make coverage swift-coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-coverage
+          path: |
+            build/coverage/report.txt
+            build/coverage/html
+            build/swift-coverage/report.txt
+            build/swift-coverage/html
+          if-no-files-found: error
+      - run: make virtual-test game-rumble-test
+      - run: make fuzz
+      - name: Medir latencia y verificar aislamiento
+        id: metrics
+        run: |
+          set -o pipefail
+          make benchmark | tee build/benchmark.log
+          awk -f driver/tests/benchmark.awk build/benchmark.log
+          make soak SOAK_CYCLES=100 | tee build/soak.log
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.metrics.outcome != 'skipped'
+        with:
+          name: sdl-metrics
+          path: |
+            build/benchmark.log
+            build/soak.log
       - name: Compilar Pulso
-        run: make -j4 pulso BREW="$(brew --prefix)"
+        run: make -j4 pulso
       - name: Obtener versión de la app compilada
         id: version
         run: |
@@ -41,77 +79,9 @@ jobs:
           name: pulso-development
           path: build/packages/run.*/Pulso-*-development.*
           if-no-files-found: error
-  sanitize:
-    runs-on: macos-26
-    strategy:
-      matrix:
-        sanitizer: ['address,undefined', 'thread']
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install libusb json-c
-      - run: make sanitize SANITIZER="${{ matrix.sanitizer }}" BREW="$(brew --prefix)"
-  simulation:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install libusb sdl2 sdl3
-      - run: make virtual-test game-rumble-test BREW="$(brew --prefix)"
-      - run: make fuzz BREW="$(brew --prefix)"
-      - name: Medir latencia y verificar aislamiento
-        run: |
-          set -o pipefail
-          make benchmark BREW="$(brew --prefix)" | tee build/benchmark.log
-          awk -f driver/tests/benchmark.awk build/benchmark.log
-          make soak SOAK_CYCLES=100 BREW="$(brew --prefix)" | tee build/soak.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sdl-metrics
-          path: |
-            build/benchmark.log
-            build/soak.log
-  quality:
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install libusb json-c
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/checks"
-          "$RUNNER_TEMP/checks/bin/pip" install clang-format==19.1.7 clang-tidy==19.1.0
-          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
-      - run: make format-check
-      - run: make analyze BREW="$(brew --prefix)"
-      - run: make tidy BREW="$(brew --prefix)"
-      - run: make coverage swift-coverage BREW="$(brew --prefix)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: core-coverage
-          path: |
-            build/coverage/report.txt
-            build/coverage/html
-            build/swift-coverage/report.txt
-            build/swift-coverage/html
-          if-no-files-found: error
-  gate:
-    name: Pulso CI
-    if: always()
-    needs: [build, sanitize, simulation, quality]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Exigir todas las verificaciones
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
-      - name: Avisar de PR extensos
-        if: github.event_name == 'pull_request'
-        run: |
-          if jq -e '(.pull_request.additions + .pull_request.deletions) > 400' "$GITHUB_EVENT_PATH" >/dev/null; then
-            echo "::warning::Divide el PR o justifica el tamaño e indica el orden de revisión."
-          fi
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [gate, build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write

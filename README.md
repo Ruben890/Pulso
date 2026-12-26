@@ -136,7 +136,12 @@ make -j4 pulso test BREW="$(brew --prefix)"
 open build/preview.noindex/Pulso.app
 ```
 
-La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions](.github/workflows/macos.yml) compila, ejecuta pruebas, verifica la firma local y publica un ZIP con versión, compilación, arquitectura y suma SHA-256. Puedes iniciarlo desde **Actions → Pulso para macOS → Run workflow** o al subir una etiqueta que comience por `v`. Es una compilación de desarrollo con firma ad hoc, sin notarización.
+Para probar los protocolos y el movimiento sin compilar la app, ejecuta `make portable-test CXX=clang++`.
+Por ahora, el [flujo automático](.github/workflows/tests.yml) solo ejecuta estas pruebas en los PR y en la rama principal.
+
+La primera compilación descarga y verifica libusb. La [validación completa en macOS](docs/github.md)
+se ejecuta manualmente desde **Actions → Pulso para macOS → Run workflow**. En `main` también puede
+publicar una versión de desarrollo con firma ad hoc y sin notarización.
 
 - `ui/` contiene la interfaz SwiftUI, recursos e idiomas.
 - `driver/` contiene el lector, la corrección de entradas, la distribución local y los adaptadores.
