@@ -1,18 +1,33 @@
 #pragma once
 #include "domain/model.hpp"
 #include "output.hpp"
-#include <IOKit/hidsystem/IOHIDUserDevice.h>
 #include <memory>
 Bytes descriptor(ControllerCapabilities, bool vibration = false);
 using HidInput = std::array<uint8_t, 16>;
 HidInput encode(ControllerState);
 
+class HidSink {
+public:
+  virtual ~HidSink() = default;
+
+  virtual void write(HidInput report) = 0;
+};
+
 class Publisher {
-  IOHIDUserDeviceRef device{};
+public:
+  using Open = std::unique_ptr<HidSink> (*)(const ControllerIdentity &, const Bytes &,
+                                            std::shared_ptr<hid::OutputRouter>);
+
+private:
+  Open open;
+  std::unique_ptr<HidSink> device;
   std::shared_ptr<hid::OutputRouter> router;
 
 public:
-  Publisher() = default;
+  Publisher();
+
+  explicit Publisher(Open factory) : open(factory) {}
+
   Publisher(const Publisher &) = delete;
   Publisher &operator=(const Publisher &) = delete;
   ~Publisher();

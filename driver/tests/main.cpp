@@ -13,6 +13,7 @@ int probePeer(uint64_t, bool);
 void slowClientTests();
 void permissionTests();
 void publicationTests();
+void publisherLifecycleTests();
 void descriptorTests();
 void handshakeTests();
 void wireTests();
@@ -43,6 +44,7 @@ int main(int argc, char **argv) {
   slowClientTests();
   permissionTests();
   publicationTests();
+  publisherLifecycleTests();
   descriptorTests();
   handshakeTests();
   wireTests();

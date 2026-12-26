@@ -23,6 +23,9 @@ void publicationTests() {
   assert(!router.submit(2, Bytes{2, 1, 1, 0}, now) && !router.submit(2, Bytes{2}, now));
   assert(router.submit(2, command, now) && !router.submit(2, command, now));
   assert(router.take()->right == 20 && !router.take());
+  const Bytes stop{2, 0, 0, 0};
+  assert(router.submit(2, stop, now) && !router.submit(2, stop, now));
+  assert(router.take()->right == 0);
   router.close();
   assert(!router.submit(2, command, now + std::chrono::seconds(1)));
   ControllerDescriptor d;

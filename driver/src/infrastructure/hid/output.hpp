@@ -15,7 +15,7 @@ class OutputRouter {
   std::mutex lock;
   std::optional<Vibration> pending;
   Clock::time_point next{};
-  bool connected = true;
+  bool connected = true, running = false;
 
 public:
   bool submit(uint32_t id, std::span<const uint8_t> data, Clock::time_point now = Clock::now()) {
@@ -23,8 +23,10 @@ public:
         (!data[3] && (data[1] || data[2])))
       return false;
     std::lock_guard guard(lock);
-    if (!connected || now < next)
+    const bool stop = !data[1] && !data[2];
+    if (!connected || (now < next && !(running && stop)))
       return false;
+    running = !stop;
     next = now + std::chrono::milliseconds(20);
     pending = Vibration{data[1], data[2], data[3]};
     return true;
