@@ -623,3 +623,11 @@
 "Exportar CSV" = "Export CSV";
 "No se pudo guardar el CSV." = "Could not save the CSV.";
 "Sin lectura física. Prueba Automática o activa la IMU." = "No sensor data. Try Automatic or enable the IMU.";
+"DSU envía el movimiento de tu mando a un emulador compatible en este Mac. Elige un slot libre y pulsa Iniciar. En el emulador activa Cemuhook y usa 127.0.0.1, el puerto de esta ventana y el mismo slot. Los Hz indican cuántas veces por segundo se envían datos." = "DSU sends motion to a compatible emulator on this Mac. Choose an available slot and click Start. Enable Cemuhook in the emulator and use 127.0.0.1, the port shown here and the same slot. Hz indicates how many times per second data is sent.";
+"Un slot identifica un mando en DSU. Abre Sin asignar y elige Slot 0 si está disponible. Usa un número distinto para cada mando, del 0 al 3. Pulso guarda la selección. Para liberar el slot de este mando, vuelve a elegir Sin asignar." = "A slot identifies one controller in DSU. Open Unassigned and choose Slot 0 if available. Use a different number from 0 to 3 for each controller. Pulso saves your selection. To free this controller’s slot, choose Unassigned again.";
+"Abre Sin asignar en Slot del mando o usa el primer slot libre." = "Open Unassigned under Controller slot or use the first available slot.";
+"Asignar Slot %ld" = "Assign Slot %ld";
+"Los cuatro slots están ocupados. Libera uno que ya no uses." = "All four slots are taken. Free one you no longer use.";
+"Pulsa Iniciar para enviar el movimiento." = "Click Start to send motion.";
+"En el emulador, activa Cemuhook y usa estos valores." = "Enable Cemuhook in the emulator and use these settings.";
+"DSU · Cemuhook" = "DSU · Cemuhook";
