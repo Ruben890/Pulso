@@ -26,7 +26,13 @@ extension Glyph {
       "\(asset)-\(angle.suffix)-\(shell)-\(grip)-\(theme?.pattern.rawValue ?? "")-\(theme?.accent ?? "")-\(theme?.opacity ?? 100)"
       as NSString
     if let cached = Self.references.object(forKey: key) { return cached }
-    guard let section = ArtworkSource.section(asset: asset, angle: angle, compact: compact)
+    let section: CGImage?
+    if let joy = JoyArtwork(self) {
+      section = joy.render(angle, compact: compact)
+    } else {
+      section = ArtworkSource.section(asset: asset, angle: angle, compact: compact)
+    }
+    guard let section
     else { return angle == .top ? topImage : nil }
     var colored = SurfaceRenderer.draw(
       section, shell: shell, grip: grip, theme: theme,

@@ -56,6 +56,21 @@ extension Glyph {
         0: M(204, 90, 22), 1: M(185, 77, 22), 2: M(202, 59, 16), 3: M(228, 59, 16),
         6: M(215, 47, 16), 7: M(215, 71, 16), 8: M(152, 68, 20),
       ]
+    case .joyLeft, .joy2Left:
+      return [
+        0: M(150, 138, 15), 1: M(168, 120, 15), 2: M(132, 120, 15), 3: M(150, 102, 15),
+        6: M(150, 58, 41), 7: M(164, 159, 14), 9: M(169, 26, 13),
+      ]
+    case .joyRight, .joy2Right:
+      return [
+        0: M(150, 76, 15), 1: M(168, 58, 15), 2: M(132, 58, 15), 3: M(150, 40, 15),
+        7: M(150, 120, 41), 8: M(131, 26, 13),
+      ]
+    case .joyPair, .joy2Pair:
+      return [
+        0: M(201, 76, 15), 1: M(219, 58, 15), 2: M(183, 58, 15), 3: M(201, 40, 15),
+        6: M(99, 58, 41), 7: M(201, 120, 41), 8: M(182, 26, 13), 9: M(118, 26, 13),
+      ]
     case .retro:
       return [
         0: M(220, 85, 23), 1: M(239, 67, 23), 2: M(200, 67, 23), 3: M(220, 48, 23),
@@ -87,6 +102,8 @@ extension Glyph {
     case .ps5: left = CGPoint(x: 0.19, y: 0.535)
     case .gc: left = CGPoint(x: 0.21, y: 0.455)
     case .n64: left = CGPoint(x: 0.22, y: 0.59)
+    case .joyLeft, .joyRight, .joy2Left, .joy2Right: left = CGPoint(x: 0.5, y: 0.5)
+    case .joyPair, .joy2Pair: left = CGPoint(x: 0.33, y: 0.5)
     case .retro: left = CGPoint(x: 0.2, y: 0.475)
     case .modern: left = CGPoint(x: 0.20, y: 0.51)
     case .classic: left = CGPoint(x: 0.21, y: 0.55)

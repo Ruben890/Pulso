@@ -1,45 +1,35 @@
 import SwiftUI
 
+enum MotionPalette {
+  static let axes: [Color] = [.red, .green, .blue]
+  static let labels = ["X", "Y", "Z"]
+}
+
+extension View {
+  func motionCard() -> some View {
+    background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+      .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.12)))
+  }
+}
+
 struct MotionReadout: View {
-  let reading: LabSensors
-  let pitch, roll: Double
+  let title: String
+  let vector: SIMD3<Double>?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Text(localized("Sensores")).font(.headline)
-        Spacer()
-        if let battery = reading.battery { Text("\(battery)%") }
+    VStack(alignment: .leading, spacing: 12) {
+      Text(title).font(.headline)
+      HStack(spacing: 0) {
+        ForEach(0..<3, id: \.self) { i in
+          if i != 0 { Divider().frame(height: 42) }
+          VStack(spacing: 4) {
+            Text(MotionPalette.labels[i]).bold().foregroundStyle(MotionPalette.axes[i])
+            Text(vector.map { String(format: "%.2f", $0[i]) } ?? "—")
+              .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
+              .minimumScaleFactor(0.55).lineLimit(1)
+          }.frame(maxWidth: .infinity)
+        }
       }
-      Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-        GridRow {
-          Text("")
-          Text("X")
-          Text("Y")
-          Text("Z")
-        }.foregroundStyle(.secondary)
-        vector(localized("Giroscopio") + " (°/s)", reading.gyro)
-        vector(localized("Aceleración") + " (g)", reading.acceleration)
-      }
-      Divider()
-      Text(localized("Inclinación") + " · " + String(format: "%.1f°  /  %.1f°", pitch, roll))
-      if let touch = reading.touch { Text(localized("Contacto") + " · \(touch.x), \(touch.y)") }
-      if let touch = reading.secondTouch {
-        Text(localized("Contacto") + " 2 · \(touch.x), \(touch.y)")
-      }
-      Text(
-        localized("Lectura del laboratorio · La recepción en el juego se comprueba por separado")
-      ).font(.caption).fixedSize(horizontal: false, vertical: true).foregroundStyle(
-        .secondary)
-    }.monospacedDigit().padding().frame(width: 398)
-  }
-
-  private func vector(_ title: String, _ values: SIMD3<Double>) -> some View {
-    GridRow {
-      Text(title)
-      ForEach(0..<3, id: \.self) { axis in
-        Text(String(format: "%.2f", values[axis])).frame(width: 65, alignment: .trailing)
-      }
-    }
+    }.padding(16).frame(maxHeight: .infinity).motionCard()
   }
 }

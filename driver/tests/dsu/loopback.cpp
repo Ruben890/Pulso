@@ -1,7 +1,10 @@
 #include "infrastructure/dsu/bridge.h"
 #include "infrastructure/dsu/server.hpp"
+#include "preview.hpp"
 #include <cassert>
+#include <chrono>
 #include <poll.h>
+#include <thread>
 #include <zlib.h>
 
 namespace {
@@ -116,20 +119,32 @@ void publish(uint16_t port) {
   auto previous = dsu::read(client.response, 68);
   client.receive(100);
   assert(dsu::read(client.response, 68) > previous && pulso_clients(server) == 1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(650));
+  const auto held = pulso_monitor(server, 0);
+  assert(held.physical && held.gx > 179);
   profile.source = 1;
   pulso_configure(server, 0, profile);
   input.physical = 1;
   input.gx = 41;
   input.ay = 1;
   pulso_input(server, 0, input);
-  for (int i = 0; i < 10; ++i) {
+  for (int i = 0; i < 150; ++i) {
     client.receive(100);
     if (std::bit_cast<float>(dsu::read(client.response, 88)) == 41)
       break;
   }
   assert(std::bit_cast<float>(dsu::read(client.response, 88)) == 41);
+  std::this_thread::sleep_for(std::chrono::milliseconds(650));
+  const auto idle = pulso_monitor(server, 0);
+  assert(idle.physical && idle.gx == 0 && idle.ay == 1);
+  input.gx = 32;
+  pulso_input(server, 0, input);
+  for (int i = 0; i < 100 && pulso_monitor(server, 0).gx != 32; ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  assert(pulso_monitor(server, 0).gx == 32);
   pulso_reset(server, 0);
-  for (int i = 0; i < 10 && client.response[31]; ++i)
+  assert(!pulso_monitor(server, 0).physical);
+  for (int i = 0; i < 150 && client.response[31]; ++i)
     client.receive(100);
   assert(client.response[31] == 0);
   pulso_end(server);
@@ -137,6 +152,7 @@ void publish(uint16_t port) {
 } // namespace
 
 int main() {
+  previewTests();
   const auto port = uint16_t(40000 + getpid() % 20000);
   subscriptions(port);
   publish(port);

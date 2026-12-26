@@ -18,7 +18,16 @@ import SwiftUI
 
   func showLab() {
     guard active else { return }
-    laboratory.show(self)
+    laboratory.show(self, screen: .controls)
+  }
+
+  func showGyroscope() {
+    guard active else { return }
+    laboratory.show(self, screen: .gyroscope)
+  }
+
+  func showDSU() {
+    laboratory.show(self, screen: .dsu)
   }
 
   @Published private var inventory = ControllerInventory() {

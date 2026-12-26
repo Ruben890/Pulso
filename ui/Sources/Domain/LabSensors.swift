@@ -7,6 +7,16 @@ struct LabSensors: Equatable {
   let secondTouch: SIMD2<Int>?
   let battery: Int?
 
+  var hasMotion: Bool { gyro != .zero || acceleration != .zero }
+
+  init(gyro: SIMD3<Double>, acceleration: SIMD3<Double>) {
+    self.gyro = gyro
+    self.acceleration = acceleration
+    touch = nil
+    secondTouch = nil
+    battery = nil
+  }
+
   init?(_ input: ArraySlice<Int>) {
     let values = Array(input)
     guard [9, 11].contains(values.count),

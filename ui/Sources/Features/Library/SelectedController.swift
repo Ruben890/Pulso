@@ -61,6 +61,11 @@ struct SelectedController: View {
         } label: {
           Label(localized("Probar"), systemImage: "waveform.path.ecg").frame(maxWidth: .infinity)
         }
+        Button {
+          hub.showGyroscope()
+        } label: {
+          Label(localized("Giroscopio"), systemImage: "move.3d").frame(maxWidth: .infinity)
+        }
         Route(screen: .appearance, title: localized("Personalizar"), glyph: "paintpalette")
       }.controlSize(.large)
       HStack {

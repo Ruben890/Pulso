@@ -1,25 +1,46 @@
-# Movimiento por DSU en macOS
+# Giroscopio y movimiento por DSU en macOS
 
-## Elegir la entrada
+## Abrir Giroscopio
 
-![Laboratorio de Pulso con el botón DSU junto a Iniciar prueba](images/laboratorio.png)
+En la ficha del mando de **Inicio**, pulsa **Giroscopio**. También está en la barra superior de **Probar**. Son ventanas independientes que comparten el lector. Puedes cerrar Probar y seguir con Giroscopio. El botón **Detener** para la prueba en ambas.
 
-Las imágenes reproducen la interfaz con datos de ejemplo. **Iniciar prueba** abre la lectura del laboratorio. **DSU… → Iniciar** abre el servidor de movimiento. Son controles independientes.
+![Acceso a Giroscopio y DSU desde Probar](images/laboratorio.png)
 
-- **Nintendo con IMU compatible**. En **Probar → IMU**, pulsa **Activar IMU** y espera la confirmación. Inicia la prueba. Cuando lleguen muestras, abre **Sensores**. Deja el mando quieto para calibrar el giro y después oriéntalo como jugarás antes de recentrar. Puedes apagar el sensor en **IMU → Desactivar IMU**. Consulta las [variantes de Nintendo](compatibility-matrix.md#movimiento-nintendo).
-- **Mando sin sensores**. Elige **Stick** en DSU para producir rotación y aceleración virtuales. Para una aplicación que usa sensores SDL3 en lugar de DSU, consulta **Movimiento por stick** en el laboratorio. El servidor DSU funciona independientemente de SDL3.
+Las imágenes muestran vistas nativas con datos de ejemplo. Para ver tu mando, pulsa **Iniciar prueba**. Elige la fuente según lo que quieras comprobar.
 
-![Lectura de ejemplo con gravedad en el eje Y y giro nulo](images/sensores.png)
+| Fuente     | Comportamiento                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Automática | Prioriza una lectura física de movimiento. Si el lector no recibe datos inerciales utilizables, usa el stick. Esto también puede suceder cuando una IMU está desactivada. |
+| Físico     | Usa únicamente la lectura del sensor. Si no llega, comprueba la conexión y la IMU.                                                                                        |
+| Virtual    | Convierte el desplazamiento de un stick en velocidad de giro.                                                                                                             |
+| Híbrida    | Combina la lectura física con el giro del stick. Cuando falta una lectura física, usa el movimiento virtual.                                                              |
+
+![Prueba de movimiento con el acabado del mando seleccionado y las dos gráficas de ejes](images/sensores.png)
+
+### Probar los sticks y los gestos
+
+1. Selecciona **Virtual** y pulsa **Iniciar prueba**. En **Ambos**, el stick con mayor desplazamiento controla el movimiento. Para aislar un lado, elige **Izquierdo** o **Derecho**.
+2. Observa los porcentajes L y R. Miden la entrada original antes de la zona muerta. Si cambian pero la imagen sigue quieta, supera la zona muerta y revisa las ganancias del perfil predeterminado.
+3. Con los ejes iniciales, mueve el stick en vertical para inclinar y en horizontal para girar alrededor del eje vertical. Un giro horizontal puro puede dejar la gravedad sin cambios. La cuadrícula en perspectiva permanece fija. Los aros marcan las rotaciones X (rojo), Y (verde) y Z (azul). El trazo discontinuo indica la parte posterior de cada aro. La flecha 3D usa la misma referencia para todos los mandos. La punta indica la dirección relativa al inicio de la prueba. El giro horizontal puede acumular deriva.
+4. Suelta el stick y pulsa **Recentrar**. Prueba **Sacudir**, **Inclinar**, **Girar**, **Lanzar** y **Oscilar**. Estos gestos actúan sobre la vista previa local. Para enviarlos a un cliente, abre DSU y usa **Probar gesto**.
+5. Compara las curvas X, Y y Z de las dos gráficas. El extremo derecho muestra la lectura más reciente. La aceleración incluye la gravedad. Una sacudida puede modificar la aceleración sin cambiar la inclinación.
+6. **Exportar CSV** guarda una instantánea de hasta 120 lecturas con tiempos relativos. **Copiar CSV** coloca los mismos datos en el portapapeles.
+
+El indicador DSU muestra el estado del servidor, la frecuencia configurada, el slot del mando y, mientras está activo, la cantidad de clientes del servidor. Púlsalo para abrir la ventana de configuración. La actividad de un cliente por sí sola no confirma que un juego esté usando este mando.
+
+**Prueba con sensores físicos.** En Nintendo compatibles, abre **IMU → Activar IMU** y espera la confirmación. En modo automático, comprueba que aparezca **Sensor físico**. Si hay deriva, deja el mando quieto y pulsa **Calibrar giroscopio**. Luego colócalo en tu postura de juego y pulsa **Recentrar**. Consulta las [variantes de Nintendo](compatibility-matrix.md#movimiento-nintendo).
+
+**Vista previa y salida.** Giroscopio utiliza los ejes, ganancias y filtros del perfil predeterminado al abrirse. La selección local de stick sirve para probar y no modifica el perfil del juego. La vista previa permite mover el stick sin mantener la combinación de activación. Para comprobar gestos, perfiles por aplicación y activación, usa la gráfica de **Salida DSU**. En aplicaciones SDL3 compatibles también puedes usar **Movimiento por stick** desde Probar.
 
 ## Preparar el mando
 
 ![DSU en el Mac con puerto 26760 y frecuencia de 100 Hz](images/dsu.png)
 
-1. Selecciona un mando en Inicio y abre **Probar → DSU**. Activa la detección de mandos en Pulso.
+1. Selecciona un mando en Inicio y abre **Giroscopio → DSU…** o **Probar → DSU…**. Activa la detección de mandos en Pulso.
 2. Selecciona un slot libre entre 0 y 3. Para dos mandos, repite el proceso en la segunda ficha con otro slot.
 3. Deja el puerto en `26760` y empieza con 100 Hz. Pulsa **Iniciar**. Si el puerto está ocupado, elige otro entre 1024 y 65535 y cámbialo también en el cliente.
-4. Selecciona **Stick** para Xbox o PowerA sin IMU. **Sensor físico** necesita muestras inerciales. **Híbrida** añade rotación y gestos sobre los sensores y usa la orientación virtual cuando faltan.
-5. En reposo, comprueba una aceleración de aproximadamente 1 g de magnitud y velocidad angular cercana a cero. Prueba un giro y pulsa **Recentrar**. Para corregir el sesgo del sensor físico usa **Sensores → Calibrar giroscopio**.
+4. Los perfiles nuevos usan **Automática**. Los perfiles existentes conservan la fuente guardada. Elige **Stick** si quieres forzar la entrada virtual. **Sensor físico** necesita muestras inerciales. **Híbrida** añade rotación y gestos sobre los sensores y usa la orientación virtual cuando faltan.
+5. En reposo, comprueba una aceleración de aproximadamente 1 g de magnitud y velocidad angular cercana a cero. Prueba un giro y pulsa **Recentrar**. Para corregir el sesgo del sensor físico usa **Giroscopio → Calibrar giroscopio**.
 6. Mantén Pulso abierto. Puedes cerrar el laboratorio. El inicio automático es opcional y el servidor se puede detener desde el panel.
 
 ## Perfiles y gestos
@@ -56,12 +77,12 @@ La cámara infrarroja y otros accesorios específicos quedan fuera de DSU. La in
 
 Con el servidor en marcha, alterna entre **Giroscopio** y **Aceleración**. Las curvas X, Y y Z muestran hasta 120 lecturas recientes, aproximadamente una cada 50 ms. **Copiar CSV** copia el tiempo relativo en milisegundos, el giro en °/s y la aceleración en g. Esta vista previa tiene su propia frecuencia de actualización. Para comprobar si un juego está usando los datos, revisa también su pantalla de entrada.
 
-| Síntoma                                | Qué comprobar                                                                                        |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Esperando datos del mando              | Mueve el stick elegido. Si seleccionaste sensor físico, comprueba primero que aparezca **Sensores**. |
-| Hay curvas y cero clientes             | Activa Cemuhook en el emulador y compara dirección, puerto y slot.                                   |
-| Hay clientes pero el personaje no gira | Comprueba qué jugador usa el slot, el tipo de mando y si el juego admite movimiento en esa escena.   |
+| Síntoma                                | Qué comprobar                                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Esperando datos del mando              | Mueve el stick elegido. Si seleccionaste sensor físico, comprueba primero que aparezca **Sensor físico**. |
+| Hay curvas y cero clientes             | Activa Cemuhook en el emulador y compara dirección, puerto y slot.                                        |
+| Hay clientes pero el personaje no gira | Comprueba qué jugador usa el slot, el tipo de mando y si el juego admite movimiento en esa escena.        |
 
-El servidor solo escucha en el Mac. Cualquier aplicación local puede suscribirse mientras esté activo. Los identificadores de slot son locales y no exponen direcciones Bluetooth reales. Tras 500 ms sin muestras, el slot deja de transmitir como conectado. Un mando que solo informa cambios puede necesitar nueva actividad. Si la identidad es ambigua, Pulso suspende el envío. Verifica el slot después de reconectar.
+El servidor solo escucha en el Mac. Cualquier aplicación local puede suscribirse mientras esté activo. Los identificadores de slot son locales y no exponen direcciones Bluetooth reales. Si el mando solo informa cambios, el slot conserva su conexión y el estado de botones y sticks durante el reposo. Tras 500 ms sin muestras físicas, DSU pone la velocidad angular física a cero y conserva la última aceleración. Al llegar un nuevo reporte, actualiza los valores. Una desconexión del lector o la retirada del dispositivo sí reinicia el slot. Si la identidad es ambigua, Pulso suspende el envío. Verifica el slot después de reconectar.
 
 Para detalles técnicos consulta la [decisión de arquitectura](adr/0005-dsu.md).

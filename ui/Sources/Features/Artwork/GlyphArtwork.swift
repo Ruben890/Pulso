@@ -12,7 +12,9 @@ extension Glyph {
     case .retro: return NSImage(named: "ShouldersSwitch")
     case .gc: return NSImage(named: "ShouldersCube")
     case .n64: return NSImage(named: "Shoulders64")
-    case .classic, .modern, .arrows: return nil
+    case .joyLeft, .joyRight, .joyPair, .joy2Left, .joy2Right, .joy2Pair, .classic, .modern,
+      .arrows:
+      return nil
     }
   }
 }

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <thread>
 
 namespace {
@@ -24,13 +25,10 @@ struct Slot {
       reset = false;
       return {};
     }
-    if (!connected || now - last > std::chrono::milliseconds(500)) {
-      if (connected)
-        engine.center();
-      connected = false;
-      edges = 0;
+    // Reader termination and inventory changes call pulso_reset. Event-only devices
+    // can hold the same buttons and stick position indefinitely without new reports.
+    if (!connected)
       return {};
-    }
     dsu::Device device;
     device.address = {2, 0, 0, 0, 0, uint8_t(index + 1)};
     device.connected = true;
@@ -49,6 +47,10 @@ struct Slot {
     input.y = (right ? value.ry : value.ly) / 32768.;
     input.valid = value.physical;
     input.physical = {{value.gx, value.gy, value.gz}, {value.ax, value.ay, value.az}};
+    // Never integrate a stale angular rate while waiting for another IMU report.
+    constexpr auto angularFreshness = std::chrono::milliseconds(500);
+    if (input.valid && now - last > angularFreshness)
+      input.physical.gyro = {};
     if (profile.source == inertial::Source::Physical && !input.valid)
       return {};
     device.motion = engine.step(profile, input, dt);
@@ -56,6 +58,57 @@ struct Slot {
   }
 };
 } // namespace
+
+struct PulsoPreview {
+  inertial::Engine engine;
+};
+
+PulsoPreview *pulso_preview_create() { return new (std::nothrow) PulsoPreview{}; }
+
+void pulso_preview_free(PulsoPreview *preview) { delete preview; }
+
+void pulso_preview_gesture(PulsoPreview *preview, PulsoProfile settings) {
+  if (preview && settings.gesture <= uint8_t(inertial::Gesture::Center))
+    preview->engine.gesture(
+        {inertial::Gesture(settings.gesture), settings.duration, settings.intensity, settings.cycles, 0});
+}
+
+void pulso_preview_center(PulsoPreview *preview) {
+  if (preview)
+    preview->engine.center();
+}
+
+PulsoInput pulso_preview_step(PulsoPreview *preview, PulsoProfile settings, PulsoInput input,
+                              double seconds) {
+  if (!preview || settings.plane > uint8_t(inertial::Plane::YawRoll))
+    return {};
+  inertial::Profile profile{};
+  profile.plane = inertial::Plane(settings.plane);
+  profile.gain = {settings.pitch, settings.yaw, settings.roll};
+  profile.deadzone = settings.deadzone;
+  profile.smoothing = settings.smoothing;
+  profile.quadratic = settings.quadratic;
+  profile.gate = settings.gate;
+  profile.modifier = settings.modifier;
+  inertial::Input stick{};
+  stick.x = (settings.right ? input.rx : input.lx) / 32768.;
+  stick.y = (settings.right ? input.ry : input.ly) / 32768.;
+  stick.buttons = input.buttons;
+  if (settings.source == uint8_t(inertial::Source::Hybrid) && input.physical) {
+    profile.source = inertial::Source::Hybrid;
+    stick.valid = true;
+    stick.physical = {{input.gx, input.gy, input.gz}, {input.ax, input.ay, input.az}};
+  }
+  const auto sample = preview->engine.step(profile, stick, seconds);
+  PulsoInput result{};
+  result.gx = sample.gyro[0];
+  result.gy = sample.gyro[1];
+  result.gz = sample.gyro[2];
+  result.ax = sample.acceleration[0];
+  result.ay = sample.acceleration[1];
+  result.az = sample.acceleration[2];
+  return result;
+}
 
 struct PulsoServer {
   dsu::Server socket{arc4random()};
@@ -110,8 +163,8 @@ PulsoServer *pulso_start(uint16_t port, uint16_t frequency) {
 void pulso_end(PulsoServer *server) { delete server; }
 
 void pulso_configure(PulsoServer *server, uint8_t index, PulsoProfile settings) {
-  if (!server || index >= dsu::capacity || settings.source > 2 || settings.plane > 2 ||
-      settings.gesture > uint8_t(inertial::Gesture::Center))
+  if (!server || index >= dsu::capacity || settings.source > uint8_t(inertial::Source::Automatic) ||
+      settings.plane > 2 || settings.gesture > uint8_t(inertial::Gesture::Center))
     return;
   std::lock_guard guard(server->lock);
   auto &slot = server->slots[index];

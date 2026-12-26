@@ -19,6 +19,7 @@ import Foundation
     joyConGroupingTests()
     nintendoMotionTests()
     motionTests()
+    controllerPoseTests()
     motionRouteTests()
     try motionArchiveTests()
     try stickMotionTests()
