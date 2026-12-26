@@ -412,6 +412,9 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
                     std::to_string(slot + 1);
   ControllerConfiguration profile;
   loadPreferences(identity, profile);
+  PreferenceReload reload;
+  if (action == ReceiverAction::Observe)
+    reload.start(identity, profile);
   Slot player;
   LabStream stream;
   send(inquiry);
@@ -424,7 +427,12 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
       continue;
     check(status);
     switch (player.consume({buffer.data(), size_t(length)})) {
+    case Slot::Event::Connected:
+      std::cerr << "Receiver slot " << slot + 1 << " connected\n";
+      break;
     case Slot::Event::RequestCapabilities:
+      if (player.battery)
+        std::cerr << "Receiver slot " << slot + 1 << " battery " << *player.battery << "%\n";
       if (action == ReceiverAction::Identify) {
         auto command = player.led(slot);
         if (!command)
@@ -455,10 +463,13 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
       break;
     case Slot::Event::Input:
       received = true;
-      if (action == ReceiverAction::Observe)
+      if (action == ReceiverAction::Observe) {
+        reload.apply(profile);
         stream.send(player.state, calibrated(player.state, profile));
+      }
       break;
     case Slot::Event::Disconnected:
+      std::cerr << "Receiver slot " << slot + 1 << " disconnected\n";
       if (action != ReceiverAction::Observe)
         throw std::runtime_error("Player disconnected");
       stream.send({}, {});

@@ -21,8 +21,10 @@ void receiverTests() {
   assert(a.consume(input) == Event::Ignored);
   assert(a.consume(std::array<uint8_t, 2>{8, 128}) == Event::Connected);
   std::array<uint8_t, 29> details{0, 15, 0, 240};
+  details[17] = 255;
   details[25] = 128;
   assert(a.consume(details) == Event::RequestCapabilities && a.consume(details) == Event::Ignored);
+  assert(a.battery == 100);
   std::array<uint8_t, 29> caps{0, 5, 0, 0, 0, 18};
   assert(!a.motors(10, 20));
   assert(!a.led(4) && a.led(2)->at(3) == 0x48);
@@ -38,4 +40,11 @@ void receiverTests() {
   assert(players[0].consume(input) == Event::Ignored && !players[0].state.buttons);
   assert(a.consume(std::array<uint8_t, 2>{8, 0}) == Event::Disconnected && !a.rumble && !a.state.buttons &&
          !a.battery && !a.led(1));
+  for (auto &player : players) {
+    assert(player.consume(std::array<uint8_t, 2>{8, 128}) == Event::Connected);
+    assert(player.consume(caps) == Event::Ignored && !player.rumble);
+    assert(player.consume(input) == Event::Input);
+  }
+  assert(a.consume(std::array<uint8_t, 2>{8, 0}) == Event::Disconnected);
+  assert(players[0].state.buttons && players[1].state.buttons && players[3].state.buttons);
 }
