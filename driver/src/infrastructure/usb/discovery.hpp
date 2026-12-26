@@ -2,6 +2,7 @@
 #include "features/profiles/profiles.hpp"
 #include "infrastructure/hid/native.hpp"
 #include <libusb-1.0/libusb.h>
+#include <memory>
 
 struct Device {
   libusb_device *usb;
@@ -11,11 +12,18 @@ struct Device {
 };
 
 struct Inventory {
-  libusb_device **list{};
+private:
+  struct ReleaseList {
+    void operator()(libusb_device **devices) const noexcept { libusb_free_device_list(devices, 1); }
+  };
+
+  std::unique_ptr<libusb_device *, ReleaseList> retained;
+
+public:
   Native native;
   std::vector<Device> devices;
   Inventory(const Profiles &);
-  ~Inventory();
+
   Device &find(const std::string &);
 };
 

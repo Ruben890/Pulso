@@ -11,6 +11,8 @@ struct Field {
   bool relative;
 
   std::optional<int64_t> read(std::span<const uint8_t> report) const {
+    if (!width || width > 32 || id > 255 || offset > 65536 - width)
+      return {};
     if (id) {
       if (report.empty() || report.front() != id)
         return {};

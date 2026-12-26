@@ -2,10 +2,15 @@
 #include "domain/model.hpp"
 #include "infrastructure/json/json.hpp"
 #include <IOKit/hid/IOHIDManager.h>
+#include <memory>
 
 struct Native {
-  IOHIDManagerRef manager = IOHIDManagerCreate(nullptr, 0);
+private:
+  using Owner = std::unique_ptr<const void, decltype(&CFRelease)>;
+  Owner managerOwner{IOHIDManagerCreate(nullptr, 0), CFRelease};
+  Owner snapshot{nullptr, CFRelease};
 
+public:
   struct Pad {
     int vid, pid, location;
     Protocol kind;
@@ -18,7 +23,7 @@ struct Native {
 
   std::vector<Pad> pads;
   Native();
-  ~Native();
+
   void status(bool published);
   void appendBluetooth(Json list) const;
 };

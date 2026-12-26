@@ -48,10 +48,12 @@ int identify(ControllerIdentity &i, uint64_t session) {
 }
 
 Native::Native() {
+  auto manager = static_cast<IOHIDManagerRef>(const_cast<void *>(managerOwner.get()));
   if (!manager)
     throw std::runtime_error("IOHIDManager unavailable");
   IOHIDManagerSetDeviceMatching(manager, nullptr);
   auto set = IOHIDManagerCopyDevices(manager);
+  snapshot.reset(set);
   if (!set)
     return;
   std::vector<const void *> devices(CFSetGetCount(set));
@@ -99,7 +101,8 @@ Native::Native() {
     auto data = prop(CFSTR("ReportDescriptor"));
     if (data && CFGetTypeID(data) == CFDataGetTypeID()) {
       auto b = (CFDataRef)data;
-      put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), CFDataGetLength(b)));
+      if (CFDataGetLength(b) <= 65535)
+        put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), int(CFDataGetLength(b))));
       if (auto layout = hid::parse({CFDataGetBytePtr(b), size_t(CFDataGetLength(b))})) {
         auto c = layout->capabilities;
         put(j, "descriptorButtons", c.buttons);
@@ -108,6 +111,7 @@ Native::Native() {
       }
     }
     auto elements = IOHIDDeviceCopyMatchingElements(d, nullptr, 0);
+    Owner elementOwner(elements, CFRelease);
     if (elements) {
       int buttons = 0, axes = 0, hat = 0;
       for (int k = 0; k < CFArrayGetCount(elements); k++) {
@@ -122,14 +126,10 @@ Native::Native() {
       put(j, "buttons", buttons);
       put(j, "axes", axes);
       put(j, "hat", hat);
-      CFRelease(elements);
     }
     pads.push_back(pad);
   }
-  CFRelease(set);
 }
-
-Native::~Native() { CFRelease(manager); }
 
 void Native::status(bool published) {
   auto a = array();

@@ -133,9 +133,12 @@ int execute(const Args &args) {
 int main(int argc, char **argv) {
   try {
     check(libusb_init_context(nullptr, nullptr, 0));
-    int code = execute({argv + 1, argv + argc});
-    libusb_exit(nullptr);
-    return code;
+
+    struct ContextGuard {
+      ~ContextGuard() { libusb_exit(nullptr); }
+    } guard;
+
+    return execute({argv + 1, argv + argc});
   } catch (const std::exception &e) {
     std::cerr << e.what() << std::endl;
     return 1;

@@ -4,6 +4,13 @@
 #include <cassert>
 
 void descriptorTests() {
+  hid::Field malformed{};
+  assert(!malformed.read(Bytes{1}));
+  malformed.width = 33;
+  assert(!malformed.read(Bytes(8)));
+  malformed.width = 1;
+  malformed.offset = UINT32_MAX;
+  assert(!malformed.read(Bytes{1}));
   auto d = descriptor(gip().capabilities());
   auto layout = hid::parse(d);
   assert(layout && layout->capabilities.buttons == 10 && layout->capabilities.axes == 6 &&
