@@ -47,17 +47,7 @@ struct MotionServerButton: View {
             }
           }
           if server.running {
-            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-              VStack(alignment: .leading) {
-                Text(localized("Clientes activos") + " · \(server.clients)")
-                if let s = server.monitor(pad) {
-                  Text(String(format: "°/s   %7.1f  %7.1f  %7.1f", s.gx, s.gy, s.gz))
-                  Text(String(format: "g     %7.2f  %7.2f  %7.2f", s.ax, s.ay, s.az))
-                } else {
-                  Text(localized("Esperando datos del mando")).foregroundStyle(.secondary)
-                }
-              }.font(.system(.caption, design: .monospaced))
-            }
+            MotionTraceView(server: server, pad: pad).id(pad.id)
           }
           Divider()
           Picker(localized("Aplicación"), selection: $game) {

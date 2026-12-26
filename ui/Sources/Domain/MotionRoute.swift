@@ -84,13 +84,16 @@ struct MotionRoute: Codable, Equatable {
     guard
       let data = defaults.data(forKey: key(device, game)) ?? defaults.data(forKey: key(device, "")),
       data.count <= 4096, let route = try? JSONDecoder().decode(Self.self, from: data),
-      (0...3).contains(route.cooldown), route.gain.count == 3,
-      route.gain.allSatisfy({ (-720...720).contains($0) }),
-      (0...0.8).contains(route.deadzone), (0...0.5).contains(route.smoothing),
-      (0.1...4).contains(route.duration), (0...3).contains(route.intensity),
-      (1...12).contains(route.cycles)
+      route.valid
     else { return Self() }
     return route
+  }
+
+  var valid: Bool {
+    (0...3).contains(cooldown) && gain.count == 3 && gain.allSatisfy { (-720...720).contains($0) }
+      && (0...0.8).contains(deadzone) && (0...0.5).contains(smoothing)
+      && (0.1...4).contains(duration)
+      && (0...3).contains(intensity) && (1...12).contains(cycles)
   }
 
   func save(_ device: String, game: String, defaults: UserDefaults = .standard) {

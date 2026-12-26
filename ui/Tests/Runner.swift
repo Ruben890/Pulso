@@ -19,6 +19,7 @@ import Foundation
     nintendoMotionTests()
     motionTests()
     motionRouteTests()
+    try motionArchiveTests()
     try stickMotionTests()
     try diagnosticReportTests()
     try sdlIdentityTests()

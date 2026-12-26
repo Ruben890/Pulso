@@ -596,3 +596,9 @@
 "Liberar slot %ld" = "Release slot %ld";
 "Pausa" = "Cooldown";
 "Gesto al llevar el stick al borde" = "Trigger gesture at stick edge";
+"Transferir perfil" = "Transfer profile";
+"Copiar perfil DSU" = "Copy DSU profile";
+"Pegar perfil DSU…" = "Paste DSU profile…";
+"¿Reemplazar el perfil DSU?" = "Replace DSU profile?";
+"Perfil DSU incompatible o dañado." = "Invalid or incompatible DSU profile.";
+"Copiar CSV" = "Copy CSV";

@@ -12,10 +12,13 @@ struct MotionOptions: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Menu(localized("Aplicar plantilla")) {
-        ForEach(MotionPreset.allCases, id: \.self) { preset in
-          Button(localized(preset.rawValue)) { route = preset.settings }
+      HStack {
+        Menu(localized("Aplicar plantilla")) {
+          ForEach(MotionPreset.allCases, id: \.self) { preset in
+            Button(localized(preset.rawValue)) { route = preset.settings }
+          }
         }
+        MotionTransfer(route: $route)
       }
       Picker(localized("Perfil lógico"), selection: $route.representation) {
         ForEach(LogicalController.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }

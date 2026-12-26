@@ -596,3 +596,9 @@
 "Liberar slot %ld" = "Liberar slot %ld";
 "Pausa" = "Pausa";
 "Gesto al llevar el stick al borde" = "Gesto al llevar el stick al borde";
+"Transferir perfil" = "Transferir perfil";
+"Copiar perfil DSU" = "Copiar perfil DSU";
+"Pegar perfil DSU…" = "Pegar perfil DSU…";
+"¿Reemplazar el perfil DSU?" = "¿Reemplazar el perfil DSU?";
+"Perfil DSU incompatible o dañado." = "Perfil DSU incompatible o dañado.";
+"Copiar CSV" = "Copiar CSV";
