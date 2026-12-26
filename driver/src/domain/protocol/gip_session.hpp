@@ -48,6 +48,13 @@ class Engine {
 public:
   Stage status() const { return stage; }
 
+  bool allowsRumble() const noexcept {
+    const auto outputs = identification.outputCapabilities();
+    return stage == Stage::InputActive &&
+           (outputs.empty() ||
+            std::find(outputs.begin(), outputs.end(), uint8_t(Command::Rumble)) != outputs.end());
+  }
+
   bool hasIdentification() const { return identification.received(); }
 
   const Identification &identity() const noexcept { return identification; }
@@ -154,7 +161,7 @@ public:
 
   ControllerOutputReport rumble(uint8_t left, uint8_t right, uint8_t duration, uint8_t lt = 0, uint8_t rt = 0,
                                 bool all = false) {
-    if (stage != Stage::InputActive || left > 100 || right > 100 || lt > 100 || rt > 100)
+    if (!allowsRumble() || left > 100 || right > 100 || lt > 100 || rt > 100)
       return {};
     return {{uint8_t(Command::Rumble), 0, next(), 9, 0, uint8_t(all || lt || rt ? 15 : 3), lt, rt, left,
              right, duration, 0, 0}};

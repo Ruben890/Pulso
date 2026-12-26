@@ -1,8 +1,20 @@
-#include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/gip_controls.hpp"
 #include <cassert>
 
 void handshakeTests() {
   using namespace gipusb;
+  ControllerIdentity series{};
+  series.vid = 0x045e;
+  series.pid = 0x0b12;
+  for (uint8_t length : {32, 40, 44}) {
+    Bytes frame{32, 0, 1, length};
+    frame.resize(4 + length);
+    frame[length == 44 ? 22 : 18] = 1;
+    assert(sharePressed(series, frame));
+    assert(!sharePressed({}, frame));
+    frame.pop_back();
+    assert(!sharePressed(series, frame));
+  }
   Engine a, b;
   a.discover();
   a.opened();
@@ -74,6 +86,11 @@ void handshakeTests() {
   assert(!retry.receive(identify).data.empty());
   assert(retry.identity().outputCapabilities().front() == 9);
   assert(retry.identity().inputCapabilities().size() == 2);
+  retry.receive(input);
+  assert(retry.allowsRumble());
+  identify[37] = 10;
+  retry.receive(identify);
+  assert(!retry.allowsRumble() && retry.rumble(30, 20, 10).data.empty());
   identify[38] = 3;
   assert(retry.receive(identify).data.empty());
   assert(retry.identity().inputCapabilities().size() == 2);

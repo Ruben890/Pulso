@@ -1,7 +1,7 @@
 #include "session.hpp"
 #include "context.hpp"
 #include "domain/protocol/adapter.hpp"
-#include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/gip_controls.hpp"
 #include "domain/protocol/receiver.hpp"
 #include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/reload.hpp"
@@ -182,7 +182,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     engine.started();
     if (mode != Mode::Initialize && i.out) {
       queue.emplace([&](std::span<uint8_t> packet) { return session.output(i.out, packet, 100); });
-      accepting = true;
+      accepting = false;
     }
   } else if (mode != Mode::Capture)
     session.write(i, a->initialize());
@@ -238,6 +238,11 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       std::cout << hexBytes(b.data(), n) << std::endl;
     if (useGip) {
       control(engine.receive({b.data(), size_t(n)}));
+      if (queue && accepting.exchange(engine.allowsRumble()) && !engine.allowsRumble() &&
+          session.stopEndpoint) {
+        constexpr std::array<uint8_t, 13> neutral{9, 0, 1, 9, 0, 15};
+        queue->push(neutral, Kind::Stop);
+      }
       if (engine.status() == gipusb::Stage::Recovering) {
         if (publisher.active())
           publisher.send({});
@@ -249,8 +254,11 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       control(engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
-    if (useGip && !sampling)
+    if (useGip && !sampling) {
+      if (s && gipusb::sharePressed(v.d.identity, {b.data(), size_t(n)}))
+        s->buttons |= 1u << 11;
       s = engine.mergeGuide(s);
+    }
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);
       continue;

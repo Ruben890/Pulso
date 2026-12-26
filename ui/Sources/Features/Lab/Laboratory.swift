@@ -22,6 +22,7 @@ struct Laboratory: View {
     let c = lab.coverage
     let value = lab.sample
     let names = (Glyph(rawValue: icon) ?? pad.defaultGlyph).buttons
+    let displayedButtons = max(pad.buttonCount, UInt.bitWidth - UInt(bitPattern: c.buttons).leadingZeroBitCount)
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading) {
@@ -65,7 +66,7 @@ struct Laboratory: View {
               columns: Array(
                 repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
             ) {
-              ForEach(0..<pad.buttonCount, id: \.self) { i in
+              ForEach(0..<displayedButtons, id: \.self) { i in
                 let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
                 let tested = c.buttons & (1 << i) != 0
                 let mapped = (value?.mapped ?? 0) & (1 << i) != 0
