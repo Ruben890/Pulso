@@ -4,6 +4,11 @@
 
 Publisher::~Publisher() {
   if (device) {
+    try {
+      send({});
+    } catch (const std::exception &) {
+      // The virtual device may already have been removed by macOS.
+    }
     IOHIDUserDeviceCancel(device);
     CFRelease(device);
   }

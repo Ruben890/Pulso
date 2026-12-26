@@ -25,7 +25,13 @@ Server::Server(uint64_t session, Writer write, pid_t writer) : addr(address(sess
       close(listener);
     throw std::runtime_error("Cannot share USB");
   }
-  worker = std::jthread([this, write, writer](std::stop_token stop) { serve(stop, write, writer); });
+  try {
+    worker = std::jthread([this, write, writer](std::stop_token stop) { serve(stop, write, writer); });
+  } catch (...) {
+    close(listener);
+    unlink(addr.sun_path);
+    throw;
+  }
 }
 
 Server::~Server() {

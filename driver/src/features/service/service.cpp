@@ -13,14 +13,14 @@ struct Worker {
   std::jthread thread;
 
   Worker(Device device) {
-    libusb_ref_device(device.usb);
-    thread = std::jthread([this, device](std::stop_token stop) mutable {
+    auto owned = std::shared_ptr<libusb_device>(libusb_ref_device(device.usb), libusb_unref_device);
+    thread = std::jthread([this, device, owned](std::stop_token stop) mutable {
       try {
         run(device, Mode::Serve, stop);
       } catch (const std::exception &e) {
         std::cerr << device.d.identity.id << " " << e.what() << std::endl;
       }
-      libusb_unref_device(device.usb);
+
       retry = std::chrono::steady_clock::now() + std::chrono::seconds(5);
       done = true;
     });
@@ -37,7 +37,8 @@ void serve() {
     std::set<unsigned long> connected;
     for (auto &v : inv.devices) {
       auto session = libusb_get_session_data(v.usb);
-      connected.insert(session);
+      if (v.d.approved || v.d.state == ControllerConnectionState::Managed)
+        connected.insert(session);
       if (v.d.approved)
         workers.try_emplace(session, v);
     }
