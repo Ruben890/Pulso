@@ -166,9 +166,14 @@ int execute(const Args &args) {
     auto &d = v.d;
     auto &i = d.identity;
     auto cmd = args.front();
-    if (cmd == "receiver-lab" && args.size() == 5 && args[1].size() == 1 && args[1][0] >= '1' &&
-        args[1][0] <= '4') {
-      receiverLab(v, unsigned(args[1][0] - '1'), args[2]);
+    static const std::map<std::string, ReceiverAction> receiverActions{
+        {"receiver-lab", ReceiverAction::Observe},
+        {"receiver-led", ReceiverAction::Identify},
+        {"receiver-pulse", ReceiverAction::Pulse}};
+    if (auto action = receiverActions.find(cmd); action != receiverActions.end() && args.size() == 5 &&
+                                                 args[1].size() == 1 && args[1][0] >= '1' &&
+                                                 args[1][0] <= '4') {
+      receiverLab(v, unsigned(args[1][0] - '1'), args[2], action->second);
       return 0;
     }
     if (args.size() == 4 && cmd == "profiles" && args[1] == "generate") {

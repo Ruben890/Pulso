@@ -360,7 +360,7 @@ void usbPulse(Device &device, const std::string &registry, const haptics::Effect
     throw std::runtime_error("USB pulse rejected");
 }
 
-void receiverLab(Device &device, unsigned slot, const std::string &connection) {
+void receiverLab(Device &device, unsigned slot, const std::string &connection, ReceiverAction action) {
   using namespace xboxreceiver;
   if (slot >= device.receiverPorts.size() || device.native ||
       device.d.state != ControllerConnectionState::Unknown || device.d.protocol != Protocol::Unknown ||
@@ -377,6 +377,11 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection) {
   auto send = [&](auto command) { check(session.output(port.out, command, 250)); };
   std::array<uint8_t, 32> buffer{};
   InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
+  auto identity = device.d.identity;
+  identity.serial = "receiver-" + (identity.serial.empty() ? identity.id : identity.serial) + "-slot-" +
+                    std::to_string(slot + 1);
+  ControllerConfiguration profile;
+  loadPreferences(identity, profile);
   Slot player;
   LabStream stream;
   send(inquiry);
@@ -390,22 +395,48 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection) {
     check(status);
     switch (player.consume({buffer.data(), size_t(length)})) {
     case Slot::Event::RequestCapabilities:
+      if (action == ReceiverAction::Identify) {
+        auto command = player.led(slot);
+        if (!command)
+          throw std::runtime_error("LED unavailable");
+        send(*command);
+        return;
+      }
       send(capabilities);
       break;
+    case Slot::Event::Battery:
+      std::cerr << "Receiver slot " << slot + 1 << " battery " << *player.battery << "%\n";
+      break;
     case Slot::Event::Capabilities:
+      if (action == ReceiverAction::Pulse) {
+        auto start =
+            player.motors(haptics::scale(25, profile.motorPower), haptics::scale(20, profile.motorPower));
+        auto stop = player.motors(0, 0);
+        if (!start || !stop || !profile.motorPower)
+          throw std::runtime_error("Receiver rumble unavailable");
+        auto result = session.output(port.out, *start, 100);
+        if (!result)
+          std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        send(*stop);
+        check(result);
+        return;
+      }
       std::cerr << "Receiver slot " << slot + 1 << " rumble " << player.rumble << "\n";
       break;
     case Slot::Event::Input:
       received = true;
-      stream.send(player.state, player.state);
+      if (action == ReceiverAction::Observe)
+        stream.send(player.state, calibrated(player.state, profile));
       break;
     case Slot::Event::Disconnected:
+      if (action != ReceiverAction::Observe)
+        throw std::runtime_error("Player disconnected");
       stream.send({}, {});
-      return;
+      break;
     default:
       break;
     }
   }
-  if (!received)
-    throw std::runtime_error("No receiver input");
+  if (!received || action != ReceiverAction::Observe)
+    throw std::runtime_error("No receiver response");
 }
