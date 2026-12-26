@@ -29,3 +29,8 @@ bluetooth-games: $(PULSO_SDL_LIBRARY)
 bluetooth-game-test: | build
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/test.cpp driver/src/domain/configuration.cpp -o build/bluetooth-game-test
 	build/bluetooth-game-test
+
+build/pulso-haptics: $(PULSO_SDL)/haptics.cpp $(PULSO_SDL)/motor.hpp $(PULSO_SDL_LIBRARY) driver/src/domain/haptics.hpp driver/src/features/haptics/play.hpp driver/src/infrastructure/hid/haptic_session.hpp
+	$(CXX) $(CXXFLAGS) -I$(PULSO_SDL_SOURCE)/include $< $(PULSO_SDL_LIBRARY) -Wl,-headerpad_max_install_names -o $@
+	install_name_tool -change @rpath/libSDL3.0.dylib @executable_path/../Frameworks/PulsoSDL3.dylib $@
+	codesign --force --sign - $@

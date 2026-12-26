@@ -101,7 +101,7 @@ build/corehid: driver/probes/corehid.swift | build
 .PHONY: virtual-test
 virtual-test: build/virtual-test
 	$<
-build/virtual-test: driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+build/virtual-test: driver/compatibility/sdl/motor.hpp driver/tests/virtual/motors.hpp driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o $@
 
 .PHONY: sanitize fuzz libfuzzer

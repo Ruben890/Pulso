@@ -11,6 +11,7 @@ void usbEventTests();
 void selectorTests();
 
 void hidStateTests();
+void hapticTests();
 
 void bluetoothTests();
 void pairedTests();
@@ -47,6 +48,7 @@ int main(int argc, char **argv) {
   usbEventTests();
   selectorTests();
   hidStateTests();
+  hapticTests();
   bluetoothTests();
   pairedTests();
   peerTests();

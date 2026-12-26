@@ -33,10 +33,11 @@ struct Laboratory: View {
             : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
         )
         .monospacedDigit()
-        if pad.isBluetooth, !pad.isOffline, pad.hid?.pulseAvailable == 1,
-          let connection = pad.connection
-        {
-          PulseButton(connection: connection).id(connection).disabled(!hub.active)
+        if !pad.isOffline, let registry = pad.isBluetooth ? pad.connection : pad.hapticRegistry {
+          PulseButton(connection: registry, direct: pad.isBluetooth && pad.hid?.pulseAvailable == 1)
+            .id(registry).disabled(!hub.active)
+        } else if !pad.isOffline {
+          Text(localized("Vibración no disponible")).font(.caption).foregroundStyle(.secondary)
         }
         HelpIcon(.rate)
         Button(lab.actionTitle) {

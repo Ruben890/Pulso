@@ -417,3 +417,8 @@
 "No se pudo guardar el informe. Inténtalo de nuevo." = "Unable to save the report. Try again.";
 "Probar vibración" = "Test vibration";
 "El mando no aceptó la prueba de vibración." = "The controller did not accept the vibration test.";
+"Pulsos" = "Pulses";
+"Motor izquierdo" = "Left motor";
+"Motor derecho" = "Right motor";
+"Duración" = "Duration";
+"Vibración no disponible" = "Vibration unavailable";

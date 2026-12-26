@@ -17,7 +17,7 @@ build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructur
 	swiftc -O -module-cache-path build/swift-cache -parse-as-library $^ -o build/generate-camouflage
 	build/generate-camouflage build
 
-pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
+pulso: build/pulso-haptics bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
 	mkdir -p $(PULSO)/MacOS $(PULSO)/Resources/compatibility $(PULSO)/Helpers
 	mkdir -p $(PULSO)/Frameworks
 	cp -L $(PULSO_SDL_LIBRARY) $(PULSO)/Frameworks/PulsoSDL3.dylib
@@ -29,7 +29,7 @@ pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter bui
 	cp THIRD_PARTY_NOTICES.md LICENSE $(PULSO)/Resources/
 	zsh driver/tools/sbom.zsh "$(BREW)" "$(PULSO_SDL_REV)" "$(USB_ARCHIVE)" > $(PULSO)/Resources/sbom.cdx.json
 	cp ui/Info.plist $(PULSO)/
-	cp build/Pulso build/controllerctl $(PULSO)/MacOS/
+	cp build/Pulso build/controllerctl build/pulso-haptics $(PULSO)/MacOS/
 	cp build/Pulso.icns build/Camouflage.bin ui/Assets/*.png $(THUMBNAILS) $(PULSO)/Resources/
 	ditto ui/Resources $(PULSO)/Resources
 	ditto shared/compatibility $(PULSO)/Resources/compatibility

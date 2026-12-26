@@ -417,3 +417,8 @@
 "No se pudo guardar el informe. Inténtalo de nuevo." = "No se pudo guardar el informe. Inténtalo de nuevo.";
 "Probar vibración" = "Probar vibración";
 "El mando no aceptó la prueba de vibración." = "El mando no aceptó la prueba de vibración.";
+"Pulsos" = "Pulsos";
+"Motor izquierdo" = "Motor izquierdo";
+"Motor derecho" = "Motor derecho";
+"Duración" = "Duración";
+"Vibración no disponible" = "Vibración no disponible";

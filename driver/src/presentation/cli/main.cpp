@@ -45,7 +45,7 @@ int execute(const Args &args) {
     hid::joyConLab(args[1], args[2]);
     return 0;
   }
-  if (args.size() == 3 && args[0] == "bluetooth") {
+  if ((args.size() == 3 || (args.size() == 9 && args[1] == "pulse")) && args[0] == "bluetooth") {
     static const std::map<std::string, hid::Capture> captures{
         {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
 
@@ -60,9 +60,18 @@ int execute(const Args &args) {
     for (const auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        if (args[1] == "pulse")
-          testBluetoothPulse(pad);
-        else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
+        if (args[1] == "pulse") {
+          std::optional<haptics::Effect> effect;
+          if (args.size() == 9) {
+            std::array<std::string_view, 6> values{};
+            for (size_t i = 0; i < values.size(); ++i)
+              values[i] = args[3 + i];
+            effect = haptics::parse(values, {true, true});
+            if (!effect)
+              throw std::invalid_argument("Invalid effect");
+          }
+          testBluetoothPulse(pad, args[2], effect ? &*effect : nullptr);
+        } else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
           hid::requestSwitch(pad, op->second.first, op->second.second);
         else
           hid::capture(pad, args[2], captures.at(args[1]));

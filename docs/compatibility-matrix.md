@@ -40,3 +40,21 @@ Para cada modelo registrar firmware, versión del sistema, interfaz y controles.
 - DualShock 4 y DualSense. El monitor reconoce movimiento, dos contactos y nivel estimado de batería en reportes completos. Falta contrastar los datos en mandos reales por [USB y Bluetooth](protocols.md).
 - GIP. El botón Guía conserva los ejes previos y se libera por sesión en las pruebas. Falta comprobar el botón físico y la publicación virtual.
 - HID genérico. Los selectores de botones se leen por ID de reporte. El monitor conserva usos por encima de 16. El estado de juego actual representa hasta 16 botones.
+
+## Vibración por transporte
+
+| Familia                                            | USB                                         | Bluetooth Classic y BLE                                                             | Receptor                                          | Evidencia del laboratorio                                                 | Juegos                        |
+| -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| Xbox Series 045E:0B13                              | Evaluar por interfaz                        | Reporte 3 de 64 bits de datos                                                       | Sin validar                                       | Pulso de cuerpo confirmado por el propietario en BLE. Gatillos pendientes | Pendiente                     |
+| Xbox One S, Elite 2                                | SDL3 si identifica la interfaz              | Variantes Microsoft 02E0, 02FD, 0B05, 0B20 y 0B22 con el mismo descriptor de salida | Sin validar                                       | Filtro de variantes y codificador probados en software                    | Pendiente                     |
+| Xbox One, Elite 1, 360                             | SDL3 condicionado al controlador disponible | Sin ruta directa                                                                    | No se asignan jugadores de un receptor compartido | Pendiente                                                                 | Pendiente                     |
+| PowerA 20D6:200C                                   | GIP mediante adaptador                      | Sin validar                                                                         | Sin validar                                       | Salida virtual experimental                                               | Protocolo probado en software |
+| DualShock 3/4, DualSense y Edge                    | SDL3 condicional                            | SDL3 condicional según enlace                                                       | Sin validar                                       | Pendiente por modelo                                                      | Pendiente                     |
+| Switch Pro y Joy-Con                               | SDL3 condicional                            | SDL3 condicional por unidad                                                         | Sin validar                                       | Pendiente. Sin controles HD específicos                                   | Pendiente                     |
+| GameSir, Logitech, 8BitDo, PDP, PowerA y otros HID | SDL3 condicional                            | SDL3 condicional                                                                    | Solo interfaz HID individual                      | Pendiente por variante                                                    | Pendiente                     |
+
+SDL3 condicional requiere coincidencia única de la ruta HID con el registro de macOS y capacidad
+de vibración o de gatillos declarada por el controlador de SDL. Los canales de baja y alta frecuencia
+pueden compartir un motor físico. La prueba automatizada utiliza dos mandos virtuales SDL3 y verifica
+aislamiento, intensidades, cancelación y parada. No demuestra el funcionamiento físico de un modelo.
+Una aplicación que usa su propia SDL controla sus efectos. La prueba del laboratorio no intercepta esos juegos.

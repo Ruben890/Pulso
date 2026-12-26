@@ -131,8 +131,12 @@ Inventory::Inventory(const Profiles &profiles) {
       d.state = ControllerConnectionState::Native;
       d.protocol = p.kind;
       put(j, "hid", p.info);
-      if (loc && p.location == loc)
+      if (loc && p.location == loc) {
         dev.native = p.handle;
+        auto id = json_object_object_get(p.info.get(), "registryID");
+        if (id)
+          put(j, "hapticRegistry", std::string(json_object_get_string(id)));
+      }
     }
     if (profiles.allows(d))
       d.profile = profiles.routes.at({i.vid, i.pid});
