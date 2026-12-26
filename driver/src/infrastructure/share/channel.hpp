@@ -1,10 +1,10 @@
 #pragma once
+#include "peer.hpp"
 #include "wire.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <fcntl.h>
-#include <libproc.h>
-#include <string_view>
+
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -25,12 +25,6 @@ inline sockaddr_un address(uint64_t session) {
   return addr;
 }
 
-inline pid_t peer(int fd) {
-  pid_t pid = 0;
-  socklen_t length = sizeof(pid);
-  return getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0 ? pid : 0;
-}
-
 inline bool prepare(int fd) {
   uid_t uid;
   gid_t gid;
@@ -44,16 +38,6 @@ inline bool prepare(int fd) {
 inline bool rumble(std::span<const uint8_t> b) {
   return b.size() == 13 && b[0] == 9 && b[1] == 0 && b[3] == 9 && b[4] == 0 && b[5] <= 15 && b[6] <= 100 &&
          b[7] <= 100 && b[8] <= 100 && b[9] <= 100 && b[12] == 0;
-}
-
-inline bool serverProcess(int fd) {
-  auto pid = peer(fd);
-  if (pid == getpid())
-    return true;
-  char path[PROC_PIDPATHINFO_MAXSIZE]{};
-  return pid > 0 && proc_pidpath(pid, path, sizeof(path)) > 0 &&
-         (std::string_view(path).ends_with("/controllerctl") ||
-          std::string_view(path).ends_with("/controller-adapter"));
 }
 
 inline int join(uint64_t session, Access *granted = nullptr) {

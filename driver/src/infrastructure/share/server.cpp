@@ -1,4 +1,5 @@
 #include "server.hpp"
+#include "launch_registry.hpp"
 #include <algorithm>
 #include <map>
 #include <poll.h>
@@ -13,7 +14,8 @@ struct Connection {
 };
 } // namespace
 
-Server::Server(uint64_t session, Writer write, pid_t writer) : addr(address(session)) {
+Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool expire)
+    : addr(address(session)), expireWhenIdle(expire) {
   if (!addr.sun_path[0])
     throw std::runtime_error("Invalid local socket directory");
   // Only the process that has already claimed this USB interface can listen.
@@ -26,7 +28,8 @@ Server::Server(uint64_t session, Writer write, pid_t writer) : addr(address(sess
     throw std::runtime_error("Cannot share USB");
   }
   try {
-    worker = std::jthread([this, write, writer](std::stop_token stop) { serve(stop, write, writer); });
+    worker = std::jthread(
+        [this, write, writer, registry](std::stop_token stop) { serve(stop, write, writer, registry); });
   } catch (...) {
     close(listener);
     unlink(addr.sun_path);
@@ -65,9 +68,11 @@ void Server::publish(std::span<const uint8_t> report, const ControllerState *sta
     packet.sendTo(fd);
 }
 
-void Server::serve(std::stop_token stop, Writer write, pid_t writer) {
+void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registry) {
   using Clock = std::chrono::steady_clock;
   auto last = Clock::now();
+  LaunchRegistry grants(registry);
+  ProcessGrant direct(writer);
   GameActivity power;
   std::map<int, Connection> connections;
   while (!stop.stop_requested()) {
@@ -84,7 +89,7 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer) {
     } else {
       power.release();
     }
-    if (Clock::now() - last > std::chrono::seconds(15)) {
+    if (expireWhenIdle && Clock::now() - last > std::chrono::seconds(15)) {
       idle = true;
       return;
     }
@@ -126,9 +131,20 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer) {
         close(fd);
         continue;
       }
+      auto pid = peer(fd);
+      bool local = pid == getpid();
+      auto executable = local ? std::filesystem::path{} : signedExecutable(fd);
+      bool writable = direct.matches(pid) && (local || !executable.empty());
+      if (!local && registry >= 0) {
+        writable = grants.permits(executable);
+        if (!writable && !bundledPeer(executable)) {
+          close(fd);
+          continue;
+        }
+      }
       std::lock_guard lock(mutex);
       auto &conn = connections[fd];
-      conn.writable = writer > 0 && peer(fd) == writer;
+      conn.writable = writable;
       Frame hello;
       hello.length = 1;
       hello.data[0] = uint8_t(conn.writable ? Access::Rumble : Access::Read);

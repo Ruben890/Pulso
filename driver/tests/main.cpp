@@ -1,4 +1,8 @@
+#include <cstdint>
 #include <iostream>
+#include <string>
+void peerTests();
+int probePeer(uint64_t, bool);
 void slowClientTests();
 void permissionTests();
 void publicationTests();
@@ -19,7 +23,10 @@ void policyTests();
 void usbFilterTests();
 void preferenceTests();
 
-int main() {
+int main(int argc, char **argv) {
+  if (argc == 3)
+    return probePeer(std::stoull(argv[2]), std::string_view(argv[1]) == "grant");
+  peerTests();
   slowClientTests();
   permissionTests();
   publicationTests();

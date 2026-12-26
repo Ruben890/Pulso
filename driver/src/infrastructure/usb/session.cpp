@@ -9,6 +9,7 @@
 #include "infrastructure/share/server.hpp"
 #include "interrupt.hpp"
 #include "lab.hpp"
+
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
@@ -88,7 +89,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     int fd = share::join(libusb_get_session_data(v.usb));
     if (fd >= 0) {
       close(fd);
-      std::cout.put(1).flush();
+      std::cout.put(std::getenv("PULSO_LAUNCH_PIPE") ? 2 : 1).flush();
       return;
     }
   }
@@ -112,7 +113,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
             libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
                                       &sent, 100);
           },
-          mode == Mode::Share ? authorizedWriter() : 0);
+          mode == Mode::Share ? authorizedWriter() : 0,
+          mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
     } catch (...) {
       if (mode == Mode::Share)
         throw;

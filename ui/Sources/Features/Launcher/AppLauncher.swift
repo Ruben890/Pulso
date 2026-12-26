@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
     didSet { UserDefaults.standard.set(favorites, forKey: "launcher.favorites") }
   }
 
-  var prepare: () async -> Bool = { false }
+  var prepare: (URL) async -> Bool = { _ in false }
   var allowed: () -> Bool = { false }
 
   func add(_ url: URL) {
@@ -55,7 +55,7 @@ import UniformTypeIdentifiers
     message = localized("Abriendo ") + url.deletingPathExtension().lastPathComponent
     Task {
       defer { busy = false }
-      guard await prepare() else {
+      guard await prepare(executable) else {
         message =
           localized(
             "No se pudo compartir el mando. Cierra las apps que lo estén usando directamente y vuelve a intentarlo."

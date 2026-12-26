@@ -151,10 +151,10 @@ import SwiftUI
       if self.pad.id != id { self.select(id) }
       self.profileRequest = id
     }
-    apps.prepare = { [weak self] in
+    apps.prepare = { [weak self] executable in
       guard let self else { return false }
       for device in self.pads {
-        if !(await self.sharedReader.prepare(device)) { return false }
+        if !(await self.sharedReader.prepare(device, executable: executable)) { return false }
       }
       return true
     }
