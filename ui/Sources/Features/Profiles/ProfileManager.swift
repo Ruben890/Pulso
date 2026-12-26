@@ -4,15 +4,8 @@ struct ProfileManager: View {
   @EnvironmentObject private var hub: Hub
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
-  @State private var deletingDefault = false
   @State private var creating = false
   @State private var removing: String?
-
-  private func setFactoryRemoved(_ removed: Bool) {
-    var book = hub.profiles
-    book.removedFactory = removed
-    hub.save(hub.settings, profiles: book)
-  }
 
   private func create() {
     var book = hub.profiles
@@ -21,10 +14,10 @@ struct ProfileManager: View {
     if hub.profiles == book { name = "" }
   }
 
-  private func apply(_ name: String?) {
+  private func apply(_ name: String) {
     var book = hub.profiles
     book.activeName = name
-    let value = name.flatMap { book.entries[$0] } ?? hub.pad.defaults
+    guard let value = book.entries[name] else { return }
     hub.save(value, profiles: book)
   }
 
@@ -69,21 +62,6 @@ struct ProfileManager: View {
           Text(localized("Usa un nombre único de 1 a 40 caracteres.")).foregroundStyle(.orange)
         }
         Divider()
-        if hub.profiles.removedFactory == true {
-          Button(localized("Recuperar perfil de fábrica")) { setFactoryRemoved(false) }
-        } else {
-          HStack {
-            Label(hub.pad.title + localized(" · De fábrica"), systemImage: "checkmark.seal")
-            Spacer()
-            Button(localized("Usar")) { apply(nil) }.disabled(
-              hub.profiles.activeName == nil && hub.settings == hub.pad.defaults)
-            Button {
-              deletingDefault = true
-            } label: {
-              Image(systemName: "trash")
-            }.help(localized("Eliminar perfil de fábrica"))
-          }
-        }
         ScrollView {
           VStack(spacing: 10) {
             ForEach(hub.profiles.names, id: \.self) { entry in
@@ -117,15 +95,6 @@ struct ProfileManager: View {
       }
       Notice()
     }.padding(24).frame(width: 530)
-      .alert(localized("¿Eliminar el perfil de fábrica?"), isPresented: $deletingDefault) {
-        Button(localized("Eliminar"), role: .destructive) { setFactoryRemoved(true) }
-        Button(localized("Cancelar"), role: .cancel) {}
-      } message: {
-        Text(
-          localized(
-            "Se quitará de este mando en tu Mac. Conservarás tus ajustes y podrás recuperarlo desde Perfiles."
-          ))
-      }
       .alert(localized("¿Guardar el borrador como perfil?"), isPresented: $creating) {
         Button(localized("Crear perfil"), action: create)
         Button(localized("Cancelar"), role: .cancel) {}

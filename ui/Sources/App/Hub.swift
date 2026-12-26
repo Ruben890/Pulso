@@ -17,7 +17,36 @@ import SwiftUI
     laboratory.show(self)
   }
 
-  @Published var pads = [Pad]()
+  @Published var detected = [Pad]()
+  @Published var membership = ControllerMembership.load()
+  @Published var addingController = false
+  var pads: [Pad] { detected.filter(membership.contains) }
+  var available: [Pad] { detected.filter { !membership.contains($0) } }
+
+  func register(_ device: Pad, name: String) {
+    guard let current = available.first(where: { $0 == device }) else { return }
+    rename(current, name: name)
+    membership.set(current, included: true)
+    select(current.id)
+    addingController = false
+  }
+
+  func rename(_ current: Pad, name: String) {
+    guard detected.contains(current) else { return }
+    objectWillChange.send()
+    let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    if clean.isEmpty || clean == current.detectedTitle {
+      UserDefaults.standard.removeObject(forKey: current.aliasKey)
+    } else {
+      UserDefaults.standard.set(clean, forKey: current.aliasKey)
+    }
+  }
+
+  func forget(_ device: Pad) {
+    let wasSelected = pad.id == device.id
+    membership.set(device, included: false)
+    if wasSelected { select(pad.id) }
+  }
   @Published var selected = ""
   @Published var settings = Settings()
   @Published var profiles = ProfileBook()
@@ -79,14 +108,18 @@ import SwiftUI
     Task { await alerts.connected(device, draft: draft) }
   }
 
-  var pad: Pad { pads.first { $0.id == selected } ?? pads.first ?? Pad.preset }
+  var pad: Pad { pads.first { $0.id == selected } ?? pads.first ?? Pad.empty }
   var active: Bool { !pads.isEmpty }
   var canEdit: Bool { active && pad.editable && !invalid && !saving }
   var calibrated: Bool { settings.measured || (pad.leftYToRightXPermille ?? 0) != 0 }
   init() {
     listen()
     alerts.select = { [weak self] id in
-      guard let self, !self.saving, self.pads.contains(where: { $0.id == id }) else { return }
+      guard let self, !self.saving, self.detected.contains(where: { $0.id == id }) else { return }
+      if self.available.contains(where: { $0.id == id }) {
+        self.addingController = true
+        return
+      }
       if self.pad.id != id { self.select(id) }
       self.profileRequest = id
     }
@@ -120,6 +153,11 @@ import SwiftUI
     lab.reset()
     selected = id
     invalid = false
+    guard active else {
+      settings = Settings()
+      profiles = ProfileBook()
+      return
+    }
     do {
       let doc = try ProfileDocument.read(pad)
       settings = doc.settings
@@ -147,15 +185,15 @@ import SwiftUI
     }
     do {
       let list = try await Bridge.scan()
-      if list != pads {
+      if list != detected {
         let old = pad
         let arrivals = list.filter { device in
-          !pads.contains {
+          !detected.contains {
             $0.id == device.id && $0.connection == device.connection && $0.vid == device.vid
               && $0.pid == device.pid
           }
         }
-        pads = list
+        detected = list
         for device in arrivals { arrived(device) }
         if old != pad || !list.contains(where: { $0.id == selected }) {
           select(pad.id)
@@ -163,7 +201,7 @@ import SwiftUI
       }
     } catch {
       lab.stop()
-      pads = []
+      detected = []
       self.error = localized("No se pudo consultar el adaptador USB.")
     }
   }

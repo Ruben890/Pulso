@@ -2,6 +2,7 @@ name: Pulso para macOS
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,12 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install libusb json-c
-      - run: make -j4 pulso test BREW="$(brew --prefix)"
-      - run: |
-          codesign --verify --deep --strict build/preview.noindex/Pulso.app
-          ditto -c -k --keepParent build/preview.noindex/Pulso.app build/Pulso.zip
+      - name: Ejecutar pruebas
+        run: make -j4 test BREW="$(brew --prefix)"
+      - name: Compilar Pulso
+        run: make -j4 pulso BREW="$(brew --prefix)"
+      - name: Verificar y empaquetar la app
+        id: package
+        run: |
+          app=build/preview.noindex/Pulso.app
+          codesign --verify --deep --strict "$app"
+          version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+          build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && "$build" =~ ^[0-9]+$ ]]
+          name="Pulso-$version-$build-macOS-$(uname -m)"
+          ditto -c -k --keepParent "$app" "build/$name.zip"
+          (cd build && shasum -a 256 "$name.zip" > "$name.zip.sha256")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: Pulso-macOS
-          path: build/Pulso.zip
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            build/Pulso-*.zip
+            build/Pulso-*.zip.sha256
           if-no-files-found: error

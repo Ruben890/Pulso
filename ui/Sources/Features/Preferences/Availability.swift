@@ -21,11 +21,7 @@ extension Hub {
     if !active { return localized("Sin dispositivo") }
     if pad.hasDraft { return localized("Borrador · Pendiente de configurar") }
     if let name = profiles.activeName { return localized("Perfil · ") + name }
-    if pad.profile == nil { return localized("Sin perfil específico") }
-    if FileManager.default.fileExists(atPath: pad.file.path) {
-      return localized("Perfil personalizado cargado")
-    }
-    return localized("Perfil predefinido cargado")
+    return localized("Sin perfil activo")
   }
 
   var output: String {

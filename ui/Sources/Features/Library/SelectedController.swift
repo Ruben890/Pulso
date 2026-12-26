@@ -3,6 +3,7 @@ import SwiftUI
 struct SelectedController: View {
   @EnvironmentObject var hub: Hub
 
+  @State private var renaming = false
   @State private var showProfiles = false
 
   var body: some View {
@@ -10,7 +11,18 @@ struct SelectedController: View {
       HStack(spacing: 18) {
         Art(hub.pad).frame(width: 178, height: 128)
         VStack(alignment: .leading, spacing: 7) {
-          Text(hub.pad.title).font(.title.bold()).lineLimit(2)
+          if let brand = hub.pad.brand { Text(brand).font(.headline).foregroundStyle(.secondary) }
+          HStack {
+            Text(hub.pad.title).font(.title2.bold()).lineLimit(2).help(hub.pad.title)
+            Button {
+              renaming = true
+            } label: {
+              Image(systemName: "pencil")
+            }.buttonStyle(.borderless).help(localized("Cambiar nombre")).accessibilityLabel(
+              localized("Cambiar nombre"))
+          }.sheet(isPresented: $renaming) {
+            RenameController(device: hub.pad) { hub.rename(hub.pad, name: $0) }
+          }
           HStack {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)

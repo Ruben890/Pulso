@@ -6,17 +6,11 @@ struct ControllerDesign: Codable {
   let model: Glyph
 
   var valid: Bool {
-    version == 1 && (1...36).contains(name.count)
+    version == 1 && (1...100).contains(name.count)
       && name == name.trimmingCharacters(in: .whitespacesAndNewlines)
       && name.rangeOfCharacter(from: .controlCharacters) == nil
   }
 
-  static func read(_ data: Data) throws -> Self {
-    guard data.count <= 16384, let design = try? JSONDecoder().decode(Self.self, from: data),
-      design.valid
-    else { throw CocoaError(.fileReadCorruptFile) }
-    return design
-  }
 }
 
 struct SavedController: Codable, Identifiable {

@@ -3,6 +3,7 @@ import SwiftUI
 struct Library: View {
   @EnvironmentObject var hub: Hub
   @AppStorage("language") private var language = AppLanguage.system
+  @State private var forgetting: Pad?
   @State private var preferences = false
   var body: some View {
     HStack(spacing: 0) {
@@ -29,8 +30,13 @@ struct Library: View {
                   !preferences && device.id == hub.pad.id ? Color.blue : .clear,
                   in: RoundedRectangle(cornerRadius: 9))
             }.buttonStyle(.plain).disabled(hub.saving)
-            SavedControllers()
+              .contextMenu {
+                Button(localized("Quitar de Mis mandos"), role: .destructive) {
+                  forgetting = device
+                }
+              }
           }
+          SavedControllers()
         }
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "—"
@@ -63,12 +69,7 @@ struct Library: View {
               if hub.active {
                 SelectedController().id(hub.pad.id + language.rawValue)
               } else {
-                ContentUnavailableView(
-                  localized("Sin mandos"), systemImage: "gamecontroller",
-                  description: Text(
-                    hub.enabled
-                      ? localized("Conecta tu mando por USB.")
-                      : localized("Activa la detección en Ajustes.")))
+                AddControllerButton { hub.addingController = true }
               }
               if !hub.virtualActive {
                 Divider()
@@ -84,6 +85,14 @@ struct Library: View {
         Notice()
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }.onChange(of: hub.profileRequest) { if hub.profileRequest != nil { preferences = false } }
+      .onChange(of: hub.addingController) { if hub.addingController { preferences = false } }
+      .alert(item: $forgetting) { device in
+        Alert(
+          title: Text(localized("¿Quitar el mando de Inicio?")),
+          message: Text(localized("Conservarás los perfiles y la calibración.")),
+          primaryButton: .destructive(Text(localized("Quitar"))) { hub.forget(device) },
+          secondaryButton: .cancel(Text(localized("Cancelar"))))
+      }
       .frame(minWidth: 780, minHeight: 540)
   }
 }

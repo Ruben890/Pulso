@@ -11,12 +11,12 @@ func catalogTests() throws {
 }
 
 func controllerTests() throws {
-  let url = URL(fileURLWithPath: "docs/controllers/xbox-series.json")
-  let data = try Data(contentsOf: url)
-  let design = try ControllerDesign.read(data)
+  let design = ControllerDesign(version: 1, name: "Xbox Series", model: .series)
+  precondition(design.valid)
   let saved = SavedController(id: 1, design: design)
   precondition(saved.pad.defaultGlyph == .series && !saved.pad.editable)
-  precondition((try? ControllerDesign.read(data + Data(count: 16384))) == nil)
+  let decoded = try JSONDecoder().decode(SavedController.self, from: JSONEncoder().encode(saved))
+  precondition(decoded.pad == saved.pad)
   precondition(!ControllerDesign(version: 2, name: "Test", model: .one).valid)
   precondition(
     ProfileCatalog.read(URL(fileURLWithPath: "shared/profiles")).contains {

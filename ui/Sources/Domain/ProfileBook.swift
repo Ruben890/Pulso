@@ -2,7 +2,6 @@ import Foundation
 
 struct ProfileBook: Codable, Equatable {
   var activeName: String?
-  var removedFactory: Bool?
   var entries: [String: Settings] = [:]
 
   var names: [String] {

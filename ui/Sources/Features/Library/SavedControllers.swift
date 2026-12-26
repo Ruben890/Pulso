@@ -2,8 +2,9 @@ import SwiftUI
 
 struct SavedControllers: View {
   @AppStorage("savedControllers.v1") private var data = Data()
-  @State private var adding = false
+  @EnvironmentObject private var hub: Hub
   @State private var selected: SavedController?
+  @State private var renaming: SavedController?
   @State private var removing: SavedController?
 
   private var items: [SavedController] {
@@ -17,7 +18,7 @@ struct SavedControllers: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Button {
-        adding = true
+        hub.addingController = true
       } label: {
         Label(localized("Añadir mando"), systemImage: "plus.circle")
       }
@@ -33,6 +34,11 @@ struct SavedControllers: View {
           }
           Spacer()
           Button {
+            renaming = item
+          } label: {
+            Image(systemName: "pencil")
+          }.accessibilityLabel(localized("Cambiar nombre"))
+          Button {
             removing = item
           } label: {
             Image(systemName: "trash")
@@ -40,9 +46,21 @@ struct SavedControllers: View {
         }
       }
     }.padding(.top, 10).frame(maxWidth: .infinity, alignment: .leading)
-      .sheet(isPresented: $adding) {
+      .sheet(isPresented: $hub.addingController) {
         AddController(existing: items) { design in
           store(items + [SavedController(id: Int.random(in: 1...Int.max), design: design)])
+        }
+      }
+      .sheet(item: $renaming) { item in
+        RenameController(
+          device: item.pad, reserved: items.filter { $0.id != item.id }.map { $0.design.name }
+        ) { name in
+          guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+          let design = ControllerDesign(version: 1, name: name, model: item.design.model)
+          guard design.valid else { return }
+          var list = items
+          list[index] = SavedController(id: item.id, design: design)
+          store(list)
         }
       }
       .sheet(item: $selected) { item in

@@ -8,6 +8,7 @@ import Foundation
     try themeTests()
     try catalogTests()
     try controllerTests()
+    membershipTests()
     legendTests()
     labTests()
     positionTests()

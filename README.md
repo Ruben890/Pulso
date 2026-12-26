@@ -6,25 +6,24 @@ Aplicación para macOS que permite identificar, personalizar y probar mandos USB
 
 Las ilustraciones de esta guía muestran las vistas de Pulso con datos de ejemplo. Puedes cambiar el idioma entre español, inglés y el del sistema en **Ajustes**.
 
-## Añadir o importar un mando desde Inicio
+## Añadir un mando desde Inicio
 
-1. Para **usar un mando físico**, conecta el USB. Pulso revisa los dispositivos al iniciar y escucha nuevas conexiones si la detección está activa. Permite las notificaciones de macOS para recibir avisos. Elige el mando conectado en la barra lateral.
-2. Para **diseñar sin conectar**, pulsa **Añadir mando**. Elige Xbox Series u otro modelo, escribe un nombre único de hasta 36 caracteres y pulsa **Guardar**.
-3. Para importar, descarga [Xbox Series X|S](docs/controllers/xbox-series.json) como archivo JSON. En **Añadir mando → Importar…**, elige el archivo, revisa el nombre y el modelo y pulsa **Guardar**.
-4. Abre el diseño en **Guardados** para cambiar sus colores. Usa la papelera y confirma para quitarlo.
+![Botón Añadir mando en Inicio](docs/images/sin-mandos.png)
 
-![Formulario para añadir o importar un Xbox Series](docs/images/mandos.png)
+1. Para **usar un mando físico**, conecta el USB. Pulso revisa los dispositivos al iniciar y escucha nuevas conexiones si la detección está activa. Permite las notificaciones de macOS para recibir avisos. Pulso empieza sin mandos añadidos. Abre **Inicio → Añadir mando → Detectados por USB** y pulsa **Añadir** junto al mando. La marca USB se muestra encima del nombre. Puedes editarlo al añadirlo o usar el lápiz en Inicio. Deja el nombre vacío para recuperar el original. Al reconectarlo, Pulso recordará tu elección.
+2. Para **diseñar sin conectar**, pulsa **Añadir mando**. Elige Xbox Series u otro modelo, acepta el nombre sugerido o escribe uno único de hasta 100 caracteres y pulsa **Guardar**.
+3. Abre el diseño en **Guardados** para cambiar sus colores. Usa la papelera y confirma para quitarlo.
 
-Los diseños guardados son independientes de las conexiones USB. Importar un diseño no concede acceso al hardware ni crea un dispositivo virtual. Para personalizar un mando físico, selecciónalo y pulsa **Personalizar**.
+![Formulario para añadir un mando USB o crear un diseño](docs/images/mandos.png)
 
-El formato de intercambio acepta archivos de hasta 16 KiB con `version` igual a 1, `name` y `model`. Los modelos admitidos son `series`, `one`, `xbox360`, `ps2`, `ps4`, `ps5`, `gc`, `n64`, `device-gamepad`, `device-gamepad-2`, `device-gamepad-3` y `device-nintendo`. El archivo selecciona la plantilla. Los colores y temas se personalizan por separado.
+Los diseños guardados son independientes de las conexiones USB. Para personalizar un mando físico, selecciónalo y pulsa **Personalizar**.
 
 ## Crear, cambiar y eliminar perfiles
 
 1. Selecciona un mando compatible y abre **Configurar borrador** o **Perfiles**.
 2. Escribe un nombre de 1 a 40 caracteres. Pulsa **Crear perfil** y confirma para activar la copia de los ajustes actuales.
 3. En **Configurar**, ajusta el mapeo y la calibración. Guarda los cambios y abre **Probar**.
-4. En **Perfiles**, usa **Usar** para alternar entre configuraciones. La papelera pide confirmación y conserva los ajustes en uso. Puedes quitar el perfil de fábrica y volver a mostrarlo con **Recuperar perfil de fábrica**.
+4. En **Perfiles**, usa **Usar** para alternar entre configuraciones. La papelera pide confirmación y conserva los ajustes en uso. Para retirar el dispositivo, haz clic derecho en la barra lateral, elige **Quitar de Mis mandos** y confirma. Puedes volver a añadirlo sin perder los perfiles ni la calibración.
 
 ![Perfiles del mando](docs/images/perfiles.png)
 
@@ -74,11 +73,11 @@ make -j4 pulso test BREW="$(brew --prefix)"
 open build/preview.noindex/Pulso.app
 ```
 
-La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions](.github/workflows/macos.yml) compila, ejecuta pruebas, verifica la firma local y empaqueta Pulso.zip. Es una compilación de desarrollo con firma ad hoc, sin notarización.
+La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions](.github/workflows/macos.yml) compila, ejecuta pruebas, verifica la firma local y publica un ZIP con versión, compilación, arquitectura y suma SHA-256. Puedes iniciarlo desde **Actions → Pulso para macOS → Run workflow** o al subir una etiqueta que comience por `v`. Es una compilación de desarrollo con firma ad hoc, sin notarización.
 
 - `ui/` contiene la interfaz SwiftUI, recursos e idiomas.
 - `driver/` contiene el lector, la corrección de entradas, la distribución local y los adaptadores.
-- `shared/` contiene definiciones de fábrica. Los perfiles de usuario se administran desde la interfaz.
+- `shared/` contiene reglas de compatibilidad USB que no añaden mandos a Inicio. Los perfiles de usuario se administran desde la interfaz.
 
 ## Licencia
 
