@@ -20,6 +20,7 @@ typedef struct PulsoProfile {
 typedef struct PulsoPreview PulsoPreview;
 PulsoPreview *pulso_preview_create(void);
 void pulso_preview_free(PulsoPreview *preview);
+void pulso_preview_gesture(PulsoPreview *preview, PulsoProfile profile);
 void pulso_preview_center(PulsoPreview *preview);
 PulsoInput pulso_preview_step(PulsoPreview *preview, PulsoProfile profile, PulsoInput input, double seconds);
 

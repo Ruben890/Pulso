@@ -23,6 +23,21 @@ inline void previewTests() {
   input.rx = -32768;
   result = pulso_preview_step(preview, profile, input, 0.05);
   assert(result.gy == -180 && result.ay == 1);
+  pulso_preview_center(preview);
+  input = {};
+  profile.gesture = uint8_t(inertial::Gesture::Turn);
+  profile.intensity = 1;
+  profile.duration = 0.5;
+  profile.cycles = 1;
+  pulso_preview_gesture(preview, profile);
+  pulso_preview_step(preview, profile, input, 0.05);
+  assert(pulso_preview_step(preview, profile, input, 0.05).gy > 0);
+  pulso_preview_center(preview);
+  profile.source = uint8_t(inertial::Source::Hybrid);
+  input.physical = 1;
+  input.gz = 25;
+  input.ay = 1;
+  assert(pulso_preview_step(preview, profile, input, 0.05).gz == 25);
   pulso_preview_free(preview);
 
   inertial::Engine engine;

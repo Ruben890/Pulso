@@ -67,6 +67,12 @@ PulsoPreview *pulso_preview_create() { return new (std::nothrow) PulsoPreview{};
 
 void pulso_preview_free(PulsoPreview *preview) { delete preview; }
 
+void pulso_preview_gesture(PulsoPreview *preview, PulsoProfile settings) {
+  if (preview && settings.gesture <= uint8_t(inertial::Gesture::Center))
+    preview->engine.gesture(
+        {inertial::Gesture(settings.gesture), settings.duration, settings.intensity, settings.cycles, 0});
+}
+
 void pulso_preview_center(PulsoPreview *preview) {
   if (preview)
     preview->engine.center();
@@ -88,6 +94,11 @@ PulsoInput pulso_preview_step(PulsoPreview *preview, PulsoProfile settings, Puls
   stick.x = (settings.right ? input.rx : input.lx) / 32768.;
   stick.y = (settings.right ? input.ry : input.ly) / 32768.;
   stick.buttons = input.buttons;
+  if (settings.source == uint8_t(inertial::Source::Hybrid) && input.physical) {
+    profile.source = inertial::Source::Hybrid;
+    stick.valid = true;
+    stick.physical = {{input.gx, input.gy, input.gz}, {input.ax, input.ay, input.az}};
+  }
   const auto sample = preview->engine.step(profile, stick, seconds);
   PulsoInput result{};
   result.gx = sample.gyro[0];
