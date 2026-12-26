@@ -117,8 +117,7 @@ la lectura en un juego real.
 
 Cada perfil conserva el interruptor y la potencia de vibración de su mando. Los perfiles anteriores
 usan 100 %. Desactivar mantiene la potencia elegida para la próxima activación. El adaptador de juegos
-GIP USB vuelve a leer el perfil periódicamente. La integración SDL3 para Xbox 045E:0B13 por Bluetooth
-recibe la potencia por identificador de sesión al abrir la aplicación. Reinicia el juego desde Pulso
+GIP USB vuelve a leer el perfil periódicamente. El adaptador SDL3 aplica la potencia a las solicitudes de vibración de HIDAPI cuando puede asociar el mando registrado con su identificador de sesión USB o Bluetooth al arrancar. Se rechazan identificadores duplicados. Esto requiere que SDL admita el efecto. La ruta de Xbox Bluetooth 045E:0B13 también permite ofrecer al juego un giroscopio derivado del stick si se activa en el perfil del juego. Reinicia el juego desde Pulso
 tras cambiarla. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
 ignorar estos ajustes.
 

@@ -69,3 +69,9 @@ convierte las intensidades al formato GIP y usa el cliente y servidor IPC de Pul
 la intensidad de ambos motores, la parada y el aislamiento del segundo servidor. En macOS con
 sdl2-compat se prueba la capa de compatibilidad. Quedan fuera el backend físico, la traducción
 interna del juego y la respuesta mecánica del mando.
+
+## Variación de los intervalos
+
+El laboratorio calcula la desviación estándar de los intervalos entre reportes individuales en ventanas de al menos 500 ms. Omite la medición con entregas agrupadas y reinicia la ventana tras una pausa superior a un segundo. La dispersión temporal por sí sola no permite contar reportes perdidos.
+
+Para revisar la compatibilidad de cabeceras de dominio con C++20, ejecutar `make protocol-header-test`. Cada cabecera se compila por separado.
