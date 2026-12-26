@@ -39,6 +39,8 @@ struct VibrationPanel: View {
               stop()
             })
         ).labelsHidden().toggleStyle(.switch)
+          .accessibilityLabel(localized("Vibración"))
+          .disabled(capabilities.map { $0 & 1 == 0 } ?? true)
       }
       if let caps = capabilities {
         if caps & 1 == 0 {
@@ -73,7 +75,7 @@ struct VibrationPanel: View {
           pattern = VibrationPattern()
           draft.vibrationEnabled = true
           draft.vibrationStrength = 100
-        }.disabled(cancel != nil)
+        }.disabled(cancel != nil || capabilities.map { $0 & 1 == 0 } ?? true)
         Spacer()
         Button(localized("Cancelar")) {
           stop()
@@ -108,6 +110,7 @@ struct VibrationPanel: View {
             set: { draft.vibrationStrength = Int($0) }), in: 1...100, step: 1
         )
         .accessibilityLabel(localized("Potencia"))
+        .accessibilityValue("\(draft.vibrationStrength ?? 100)%")
         Text("\(draft.vibrationStrength ?? 100)%").monospacedDigit().frame(width: 45)
       }
       Text(localized("Patrón de prueba")).font(.headline)
@@ -136,7 +139,10 @@ struct VibrationPanel: View {
             Slider(
               value: Binding(
                 get: { Double(pattern.duration) }, set: { pattern.duration = Int($0) }),
-              in: 50...1000, step: 10)
+              in: 50...1000, step: 10
+            )
+            .accessibilityLabel(localized("Duración"))
+            .accessibilityValue("\(pattern.duration) ms")
             Text("\(pattern.duration) ms").monospacedDigit()
           }
           Stepper(localized("Pulsos") + " · \(pattern.repeats)", value: $pattern.repeats, in: 1...3)
@@ -161,6 +167,7 @@ struct VibrationPanel: View {
           get: { Double(binding.wrappedValue) }, set: { binding.wrappedValue = Int($0) }),
         in: 0...100, step: 1
       ).accessibilityLabel(localized(title))
+        .accessibilityValue("\(binding.wrappedValue)%")
       Text("\(binding.wrappedValue)%").monospacedDigit().frame(width: 45, alignment: .trailing)
     }
   }

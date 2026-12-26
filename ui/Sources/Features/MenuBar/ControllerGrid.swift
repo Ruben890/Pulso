@@ -28,6 +28,8 @@ struct ControllerGrid: View {
 
   private func row(_ device: Pad, selected: Bool, number: Int?) -> some View {
     let status = device.menuConnection
+    let spokenStatus =
+      device.isOffline ? status : status + (device.batteryLevel.map { " · \($0)%" } ?? "")
     let name = device.title + (number.map { " · \($0)" } ?? "")
     return Button {
       if !selected { hub.select(device.id) }
@@ -60,7 +62,7 @@ struct ControllerGrid: View {
       }.contentShape(Rectangle())
     }
     .buttonStyle(.plain).disabled(hub.saving).help(name + " · " + status)
-    .accessibilityLabel(name).accessibilityValue(status)
+    .accessibilityLabel(name).accessibilityValue(spokenStatus)
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }

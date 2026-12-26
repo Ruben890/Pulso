@@ -14,7 +14,7 @@ struct VibrationChart: View {
           Text(localized(labels[index]))
           Spacer()
           Text("\(levels[index])%").monospacedDigit()
-        }.font(.caption)
+        }.font(.caption).accessibilityElement(children: .combine)
         GeometryReader { geometry in
           let unit = geometry.size.width / CGFloat(pattern.elapsed)
           ZStack(alignment: .bottomLeading) {

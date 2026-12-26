@@ -23,7 +23,8 @@ struct StickMotionPanel: View {
         }
       }
       Toggle(localized("Activar vista previa"), isOn: $enabled)
-      StickOptions(lab: lab, pad: pad, game: game, enabled: enabled).id(game)
+      StickOptions(lab: lab, pad: pad, game: game, enabled: enabled).id(
+        StickMotion.key(pad.registrationKey, game: game))
     }.padding().frame(width: 360)
   }
 }
@@ -70,11 +71,15 @@ private struct StickOptions: View {
     HStack {
       Text(localized("Sensibilidad"))
       Slider(value: $profile.sensitivity, in: 30...720, step: 5)
+        .accessibilityLabel(localized("Sensibilidad"))
+        .accessibilityValue("\(Int(profile.sensitivity)) °/s")
       Text("\(Int(profile.sensitivity)) °/s")
     }
     HStack {
       Text(localized("Zona muerta"))
       Slider(value: $profile.deadzone, in: 0...0.8, step: 0.01)
+        .accessibilityLabel(localized("Zona muerta"))
+        .accessibilityValue(profile.deadzone.formatted(.percent.precision(.fractionLength(0))))
       Text(profile.deadzone, format: .percent.precision(.fractionLength(0)))
     }
     Menu(localized("Mantener pulsados") + " · \(profile.activation.nonzeroBitCount)") {
