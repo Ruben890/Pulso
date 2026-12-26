@@ -82,6 +82,7 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
     seen |= 1u << b;
   if (seen != 1023)
     return false;
+  auto validated = config.calibration;
   if (json_object_object_get(obj.get(), "travel")) {
     auto travel = read("travel", 8, 100);
     if (travel.empty())
@@ -89,7 +90,7 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
     for (size_t j = 0; j < travel.size(); j++)
       if (travel[j] < 65)
         return false;
-    std::copy(travel.begin(), travel.end(), config.calibration.travel.begin());
+    std::copy(travel.begin(), travel.end(), validated.travel.begin());
   }
   if (json_object_object_get(obj.get(), "triggerCurve")) {
     auto values = read("triggerCurve", 7, 200);
@@ -105,10 +106,11 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
     for (size_t i : {0, 3})
       if (values[i] > 25 || values[i + 1] < 35 || values[i + 1] > 100)
         return false;
-    std::copy(values.begin(), values.end(), config.calibration.triggerCurve.begin());
+    std::copy(values.begin(), values.end(), validated.triggerCurve.begin());
   }
-  config.buttonMap = map;
+  config.buttonMap = std::move(map);
   for (int i = 0; i < 2; i++)
-    config.calibration.stickRadii[i] = (radii[i] * 32768 + 50) / 100;
+    validated.stickRadii[i] = (radii[i] * 32768 + 50) / 100;
+  config.calibration = validated;
   return true;
 }

@@ -1,7 +1,7 @@
 #include "session.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
-#include "features/calibration/calibration.hpp"
+#include "features/calibration/reload.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
 #include "infrastructure/hid/route.hpp"
@@ -121,7 +121,9 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     }
   }
   Publisher publisher;
-  auto reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+  PreferenceReload reload;
+  if (useGip && (mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share))
+    reload.start(v.d.identity, v.d.config);
   if (useGip) {
     session.write(i, engine.start());
     engine.started();
@@ -174,11 +176,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         return;
       continue;
     }
-    if ((mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share) && v.d.protocol == Protocol::Gip &&
-        std::chrono::steady_clock::now() >= reload) {
-      loadPreferences(v.d.identity, v.d.config);
-      reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
-    }
+    reload.apply(v.d.config);
     if (mode == Mode::Lab) {
       stream.send(*s, calibrated(*s, v.d.config));
       continue;

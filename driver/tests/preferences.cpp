@@ -1,7 +1,8 @@
 #include "domain/identity.hpp"
-#include "features/calibration/calibration.hpp"
+#include "features/calibration/reload.hpp"
 #include <cassert>
 #include <cstdlib>
+#include <fstream>
 #include <unistd.h>
 
 void preferenceTests() {
@@ -29,6 +30,21 @@ void preferenceTests() {
   assert(loadPreferences(id, config));
   assert(config.buttonMap[0] == 1 && config.calibration.travel[4] == 85);
   assert(config.calibration.stickRadii[0] == 3932 && config.calibration.stickRadii[1] == 4915);
+  {
+    PreferenceReload reload;
+    ControllerConfiguration target;
+    reload.start(id, target);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    while (!reload.apply(target) && std::chrono::steady_clock::now() < deadline)
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    assert(target.buttonMap == config.buttonMap && target.calibration.travel == config.calibration.travel);
+    assert(!reload.apply(target));
+  }
+  std::ofstream(folder / "1-2-41.json")
+      << R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[1,2],"travel":[70,70,70,70,70,70,70,70],"triggerCurve":[99]})";
+  assert(!loadPreferences(id, config));
+  assert(config.buttonMap[0] == 1 && config.calibration.travel[4] == 85 &&
+         config.calibration.stickRadii[0] == 3932);
   if (home.empty())
     unsetenv("HOME");
   else
