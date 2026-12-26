@@ -95,3 +95,10 @@ Pulso permite una sola operación de salida por registro HID entre sus procesos.
 en cola durante los primeros 30 ms y acepta únicamente la primera respuesta del subcomando solicitado
 en la ventana activa. El acuse no devuelve el contador de salida. Un acuse tardío del mismo subcomando
 durante una nueva ventana aún puede ser ambiguo. Comprueba el efecto físico tras una desconexión.
+
+### Movimiento por stick
+
+Cuando el laboratorio no recibe sensores físicos, **Movimiento por stick** permite previsualizar
+velocidades angulares. Elige un mando, una aplicación guardada, el stick, la sensibilidad, la zona
+muerta y la inversión de cada eje. **Mantener pulsados** exige todos los botones elegidos. La vista
+previa se activa temporalmente y guarda los ajustes por mando y aplicación. No publica sensores al juego.

@@ -4,6 +4,7 @@ import Foundation
   static func main() throws {
     accessoryPowerTests()
     motionTests()
+    try stickMotionTests()
     try diagnosticReportTests()
     try sdlIdentityTests()
     try bluetoothTests()

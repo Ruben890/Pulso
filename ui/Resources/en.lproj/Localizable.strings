@@ -428,3 +428,10 @@
 "Inclinación" = "Tilt";
 "Contacto" = "Touch";
 "Escala nominal · Sin calibración de fábrica" = "Nominal scale · No factory calibration";
+"Movimiento por stick" = "Stick motion";
+"Vista previa local. No envía datos a juegos ni cambia los ejes originales." = "Local preview. Sends no data to games and preserves original axes.";
+"Predeterminado" = "Default";
+"Activar vista previa" = "Enable preview";
+"Invertir X" = "Invert X";
+"Invertir Y" = "Invert Y";
+"Mantener pulsados" = "Hold buttons";

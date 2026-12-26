@@ -428,3 +428,10 @@
 "Inclinación" = "Inclinación";
 "Contacto" = "Contacto";
 "Escala nominal · Sin calibración de fábrica" = "Escala nominal · Sin calibración de fábrica";
+"Movimiento por stick" = "Movimiento por stick";
+"Vista previa local. No envía datos a juegos ni cambia los ejes originales." = "Vista previa local. No envía datos a juegos ni cambia los ejes originales.";
+"Predeterminado" = "Predeterminado";
+"Activar vista previa" = "Activar vista previa";
+"Invertir X" = "Invertir X";
+"Invertir Y" = "Invertir Y";
+"Mantener pulsados" = "Mantener pulsados";

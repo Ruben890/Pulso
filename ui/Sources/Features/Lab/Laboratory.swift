@@ -4,6 +4,7 @@ struct Laboratory: View {
   @EnvironmentObject var hub: Hub
   @ObservedObject var lab: LabSession
   let pad: Pad
+  @State private var previewMotion = false
   @State private var showMotion = false
   @State private var showTriggers = false
   @State private var compare = false
@@ -106,6 +107,17 @@ struct Laboratory: View {
           Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
             MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
           }
+        }
+        if value?.sensors == nil {
+          Button {
+            previewMotion = true
+          } label: {
+            Image(systemName: "move.3d")
+          }.help(localized("Movimiento por stick"))
+            .accessibilityLabel(localized("Movimiento por stick"))
+            .popover(isPresented: $previewMotion) {
+              StickMotionPanel(lab: lab, pad: pad, games: hub.apps.favorites)
+            }
         }
         HelpIcon(.coverage)
         Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
