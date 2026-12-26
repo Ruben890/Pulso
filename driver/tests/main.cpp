@@ -25,6 +25,7 @@ void publisherLifecycleTests();
 void descriptorTests();
 void handshakeTests();
 void wireTests();
+void extendedInputTests();
 void activityTests();
 void sharingTests();
 void stickTests();
@@ -61,6 +62,7 @@ int main(int argc, char **argv) {
   descriptorTests();
   handshakeTests();
   wireTests();
+  extendedInputTests();
   activityTests();
   sharingTests();
   stickTests();

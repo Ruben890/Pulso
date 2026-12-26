@@ -20,3 +20,12 @@ El servidor reserva temporalmente la salida al cliente que inició el efecto y e
 cliente se desconecta mientras el efecto está vigente. La envolvente repetitiva de Xbox One de SDL
 se convierte en un pulso finito de hasta un segundo. Las repeticiones arbitrarias se rechazan. Un efecto
 largo puede acabar antes si el juego no lo renueva. La potencia del perfil escala los cuatro canales.
+
+## Extensión de entrada de 64 botones
+
+El cliente intenta primero el socket `v3-wide` de la sesión. Si no puede abrirlo, intenta `v3`.
+Ambas rutas aplican el mismo control de acceso y comparten los límites de clientes y el propietario
+de vibración. El estado ampliado usa tipo 5 y 21 bytes, con máscara LE64 y los mismos campos de
+cruceta, ejes y gatillos. El socket anterior conserva el tipo 3, la máscara LE16 y los 15 bytes de
+estado. El límite del reporte original sigue siendo 1024 bytes. La extensión no cambia la cantidad
+de botones del protocolo físico del juego.

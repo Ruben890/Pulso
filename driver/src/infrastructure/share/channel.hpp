@@ -11,7 +11,9 @@
 #include <unistd.h>
 
 namespace share {
-inline sockaddr_un address(uint64_t session) {
+enum class InputFormat { Legacy, Extended };
+
+inline sockaddr_un address(uint64_t session, InputFormat format = InputFormat::Legacy) {
   sockaddr_un addr{};
   addr.sun_family = AF_UNIX;
   addr.sun_len = sizeof(addr);
@@ -21,7 +23,8 @@ inline sockaddr_un address(uint64_t session) {
   struct stat st{};
   if (lstat(dir, &st) || !S_ISDIR(st.st_mode) || st.st_uid != getuid() || (st.st_mode & 077))
     return addr;
-  snprintf(addr.sun_path, sizeof(addr.sun_path), "%s/v3-%llu", dir, (unsigned long long)session);
+  snprintf(addr.sun_path, sizeof(addr.sun_path), "%s/%s-%llu", dir,
+           format == InputFormat::Legacy ? "v3" : "v3-wide", (unsigned long long)session);
   return addr;
 }
 
@@ -56,8 +59,8 @@ inline bool normalizeRumble(std::span<uint8_t> data) {
   return true;
 }
 
-inline int join(uint64_t session, Access *granted = nullptr) {
-  auto addr = address(session);
+inline int connectFormat(uint64_t session, InputFormat format, Access *granted) {
+  auto addr = address(session, format);
   if (!addr.sun_path[0])
     return -1;
   int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -76,6 +79,11 @@ inline int join(uint64_t session, Access *granted = nullptr) {
   }
   close(fd);
   return -1;
+}
+
+inline int join(uint64_t session, Access *granted = nullptr) {
+  int fd = connectFormat(session, InputFormat::Extended, granted);
+  return fd >= 0 ? fd : connectFormat(session, InputFormat::Legacy, granted);
 }
 
 } // namespace share

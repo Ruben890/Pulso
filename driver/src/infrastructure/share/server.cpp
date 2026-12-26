@@ -18,14 +18,22 @@ struct Connection {
 } // namespace
 
 Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool expire)
-    : addr(address(session)), expireWhenIdle(expire) {
-  if (!addr.sun_path[0])
+    : addr(address(session)), wideAddr(address(session, InputFormat::Extended)), expireWhenIdle(expire) {
+  if (!addr.sun_path[0] || !wideAddr.sun_path[0])
     throw std::runtime_error("Invalid local socket directory");
   // Only the process that has already claimed this USB interface can listen.
   unlink(addr.sun_path);
+  unlink(wideAddr.sun_path);
+  wideListener = socket(AF_UNIX, SOCK_STREAM, 0);
   listener = socket(AF_UNIX, SOCK_STREAM, 0);
   if (listener < 0 || bind(listener, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) ||
-      listen(listener, 12)) {
+      listen(listener, 12) || wideListener < 0 ||
+      bind(wideListener, reinterpret_cast<sockaddr *>(&wideAddr), sizeof(wideAddr)) ||
+      listen(wideListener, 12)) {
+    if (wideListener >= 0)
+      close(wideListener);
+    unlink(wideAddr.sun_path);
+    unlink(addr.sun_path);
     if (listener >= 0)
       close(listener);
     throw std::runtime_error("Cannot share USB");
@@ -35,6 +43,8 @@ Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool 
         [this, write, writer, registry](std::stop_token stop) { serve(stop, write, writer, registry); });
   } catch (...) {
     close(listener);
+    close(wideListener);
+    unlink(wideAddr.sun_path);
     unlink(addr.sun_path);
     throw;
   }
@@ -43,8 +53,10 @@ Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool 
 Server::~Server() {
   worker.request_stop();
   worker.join();
-  for (int fd : clients)
-    close(fd);
+  for (auto client : clients)
+    close(client.fd);
+  close(wideListener);
+  unlink(wideAddr.sun_path);
   close(listener);
   unlink(addr.sun_path);
 }
@@ -66,9 +78,13 @@ void Server::publish(std::span<const uint8_t> report, const ControllerState *sta
   if (clients.empty())
     return;
   Packet packet;
-  packet.encode(frame, state ? Message::Input : Message::Raw, ++sequence);
-  for (int fd : clients)
-    packet.sendTo(fd);
+  ++sequence;
+  for (auto client : clients) {
+    auto type = state ? client.inputType : Message::Raw;
+    if (packet.type() != type)
+      packet.encode(frame, type, sequence);
+    packet.sendTo(client.fd);
+  }
 }
 
 void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registry) {
@@ -87,11 +103,12 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
     owner = -1;
   };
   while (!stop.stop_requested()) {
-    std::array<pollfd, 17> events{};
+    std::array<pollfd, 18> events{};
     events[0] = {listener, POLLIN, 0};
-    size_t count = 1;
-    for (int fd : clients)
-      events[count++] = {fd, POLLIN, 0};
+    events[1] = {wideListener, POLLIN, 0};
+    size_t count = 2;
+    for (auto client : clients)
+      events[count++] = {client.fd, POLLIN, 0};
     // Keep power management off the USB delivery thread.
     const bool changed = input.exchange(false, std::memory_order_relaxed);
     if (!clients.empty()) {
@@ -106,7 +123,7 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
     }
     if (poll(events.data(), count, 150) < 0)
       continue;
-    for (size_t i = 1; i < count; i++) {
+    for (size_t i = 2; i < count; i++) {
       auto [fd, flags, ready] = events[i];
       (void)flags;
       auto &conn = connections.at(fd);
@@ -151,12 +168,15 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       connections.erase(fd);
       {
         std::lock_guard lock(mutex);
-        std::erase(clients, fd);
+        std::erase_if(clients, [fd](auto client) { return client.fd == fd; });
         close(fd);
       }
     }
-    if (events[0].revents & POLLIN) {
-      int fd = accept(listener, nullptr, nullptr);
+    for (size_t index = 0; index < 2; ++index) {
+      if (!(events[index].revents & POLLIN))
+        continue;
+      const auto type = index ? Message::Input64 : Message::Input;
+      int fd = accept(events[index].fd, nullptr, nullptr);
       if (fd < 0)
         continue;
       if (!prepare(fd) || clients.size() >= 16) {
@@ -185,9 +205,9 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       Packet packet;
       packet.encode(hello, Message::Hello, 0);
       packet.sendTo(fd);
-      clients.push_back(fd);
+      clients.push_back({fd, type});
       if (latest.length) {
-        packet.encode(latest, Message::Input, sequence);
+        packet.encode(latest, type, sequence);
         packet.sendTo(fd);
       }
     }

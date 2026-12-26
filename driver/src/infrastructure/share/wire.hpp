@@ -8,7 +8,7 @@
 #include <sys/socket.h>
 
 namespace share {
-enum class Message : uint8_t { Hello = 1, Raw, Input, Output };
+enum class Message : uint8_t { Hello = 1, Raw, Input, Output, Input64 };
 enum class Access : uint8_t { Read = 1, Rumble = 3 };
 
 constexpr uint32_t nextRequest(uint32_t previous) noexcept {
@@ -23,8 +23,8 @@ struct Frame {
 };
 
 struct Packet {
-  static constexpr size_t header = 12, stateSize = 15;
-  std::array<uint8_t, header + stateSize + 1024> bytes{};
+  static constexpr size_t header = 12, stateSize = 15, extendedSize = stateSize + 6;
+  std::array<uint8_t, header + extendedSize + 1024> bytes{};
   size_t size = header;
 
   void word(size_t pos, uint16_t value) {
@@ -47,10 +47,13 @@ struct Packet {
     b[4] = 3;
     b[5] = uint8_t(type);
     size_t pos = header;
-    if (type == Message::Input) {
+    if (type == Message::Input || type == Message::Input64) {
       const auto &s = frame.output;
-      word(pos, uint16_t(s.buttons)); // IPC v3 is fixed at 16 buttons.
-      pos += 2;
+      const unsigned width = type == Message::Input64 ? 64 : 16;
+      for (unsigned shift = 0; shift < width; shift += 16) {
+        word(pos, uint16_t(s.buttons >> shift));
+        pos += 2;
+      }
       b[pos++] = s.hat;
       for (auto v : s.axes) {
         word(pos, v);
@@ -84,7 +87,9 @@ struct Packet {
     case Message::Raw:
       return n <= 1024;
     case Message::Input:
-      return n > stateSize;
+      return n > stateSize && n <= stateSize + 1024;
+    case Message::Input64:
+      return n > extendedSize && n <= extendedSize + 1024;
     case Message::Output:
       return n <= 64 && id() != 0;
     }
@@ -93,13 +98,16 @@ struct Packet {
 
   bool decode(Frame &f) const {
     if (size <= header || size > bytes.size() || size != header + word(6) || !parseHeader() ||
-        (type() != Message::Input && type() != Message::Raw))
+        (type() != Message::Input && type() != Message::Input64 && type() != Message::Raw))
       return false;
     size_t pos = header;
     ControllerState s;
-    if (type() == Message::Input) {
-      s.buttons = word(pos);
-      pos += 2;
+    if (type() != Message::Raw) {
+      const unsigned width = type() == Message::Input64 ? 64 : 16;
+      for (unsigned shift = 0; shift < width; shift += 16) {
+        s.buttons |= uint64_t(word(pos)) << shift;
+        pos += 2;
+      }
       s.hat = bytes[pos++];
       if (s.hat > 8)
         return false;
@@ -114,7 +122,7 @@ struct Packet {
           return false;
       }
     }
-    f.hasState = type() == Message::Input;
+    f.hasState = type() != Message::Raw;
     f.output = s;
     f.length = size - pos;
     std::copy_n(bytes.begin() + pos, f.length, f.data.begin());
@@ -206,7 +214,6 @@ inline bool receive(int fd, Frame &f) {
   Reader reader;
   if (!reader.read(fd))
     return false;
-  auto type = reader.packet.type();
-  return (type == Message::Input || type == Message::Raw) && reader.packet.decode(f);
+  return reader.packet.decode(f);
 }
 } // namespace share
