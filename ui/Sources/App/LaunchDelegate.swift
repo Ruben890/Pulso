@@ -4,7 +4,17 @@ import SwiftUI
   private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private let panel = NSPopover()
   private var show: OpenWindowAction?
-  private let hub = Hub()
+  private let hub: Hub
+
+  override init() {
+    SingleInstance.acquire()
+    hub = Hub()
+    super.init()
+  }
+
+  @objc private func requestLibrary(_ notification: Notification) {
+    DispatchQueue.main.async { self.present(.library) }
+  }
 
   func connect(_ action: OpenWindowAction) -> Hub {
     show = action
@@ -12,6 +22,8 @@ import SwiftUI
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    DistributedNotificationCenter.default().addObserver(
+      self, selector: #selector(requestLibrary(_:)), name: SingleInstance.reopen, object: nil)
     let event = NSAppleEventManager.shared().currentAppleEvent
     if let button = statusItem.button {
       button.image = NSImage(
