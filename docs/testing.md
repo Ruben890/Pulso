@@ -61,3 +61,11 @@ detecta regresiones graves en máquinas compartidas. Exige al menos el 65 % del 
 hasta 5 ms, p99 hasta 20 ms y un pico de memoria de hasta 256 MiB. También comprueba que los descriptores
 abiertos permanezcan estables durante 100 ciclos. Compara las medianas en el mismo equipo sin otras cargas.
 Estos tiempos corresponden al procesamiento de un lote local, no a la latencia física en juegos.
+
+## Vibración desde SDL
+
+`make game-rumble-test` abre un joystick virtual con las API de SDL2 y SDL3. El callback de prueba
+convierte las intensidades al formato GIP y usa el cliente y servidor IPC de Pulso. Se comprueban
+la intensidad de ambos motores, la parada y el aislamiento del segundo servidor. En macOS con
+sdl2-compat se prueba la capa de compatibilidad. Quedan fuera el backend físico, la traducción
+interna del juego y la respuesta mecánica del mando.

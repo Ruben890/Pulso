@@ -54,8 +54,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - run: brew install libusb sdl3
-      - run: make virtual-test BREW="$(brew --prefix)"
+      - run: brew install libusb sdl2 sdl3
+      - run: make virtual-test game-rumble-test BREW="$(brew --prefix)"
       - run: make fuzz BREW="$(brew --prefix)"
       - name: Medir latencia y verificar aislamiento
         run: |

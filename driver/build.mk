@@ -173,3 +173,10 @@ soak: build/virtual-test
 signing-test:
 	zsh driver/tests/signing-policy.zsh
 test: signing-test
+
+.PHONY: game-rumble-test
+game-rumble-test: driver/tests/virtual/game_rumble.cpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp | build
+	$(CXX) $(CXXFLAGS) -DPULSO_SDL2 $^ -L$(BREW)/lib -lSDL2 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-2
+	build/game-rumble-2
+	$(CXX) $(CXXFLAGS) $^ -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-3
+	build/game-rumble-3
