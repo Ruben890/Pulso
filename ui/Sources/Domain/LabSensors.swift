@@ -31,8 +31,16 @@ struct LabSensors: Equatable {
 }
 
 struct Attitude {
-  private(set) var pitch = 0.0
-  private(set) var roll = 0.0
+  private var rawPitch = 0.0
+  private var rawRoll = 0.0
+  private var reference = SIMD2<Double>.zero
+
+  var pitch: Double { (rawPitch - reference.x).remainder(dividingBy: 360) }
+  var roll: Double { (rawRoll - reference.y).remainder(dividingBy: 360) }
+
+  mutating func recenter() {
+    reference = SIMD2(rawPitch, rawRoll)
+  }
   private var bias = SIMD3<Double>.zero
   private var initialized = false
 
@@ -46,8 +54,8 @@ struct Attitude {
     guard initialized, dt > 0, dt <= 0.1 else {
       initialized = stable
       if stable {
-        pitch = referencePitch
-        roll = referenceRoll
+        rawPitch = referencePitch
+        rawRoll = referenceRoll
       }
       return
     }
@@ -56,12 +64,12 @@ struct Attitude {
     }
     let velocity = reading.gyro - bias
     let blend = stable ? 1 - exp(-dt / 0.5) : 0
-    pitch += velocity.x * dt
-    roll += velocity.z * dt
-    pitch += (referencePitch - pitch).remainder(dividingBy: 360) * blend
-    roll += (referenceRoll - roll).remainder(dividingBy: 360) * blend
-    pitch = pitch.remainder(dividingBy: 360)
-    roll = roll.remainder(dividingBy: 360)
+    rawPitch += velocity.x * dt
+    rawRoll += velocity.z * dt
+    rawPitch += (referencePitch - rawPitch).remainder(dividingBy: 360) * blend
+    rawRoll += (referenceRoll - rawRoll).remainder(dividingBy: 360) * blend
+    rawPitch = rawPitch.remainder(dividingBy: 360)
+    rawRoll = rawRoll.remainder(dividingBy: 360)
   }
 }
 

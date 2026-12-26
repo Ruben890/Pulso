@@ -29,7 +29,7 @@ import SwiftUI
   let shortcuts = LabShortcuts()
 
   func recenter() {
-    attitude = Attitude()
+    attitude.recenter()
   }
 
   let debug = LocalDebug()

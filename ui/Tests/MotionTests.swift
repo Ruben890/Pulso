@@ -14,6 +14,11 @@ func motionTests() {
   attitude.update(level, micros: 0)
   for _ in 0..<1000 { attitude.update(turn, micros: 1000) }
   precondition(abs(attitude.pitch - 90) < 0.001)
+  var centered = attitude
+  centered.recenter()
+  precondition(abs(centered.pitch) < 0.001)
+  centered.update(turn, micros: 10000)
+  precondition(abs(centered.pitch - 0.9) < 0.001)
   attitude.update(level, micros: 500000)
   precondition(attitude.pitch == 0)
   let noisy = LabSample(prefix + "1000 0 0 0 1000 0 -1 -1 0")!.sensors!
