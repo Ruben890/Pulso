@@ -7,8 +7,11 @@ struct AddController: View {
   @State private var editedName: String?
   @State private var usbNames: [String: String] = [:]
 
+  @State private var bluetooth = false
+  private var usbDevices: [Pad] { hub.available.filter { !$0.isBluetooth } }
+
   private var suggestedName: String {
-    if hub.available.count == 1, let device = hub.available.first {
+    if usbDevices.count == 1, let device = usbDevices.first {
       return usbNames[device.id] ?? device.title
     }
     return model?.label ?? ""
@@ -32,14 +35,18 @@ struct AddController: View {
       $0.design.name.localizedCaseInsensitiveCompare(design.name) == .orderedSame
     }
     VStack(alignment: .leading, spacing: 16) {
-      Text(localized("Añadir mando")).font(.title.bold())
+      HStack {
+        Text(localized("Añadir mando")).font(.title.bold())
+        Spacer()
+        Button("Bluetooth") { bluetooth = true }
+      }
       Text(localized("Detectados por USB")).font(.headline)
-      if hub.available.isEmpty {
+      if usbDevices.isEmpty {
         Text(localized("No hay mandos nuevos conectados.")).foregroundStyle(.secondary)
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 14) {
-            ForEach(hub.available) { device in
+            ForEach(usbDevices) { device in
               VStack(alignment: .leading, spacing: 6) {
                 Label(device.brand ?? localized("Mando USB"), systemImage: "gamecontroller").font(
                   .headline)
@@ -56,7 +63,7 @@ struct AddController: View {
               }
             }
           }.padding(.vertical, 4)
-        }.scrollClipDisabled().frame(height: min(204, CGFloat(hub.available.count) * 68))
+        }.scrollClipDisabled().frame(height: min(204, CGFloat(usbDevices.count) * 68))
       }
       Notice()
       Divider()
@@ -96,5 +103,6 @@ struct AddController: View {
         }.keyboardShortcut(.defaultAction).disabled(model == nil || duplicate || !design.valid)
       }
     }.padding(24).frame(width: 540)
+      .sheet(isPresented: $bluetooth) { BluetoothPanel() }
   }
 }

@@ -24,13 +24,15 @@ final class USBEvents {
     self.port = port
     IONotificationPortSetDispatchQueue(port, .main)
     for kind in [kIOFirstMatchNotification, kIOTerminatedNotification] {
-      var iterator: io_iterator_t = 0
-      let result = IOServiceAddMatchingNotification(
-        port, kind, IOServiceMatching("IOUSBHostDevice"), drainUSB,
-        Unmanaged.passUnretained(self).toOpaque(), &iterator)
-      if result == KERN_SUCCESS {
-        iterators.append(iterator)
-        drainUSB(nil, iterator)
+      for service in ["IOUSBHostDevice", "IOHIDDevice"] {
+        var iterator: io_iterator_t = 0
+        let result = IOServiceAddMatchingNotification(
+          port, kind, IOServiceMatching(service), drainUSB,
+          Unmanaged.passUnretained(self).toOpaque(), &iterator)
+        if result == KERN_SUCCESS {
+          iterators.append(iterator)
+          drainUSB(nil, iterator)
+        }
       }
     }
   }

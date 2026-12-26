@@ -105,7 +105,7 @@ Inventory::Inventory(const Profiles &profiles) {
     put(j, "configurations", b.bNumConfigurations);
     interfaces(dev, b.bNumConfigurations);
     for (auto &p : native.pads) {
-      if (p.vid != i.vid || p.pid != i.pid)
+      if (p.bluetooth || p.vid != i.vid || p.pid != i.pid)
         continue;
       if (p.published) {
         auto serial = IOHIDDeviceGetProperty(p.handle, CFSTR("SerialNumber"));

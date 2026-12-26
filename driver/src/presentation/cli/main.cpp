@@ -41,9 +41,11 @@ int execute(const Args &args) {
   }
   Inventory inv(profiles);
   if (!args.empty() && args[0] == "devices") {
-    bool all = false, json = false, identified = false;
+    bool all = false, json = false, identified = false, bluetooth = false;
     for (size_t n = 1; n < args.size(); n++) {
-      if (args[n] == "--all")
+      if (args[n] == "--bluetooth")
+        bluetooth = true;
+      else if (args[n] == "--all")
         all = true;
       else if (args[n] == "--identified")
         identified = true;
@@ -65,6 +67,11 @@ int execute(const Args &args) {
       else
         std::cout << i.id << " " << i.manufacturer << " " << i.product << " " << names[int(d.protocol)] << " "
                   << json_object_get_string(json_object_object_get(v.info.get(), "status")) << "\n";
+    }
+    if (bluetooth) {
+      if (!json || !identified)
+        throw std::runtime_error("Bluetooth inventory requires --json --identified");
+      inv.native.appendBluetooth(list);
     }
     if (json)
       std::cout << dump(list) << std::endl;
@@ -114,7 +121,7 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl devices [--all] [--json] | "
+      "Usage: controllerctl devices [--all] [--json --identified --bluetooth] | "
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
       "| "
       "serve | "

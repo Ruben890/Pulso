@@ -20,6 +20,7 @@ import SwiftUI
 
   @Published var detected = [Pad]()
   @Published var membership = ControllerMembership.load()
+  @Published var showingBluetooth = false
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
   var available: [Pad] { detected.filter { !membership.contains($0) } }
@@ -144,8 +145,8 @@ import SwiftUI
     listen()
     alerts.select = { [weak self] id in
       guard let self, !self.saving, self.detected.contains(where: { $0.id == id }) else { return }
-      if self.available.contains(where: { $0.id == id }) {
-        self.addingController = true
+      if let device = self.available.first(where: { $0.id == id }) {
+        if device.isBluetooth { self.showingBluetooth = true } else { self.addingController = true }
         return
       }
       if self.pad.id != id { self.select(id) }

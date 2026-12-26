@@ -15,6 +15,11 @@ struct Library: View {
         } label: {
           Label(localized("Inicio"), systemImage: "house").font(.headline)
         }
+        Button {
+          hub.showingBluetooth = true
+        } label: {
+          Label("Bluetooth", systemImage: "antenna.radiowaves.left.and.right")
+        }
         Text(localized("MANDOS · %ld", hub.pads.count)).font(.caption.bold()).foregroundStyle(
           .secondary)
         ScrollView {
@@ -88,7 +93,8 @@ struct Library: View {
         }
         Notice()
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    }.onChange(of: hub.profileRequest) { if hub.profileRequest != nil { preferences = false } }
+    }.sheet(isPresented: $hub.showingBluetooth) { BluetoothPanel() }
+      .onChange(of: hub.profileRequest) { if hub.profileRequest != nil { preferences = false } }
       .onChange(of: hub.addingController) { if hub.addingController { preferences = false } }
       .alert(item: $forgetting) { device in
         Alert(

@@ -7,9 +7,17 @@ enum Transport: String, Decodable {
   case joystick = "HID Joystick"
 }
 
+enum ConnectionMedium: String, Decodable {
+  case usb
+  case bluetooth
+}
+
 struct Pad: Identifiable, Decodable, Equatable {
   let id: String
   var connection: String? = nil
+  var hid: NativeCapabilities? = nil
+  var medium: ConnectionMedium? = nil
+  var isBluetooth: Bool { medium == .bluetooth }
   let vid, pid, approved: Int
   let product: String
   var manufacturer: String? = nil
@@ -37,17 +45,21 @@ struct Pad: Identifiable, Decodable, Equatable {
   var detectedTitle: String {
     let text = product.trimmingCharacters(in: .whitespacesAndNewlines)
     if !text.isEmpty { return text }
-    return profile?.appearance?.name ?? brand ?? localized("Mando USB")
+    return profile?.appearance?.name ?? brand
+      ?? localized(isBluetooth ? "Mando Bluetooth" : "Mando USB")
   }
   var editable: Bool {
     (approved == 1 || published == 1) && self.protocol == .gip && !(serial ?? "").isEmpty
       && (serial?.utf8.count ?? 0) <= 100
   }
   var key: String {
-    "\(vid)-\(pid)-" + (serial ?? "").utf8.map { String(format: "%02x", $0) }.joined()
+    let suffix = (serial ?? "").utf8.map { String(format: "%02x", $0) }.joined()
+    let model = "\(vid)-\(pid)-"
+    if isBluetooth { return model + "bt-" + (suffix.isEmpty ? id : suffix) }
+    return model + suffix
   }
   var registrationKey: String {
-    guard (serial ?? "").isEmpty else { return key }
+    guard !isBluetooth, (serial ?? "").isEmpty else { return key }
     return key + id
   }
 

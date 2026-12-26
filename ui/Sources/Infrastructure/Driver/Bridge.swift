@@ -26,6 +26,7 @@ enum Bridge {
   }
 
   static func scan() async throws -> [Pad] {
-    try await JSONDecoder().decode([Pad].self, from: run(["devices", "--json", "--identified"]))
+    try await JSONDecoder().decode(
+      [Pad].self, from: run(["devices", "--json", "--identified", "--bluetooth"]))
   }
 }

@@ -15,6 +15,12 @@ Al iniciar sesión, Pulso puede quedarse en la barra de menús sin abrir ventana
 
 En **Ajustes** puedes elegir español, inglés o el idioma del sistema. Pulso solicita el inicio automático la primera vez que se abre. Para cambiarlo, usa **Iniciar Pulso al iniciar sesión**. Si macOS solicita autorización, pulsa **Abrir ítems de inicio**. La detección USB se configura por separado.
 
+## Conectar un mando Bluetooth
+
+Abre **Inicio → Bluetooth** o pulsa **Bluetooth** en la barra de menús. Si el mando ya está conectado al Mac, pulsa **Añadir** junto a su nombre. Para encontrar otro, activa Bluetooth, pon el mando en modo de emparejamiento y pulsa **Buscar**.
+
+Consulta [cómo conectar, desconectar y desvincular mandos Bluetooth](docs/bluetooth.md).
+
 ## Añadir un mando desde Inicio
 
 ![Botón Añadir mando en Inicio](docs/images/sin-mandos.png)

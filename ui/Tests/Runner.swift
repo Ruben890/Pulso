@@ -2,6 +2,7 @@ import Foundation
 
 @main struct Runner {
   static func main() throws {
+    try bluetoothTests()
     try calibrationTests()
     try profileTests()
     try namedProfileTests()

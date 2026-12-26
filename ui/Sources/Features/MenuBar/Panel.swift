@@ -15,6 +15,13 @@ struct Panel: View {
         }
         Spacer()
         Button {
+          hub.showingBluetooth = true
+          open(.library)
+        } label: {
+          Label("Bluetooth", systemImage: "antenna.radiowaves.left.and.right")
+        }.buttonStyle(.plain)
+
+        Button {
           hub.lab.stop()
           hub.stop()
           NSApp.terminate(nil)

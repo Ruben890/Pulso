@@ -11,6 +11,7 @@ extension Hub {
   var authorized: Bool { authorization == .allowed }
   var status: String {
     guard active else { return localized("Sin conexión USB") }
+    if pad.isBluetooth { return localized("Bluetooth conectado · HID nativo") }
     if pad.nativeHID == 1 { return localized("USB conectado · HID nativo") }
     if pad.published == 1 { return localized("USB conectado · HID activo") }
     return localized("USB conectado")
