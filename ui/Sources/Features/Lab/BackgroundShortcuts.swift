@@ -11,6 +11,10 @@ import Combine
 
   func attach(_ hub: Hub) {
     self.hub = hub
+    NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification).sink {
+      [weak hub] _ in
+      hub?.motionServer.stop()
+    }.store(in: &observations)
     let center = NSWorkspace.shared.notificationCenter
     for event in [
       NSWorkspace.didActivateApplicationNotification, NSWorkspace.willSleepNotification,
@@ -48,12 +52,16 @@ import Combine
     guard let hub else { return }
     let devices = hub.pads
     let selected = hub.pad
+    hub.motionServer.sync(devices, game: front ?? "", enabled: hub.enabled && !sleeping)
+    func needed(_ pad: Pad) -> Bool {
+      hub.motionServer.slot(pad) != nil || permitted(pad, hub: hub)
+    }
     let allow = permitted(selected, hub: hub)
     if reset || hub.lab.allowBackground != allow { hub.lab.shortcuts.reset() }
     hub.lab.allowBackground = allow
     hub.lab.suspended = sleeping
     for id in Array(sessions.keys) {
-      guard let device = devices.first(where: { $0.id == id }), permitted(device, hub: hub),
+      guard let device = devices.first(where: { $0.id == id }), needed(device),
         sessions[id]?.matches(device) == true, !hub.lab.matches(device)
       else {
         remove(id)
@@ -61,22 +69,19 @@ import Combine
       }
       if reset { sessions[id]?.shortcuts.reset() }
     }
-    for device in devices where !hub.lab.matches(device) && permitted(device, hub: hub) {
+    for device in devices where !hub.lab.matches(device) && needed(device) {
       guard sessions.count < 16 || sessions[device.id] != nil else { break }
+      let streaming = hub.motionServer.slot(device) != nil
       let profile: String?
       if device.id == selected.id {
         profile = hub.profiles.activeName
       } else {
-        guard let doc = try? ProfileDocument.read(device) else {
-          remove(device.id)
-          continue
-        }
-        profile = doc.book.activeName
+        profile = try? ProfileDocument.read(device).book.activeName
       }
       let rules = ShortcutStore(pad: device, profile: profile).load().filter {
         $0.action != .recenter
       }
-      guard !rules.isEmpty else {
+      guard streaming || !rules.isEmpty else {
         remove(device.id)
         continue
       }
@@ -85,6 +90,7 @@ import Combine
         continue
       }
       let session = LabSession()
+      session.motionServer = hub.motionServer
       session.backgroundOnly = true
       session.inventory = hub.lab.inventory
       session.prepare = hub.lab.prepare
@@ -107,6 +113,10 @@ import Combine
 
   private func apply(_ action: ShortcutAction, to device: Pad, hub: Hub) {
     do {
+      if action == .gesture {
+        hub.motionServer.gesture(device)
+        return
+      }
       if action == .toggleMotion {
         hub.apps.toggleMotion(device)
         return

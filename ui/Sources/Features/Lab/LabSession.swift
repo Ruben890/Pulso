@@ -54,6 +54,7 @@ import SwiftUI
     shortcuts.reset()
   }
 
+  weak var motionServer: MotionServer?
   var backgroundOnly = false
   var allowBackground = false
   var suspended = false
@@ -140,6 +141,7 @@ import SwiftUI
 
   func stop() {
     let wasReading = active || starting
+    if wasReading, let current { motionServer?.disconnect(current) }
     endCapture()
     shortcuts.reset()
     interruptedAt = .distantPast
@@ -210,6 +212,7 @@ import SwiftUI
       active = true
     }
     last = Date()
+    if !suspended { motionServer?.feed(value, pad: pad, bias: gyroBias) }
     if let capture {
       capture(value.buttons)
       return

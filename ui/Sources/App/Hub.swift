@@ -4,6 +4,7 @@ import SwiftUI
   let loginItem = LoginItem()
   let apps = AppLauncher()
   @Published var shortcutHistory = ShortcutHistory()
+  let motionServer = MotionServer()
   let backgroundShortcuts = BackgroundShortcuts()
   private let sharedReader = SharedReader()
   @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
@@ -230,7 +231,10 @@ import SwiftUI
       }
       return true
     }
+    motionServer.resync = { [weak self] in self?.backgroundShortcuts.sync(reset: true) }
+    lab.motionServer = motionServer
     backgroundShortcuts.attach(self)
+    if UserDefaults.standard.bool(forKey: "dsu.auto") { motionServer.start() }
     lab.shortcuts.perform = { [weak self] action in self?.performShortcut(action) }
     lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in

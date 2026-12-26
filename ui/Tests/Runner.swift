@@ -18,6 +18,7 @@ import Foundation
     joyConGroupingTests()
     nintendoMotionTests()
     motionTests()
+    motionRouteTests()
     try stickMotionTests()
     try diagnosticReportTests()
     try sdlIdentityTests()
