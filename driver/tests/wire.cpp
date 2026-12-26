@@ -48,6 +48,16 @@ void wireTests() {
   share::fragments();
   Bytes command{9, 0, 1, 9, 0, 15, 0, 0, 45, 55, 10, 0, 0};
   assert(share::rumble(command));
+  auto sdl = command;
+  sdl[10] = 255;
+  sdl[12] = 0xeb;
+  assert(!share::rumble(sdl));
+  assert(share::normalizeRumble(sdl) && sdl[10] == 100 && sdl[12] == 0);
+  sdl[12] = 1;
+  assert(!share::normalizeRumble(sdl));
+  sdl[12] = 0;
+  sdl[10] = 0;
+  assert(!share::normalizeRumble(sdl));
   command[0] = 5;
   assert(!share::rumble(command));
 }

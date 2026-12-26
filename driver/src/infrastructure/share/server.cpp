@@ -78,6 +78,14 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
   ProcessGrant direct(writer);
   GameActivity power;
   std::map<int, Connection> connections;
+  int owner = -1;
+  Clock::time_point expires{};
+  constexpr std::array<uint8_t, 13> silence{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
+  auto halt = [&] {
+    if (owner >= 0)
+      write(silence);
+    owner = -1;
+  };
   while (!stop.stop_requested()) {
     std::array<pollfd, 17> events{};
     events[0] = {listener, POLLIN, 0};
@@ -102,6 +110,8 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       auto [fd, flags, ready] = events[i];
       (void)flags;
       auto &conn = connections.at(fd);
+      if (owner >= 0 && Clock::now() >= expires)
+        owner = -1;
       bool revoked =
           conn.writable && registry >= 0 && conn.process != getpid() && !grants.permits(conn.executable);
       if (!revoked && !conn.reader.expired()) {
@@ -114,7 +124,7 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
           auto &packet = conn.reader.packet;
           if (result == Reader::Result::Complete && packet.type() == Message::Output &&
               packet.id() == nextRequest(conn.request) &&
-              rumble({packet.bytes.data() + Packet::header, packet.size - Packet::header})) {
+              normalizeRumble({packet.bytes.data() + Packet::header, packet.size - Packet::header})) {
             conn.request = packet.id();
             if (registry < 0 && !direct.matches(conn.process)) {
               shutdown(fd, SHUT_RDWR);
@@ -123,7 +133,11 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
             auto command = std::span(packet.bytes).subspan(Packet::header, packet.size - Packet::header);
             bool stopping = !command[6] && !command[7] && !command[8] && !command[9];
             auto now = Clock::now();
+            if (owner >= 0 && owner != fd)
+              continue;
             if (now >= conn.nextOutput || (stopping && conn.vibrating)) {
+              owner = stopping ? -1 : fd;
+              expires = now + std::chrono::milliseconds(command[10] * 10);
               conn.vibrating = !stopping;
               conn.nextOutput = now + std::chrono::milliseconds(10);
               write(command);
@@ -132,6 +146,8 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
           }
         }
       }
+      if (owner == fd)
+        halt();
       connections.erase(fd);
       {
         std::lock_guard lock(mutex);
@@ -176,5 +192,6 @@ void Server::serve(std::stop_token stop, Writer write, pid_t writer, int registr
       }
     }
   }
+  halt();
 }
 } // namespace share

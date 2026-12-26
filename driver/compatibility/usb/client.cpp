@@ -95,7 +95,7 @@ public:
       share::Frame frame;
       frame.length = request.size;
       std::copy_n(request.bytes, request.size, frame.data.begin());
-      if (access == share::Access::Rumble && share::rumble({frame.data.data(), frame.length})) {
+      if (access == share::Access::Rumble && share::normalizeRumble({frame.data.data(), frame.length})) {
         share::Packet packet;
         requestId = share::nextRequest(requestId);
         packet.encode(frame, share::Message::Output, requestId);

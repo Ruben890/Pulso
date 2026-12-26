@@ -40,6 +40,22 @@ inline bool rumble(std::span<const uint8_t> b) {
          b[7] <= 100 && b[8] <= 100 && b[9] <= 100 && b[12] == 0;
 }
 
+// SDL Xbox One requests use a repeating envelope. Forward only finite one-shot effects.
+inline bool normalizeRumble(std::span<uint8_t> data) {
+  if (data.size() != 13)
+    return false;
+  if (data[5] == 15 && data[10] == 255 && !data[11] && data[12] == 0xeb)
+    data[12] = 0;
+  if (!rumble(data))
+    return false;
+  bool active = data[6] || data[7] || data[8] || data[9];
+  if (active && !data[10])
+    return false;
+  data[10] = active ? std::min<uint8_t>(data[10], 100) : 0;
+  data[11] = 0;
+  return true;
+}
+
 inline int join(uint64_t session, Access *granted = nullptr) {
   auto addr = address(session);
   if (!addr.sun_path[0])
