@@ -1,13 +1,12 @@
-import Combine
 import CoreBluetooth
 import Foundation
 
 // Only borrow connections already established by macOS. Release our own reference after reading.
 @MainActor
-final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentralManagerDelegate,
+final class BatteryService: NSObject, @preconcurrency CBCentralManagerDelegate,
   @preconcurrency CBPeripheralDelegate
 {
-  @Published private(set) var percent: Int?
+  var onLevel: ((Int) -> Void)?
   private let service = CBUUID(string: "180F")
   private let level = CBUUID(string: "2A19")
   private let identity = CBUUID(string: "180A")
@@ -34,7 +33,6 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
     central = nil
     candidates = []
     target = nil
-    percent = nil
   }
 
   private func releasePeripheral() {
@@ -122,7 +120,7 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
       }
       find(service, on: peripheral)
     } else if item.uuid == level {
-      percent = BatteryReading.level(data)
+      if let value = BatteryReading.level(data) { onLevel?(value) }
       releasePeripheral()
     }
   }

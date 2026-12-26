@@ -29,7 +29,7 @@ struct ControllerGrid: View {
   private func row(_ device: Pad, selected: Bool, number: Int?) -> some View {
     let status = device.menuConnection
     let spokenStatus =
-      device.isOffline ? status : status + (device.batteryLevel.map { " · \($0)%" } ?? "")
+      device.isOffline ? status : status + (hub.batteryLevel(for: device).map { " · \($0)%" } ?? "")
     let name = device.title + (number.map { " · \($0)" } ?? "")
     return Button {
       if !selected { hub.select(device.id) }
@@ -43,7 +43,7 @@ struct ControllerGrid: View {
             Circle().fill(device.isOffline ? Color.secondary : Color.green).frame(
               width: 7, height: 7)
             Text(status)
-            if !device.isOffline, let level = device.batteryLevel {
+            if !device.isOffline, let level = hub.batteryLevel(for: device) {
               Text("· \(level)%").monospacedDigit()
             }
           }.font(.caption).foregroundStyle(.secondary)

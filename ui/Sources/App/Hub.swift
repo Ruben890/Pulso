@@ -18,27 +18,19 @@ import SwiftUI
     laboratory.show(self)
   }
 
-  @Published var detected = [Pad]()
-  @Published private(set) var batteryLevels = [String: Int]()
-  private var power = AccessoryPower()
-
-  func monitorPower() async {
-    guard detected.contains(where: \.isBluetooth) else {
-      power = AccessoryPower()
-      batteryLevels = [:]
-      return
-    }
-    while !Task.isCancelled {
-      let output = await AccessoryPower.read()
-      guard !Task.isCancelled else { return }
-      if let output {
-        let levels = power.levels(output, devices: detected)
-        if levels != batteryLevels { batteryLevels = levels }
-      } else {
-        batteryLevels = [:]
+  @Published var detected = [Pad]() {
+    didSet {
+      power.update(detected) { [weak self] levels in
+        guard let self, self.batteryLevels != levels else { return }
+        self.batteryLevels = levels
       }
-      try? await Task.sleep(for: .seconds(30))
     }
+  }
+  @Published private var batteryLevels = [String: Int]()
+  private let power = ControllerPowerMonitor()
+
+  func batteryLevel(for pad: Pad) -> Int? {
+    pad.currentBattery(batteryLevels)
   }
 
   @Published var membership = ControllerMembership.load()
@@ -190,7 +182,8 @@ import SwiftUI
       return try self.pads.compactMap { device in
         guard let registry = GameMotorPower.registry(device) else { return nil }
         let power = try ProfileDocument.read(device).settings.motorPower
-        return GameMotorPower(connection: registry, percent: power, registration: device.registrationKey)
+        return GameMotorPower(
+          connection: registry, percent: power, registration: device.registrationKey)
       }
     }
     apps.bluetoothProfiles = { [weak self] in

@@ -28,7 +28,7 @@ struct BluetoothPanel: View {
               VStack(alignment: .leading) {
                 Text(pad.title).fontWeight(.medium)
                 Text(pad.bluetoothSummary).font(.caption).foregroundStyle(.secondary)
-                if let level = pad.batteryLevel ?? hub.batteryLevels[pad.id] {
+                if let level = hub.batteryLevel(for: pad) {
                   Text(localized("Batería · %ld %%", level)).foregroundStyle(
                     level <= 15 ? Color.orange : .secondary)
                 }

@@ -1,15 +1,10 @@
-import GameController
 import SwiftUI
 
 struct ControllerBattery: View {
   @EnvironmentObject private var hub: Hub
-  @StateObject private var reader = BatteryService()
-  @State private var systemLevel: Int?
   let pad: Pad
 
-  private var level: Int? {
-    pad.batteryLevel ?? hub.batteryLevels[pad.id] ?? systemLevel ?? reader.percent
-  }
+  private var level: Int? { hub.batteryLevel(for: pad) }
 
   private var symbol: String {
     guard let level else { return "battery.0percent" }
@@ -32,26 +27,5 @@ struct ControllerBattery: View {
       }
     }.foregroundStyle((level ?? 100) <= 15 ? Color.orange : .secondary)
       .help(localized("Batería"))
-      .task(id: hub.detected.map(\.id).sorted()) {
-        reader.stop()
-        systemLevel = nil
-        while !Task.isCancelled {
-          let controllers = GCController.controllers()
-          if hub.detected.count == 1, controllers.count == 1,
-            let battery = controllers.first?.battery, battery.batteryState != .unknown
-          {
-            systemLevel = BatteryReading.percent(battery.batteryLevel)
-          } else {
-            systemLevel = nil
-          }
-          if pad.batteryLevel == nil && hub.batteryLevels[pad.id] == nil && systemLevel == nil {
-            reader.read(
-              pad,
-              unique: hub.detected.filter { $0.isBluetooth && $0.product == pad.product }.count == 1
-            )
-          }
-          try? await Task.sleep(for: .seconds(30))
-        }
-      }.onDisappear { reader.stop() }
   }
 }
