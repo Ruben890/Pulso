@@ -30,6 +30,8 @@ struct ControllerCapabilities {
 };
 
 struct ControllerCalibration {
+  bool operator==(const ControllerCalibration &) const = default;
+
   int deadzone{};
   std::array<int, 2> stickRadii{};
   int leftYToRightXPermille{};
@@ -38,6 +40,8 @@ struct ControllerCalibration {
 };
 
 struct ControllerConfiguration {
+  bool operator==(const ControllerConfiguration &) const = default;
+
   ControllerCalibration calibration;
   Bytes buttonMap;
 };

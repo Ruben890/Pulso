@@ -1,12 +1,12 @@
 #include "calibration.hpp"
 #include "domain/identity.hpp"
-#include "infrastructure/json/json.hpp"
+#include "infrastructure/json/bounded.hpp"
 #include <cstdlib>
 
 int axisCompensation(const ControllerIdentity &id, const std::filesystem::path &file) {
   if (id.serial.empty() || !std::filesystem::is_regular_file(file))
     return 0;
-  auto config = own(json_object_from_file(file.c_str()));
+  auto config = preferences::Input(file).parse();
   if (!json_object_is_type(config.get(), json_type_object))
     return 0;
   auto field = [&](const char *key) { return json_object_object_get(config.get(), key); };
@@ -56,7 +56,7 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
       key->insert(prefix.size(), "bt-");
   }
   auto path = folder / (*key + ".json");
-  auto obj = own(json_object_from_file(path.c_str()));
+  auto obj = preferences::Input(path).parse();
   if (!obj || !json_object_is_type(obj.get(), json_type_object))
     return false;
   auto read = [&](const char *name, size_t count, int limit) {
@@ -83,6 +83,8 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
   if (seen != 1023)
     return false;
   auto validated = config.calibration;
+  validated.travel = {};
+  validated.triggerCurve = ControllerCalibration{}.triggerCurve;
   if (json_object_object_get(obj.get(), "travel")) {
     auto travel = read("travel", 8, 100);
     if (travel.empty())

@@ -24,7 +24,7 @@ public:
             lock.unlock();
             try {
               auto next = current;
-              if (loadPreferences(id, next)) {
+              if (loadPreferences(id, next) && next != current) {
                 current = next;
                 std::lock_guard guard(mutex);
                 pending = std::move(next);

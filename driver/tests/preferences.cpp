@@ -38,6 +38,7 @@ void preferenceTests() {
     while (!reload.apply(target) && std::chrono::steady_clock::now() < deadline)
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     assert(target.buttonMap == config.buttonMap && target.calibration.travel == config.calibration.travel);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1100));
     assert(!reload.apply(target));
   }
   std::ofstream(folder / "1-2-41.json")
@@ -45,6 +46,17 @@ void preferenceTests() {
   assert(!loadPreferences(id, config));
   assert(config.buttonMap[0] == 1 && config.calibration.travel[4] == 85 &&
          config.calibration.stickRadii[0] == 3932);
+  auto profile = folder / "1-2-41.json";
+  const auto valid = R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[1,2]})";
+  std::ofstream(profile) << valid << "garbage";
+  assert(!loadPreferences(id, config));
+  std::ofstream(profile) << valid << std::string(65536, ' ');
+  assert(!loadPreferences(id, config));
+  std::ofstream(profile) << valid;
+  assert(loadPreferences(id, config) && config.calibration.travel[4] == 0);
+  fs::rename(profile, folder / "other");
+  fs::create_symlink(folder / "other", profile);
+  assert(!loadPreferences(id, config));
   if (home.empty())
     unsetenv("HOME");
   else
