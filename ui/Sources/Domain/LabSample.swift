@@ -1,0 +1,89 @@
+import Foundation
+
+struct LabSample {
+  let count, micros, buttons, mapped, hat: Int
+  let raw, axes, triggers: [Int]
+
+  init?(_ line: String) {
+    let parts = line.split(separator: " ")
+    let v = parts.compactMap { Int($0) }
+    guard parts.count == 15, v.count == 15, v[0] > 0, v[1] >= 0,
+      (0...8).contains(v[12]), v[13...14].allSatisfy({ (0...1023).contains($0) }),
+      [2, 3, 4, 5, 7, 8, 9, 10].allSatisfy({ Int16(exactly: v[$0]) != nil })
+    else { return nil }
+    count = v[0]
+    micros = v[1]
+    raw = Array(v[2...5])
+    buttons = v[6]
+    axes = Array(v[7...10])
+    mapped = v[11]
+    hat = v[12]
+    triggers = Array(v[13...14])
+  }
+}
+
+struct LabCoverage {
+  var buttons = 0
+  var directions = Set<Int>()
+  var triggers = Set<Int>()
+  var travel = Set<Int>()
+  var rate = 0
+  var interval = 0.0
+  private var elapsed = 0
+  private var packets = 0
+
+  mutating func record(_ sample: LabSample) {
+    buttons |= sample.buttons
+    if sample.hat < 8 && sample.hat.isMultiple(of: 2) { directions.insert(sample.hat) }
+    for i in 0..<2 where sample.triggers[i] > 800 { triggers.insert(i) }
+    for (i, value) in sample.axes.enumerated() where abs(value) > 23000 {
+      travel.insert(i * 2 + (value > 0 ? 1 : 0))
+    }
+    guard sample.micros > 0 else { return }
+    elapsed += sample.micros
+    packets += sample.count
+    if elapsed >= 500000 {
+      interval = Double(elapsed) / Double(packets) / 1000
+      rate = Int(1000 / interval)
+      elapsed = 0
+      packets = 0
+    }
+  }
+
+  func complete(_ total: Int) -> Bool {
+    buttons.nonzeroBitCount >= total && directions.count == 4 && triggers.count == 2
+      && travel.count == 8
+  }
+}
+
+extension Pad {
+  var labKey: String { "lab.result." + key }
+  var buttonCount: Int { self.protocol == .xbox ? 11 : 10 }
+}
+
+struct CenterCheck {
+  private var peak = 0
+  private var minimum = Array(repeating: 32768, count: 4)
+  private var maximum = Array(repeating: -32768, count: 4)
+
+  mutating func record(_ sample: LabSample) {
+    for (i, axis) in sample.axes.enumerated() {
+      minimum[i] = min(minimum[i], axis)
+      maximum[i] = max(maximum[i], axis)
+      peak = max(peak, abs(axis))
+    }
+  }
+
+  enum Verdict: Equatable {
+    case moving, stable
+    case drift(Int)
+  }
+
+  var verdict: Verdict {
+    if peak > 8192 || minimum.indices.contains(where: { maximum[$0] - minimum[$0] > 2400 }) {
+      return .moving
+    }
+    if peak > 1600 { return .drift(peak * 100 / 32768) }
+    return .stable
+  }
+}

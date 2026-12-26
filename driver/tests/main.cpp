@@ -1,0 +1,29 @@
+#include <iostream>
+void sharingTests();
+void stickTests();
+void radialTests();
+void triggerTests();
+void triggerIsolationTests();
+void compensationTests();
+void gipTests();
+void xboxTests();
+void hidTests();
+void policyTests();
+void usbFilterTests();
+void preferenceTests();
+
+int main() {
+  sharingTests();
+  stickTests();
+  radialTests();
+  triggerTests();
+  triggerIsolationTests();
+  compensationTests();
+  gipTests();
+  xboxTests();
+  hidTests();
+  policyTests();
+  usbFilterTests();
+  preferenceTests();
+  std::cout << "GIP, Xbox360, HID and profile checks passed\n";
+}

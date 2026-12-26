@@ -1,0 +1,206 @@
+import SwiftUI
+
+@MainActor final class LabSession: ObservableObject {
+  @Published var sample: LabSample?
+  @Published var coverage = LabCoverage()
+  @Published private(set) var active = false
+  @Published private(set) var starting = false
+  @Published private(set) var failure: String?
+
+  var actionTitle: String {
+    if starting { return localized("Conectando…") }
+    if active { return localized("Detener") }
+    return failure == nil ? localized("Iniciar prueba") : localized("Reintentar")
+  }
+
+  private func fail(_ reason: String) {
+    stop()
+    failure = reason
+    message = reason
+  }
+
+  @Published var message = ""
+  let debug = LocalDebug()
+  var curve: () -> [Int] = { TriggerCurve.standard }
+  var prepare: (Pad) async -> Void = { _ in }
+  private var connection: Task<Void, Never>?
+  private var reader: Process?
+  private var current: Pad?
+  private var last = Date()
+  private var measuring: Date?
+  private var check = CenterCheck()
+  private var recorded = false
+  private var scheduled = false
+  private var pending: LabSample?
+  private var progress = LabCoverage()
+
+  private func flush() {
+    guard let pending else { return }
+    if debug.enabled, let current { debug.publish(pending, pad: current, curve: curve()) }
+    sample = pending
+    coverage = progress
+    self.pending = nil
+  }
+
+  func result(_ text: String) {
+    guard let current else { return }
+    recorded = true
+    message = text
+    UserDefaults.standard.set(text, forKey: current.labKey)
+  }
+
+  func stop() {
+    connection?.cancel()
+    connection = nil
+    flush()
+    if active, !recorded, let current, sample != nil {
+      result(
+        localized(
+          "Parcial · %ld/%ld botones · %ld/8 extremos · %ld/2 gatillos · %ld/4 direcciones",
+          coverage.buttons.nonzeroBitCount, current.buttonCount, coverage.travel.count,
+          coverage.triggers.count, coverage.directions.count)
+      )
+    }
+    debug.clear()
+    let task = reader
+    reader = nil
+    if let task, task.isRunning { task.terminate() }
+    if measuring != nil { message = localized("Medición cancelada") }
+    starting = false
+    active = false
+    measuring = nil
+  }
+
+  func reset() {
+    stop()
+    current = nil
+    sample = nil
+    failure = nil
+    message = ""
+    coverage = LabCoverage()
+  }
+
+  func center() {
+    guard active, let sample, let current else { return }
+    check = CenterCheck()
+    check.record(sample)
+    let start = Date()
+    measuring = start
+    message = localized("Midiendo el centro durante 2 s…")
+    Task {
+      try? await Task.sleep(for: .seconds(2))
+      guard measuring == start else { return }
+      measuring = nil
+      switch check.verdict {
+      case .moving:
+        message = localized("Medición descartada por movimiento. Suelta ambos sticks y repite.")
+      case .drift(let percent):
+        result(localized("Última medición · desviación de %ld %% en reposo", percent))
+      case .stable:
+        result(
+          coverage.complete(current.buttonCount)
+            ? localized("Recorrido y centro comprobados")
+            : localized("Centro estable · prueba parcial"))
+      }
+    }
+  }
+
+  private func update(_ value: LabSample, pad: Pad) {
+    if starting {
+      starting = false
+      active = true
+    }
+    last = Date()
+    pending = value
+    let complete = progress.complete(pad.buttonCount)
+    progress.record(value)
+    if sample?.buttons != value.buttons || sample?.hat != value.hat {
+      flush()
+    } else if !scheduled {
+      scheduled = true
+      Task {
+        try? await Task.sleep(for: .milliseconds(16))
+        scheduled = false
+        flush()
+      }
+    }
+    if measuring != nil {
+      check.record(value)
+    } else if !complete && progress.complete(pad.buttonCount) {
+      result(localized("Recorrido completo · comprueba el centro"))
+    }
+  }
+
+  func start(_ pad: Pad) {
+    stop()
+    recorded = false
+    progress = LabCoverage()
+    current = pad
+    coverage = LabCoverage()
+    sample = nil
+    failure = nil
+    message = ""
+    let native = pad.nativeHID == 1
+    guard native || pad.approved == 1 || pad.published == 1 else {
+      fail(localized("Sin acceso · perfil USB no habilitado"))
+      return
+    }
+    starting = true
+    connection = Task {
+      await prepare(pad)
+      guard !Task.isCancelled else { return }
+      connect(pad, native: native)
+    }
+  }
+
+  private func connect(_ pad: Pad, native: Bool) {
+    let process = Process()
+    let pipe = Pipe()
+    process.executableURL = Bridge.bin.appendingPathComponent("controllerctl")
+    process.arguments = [native ? "test" : "lab", "--device", pad.id]
+    process.standardOutput = pipe
+    process.standardError = pipe
+    do { try process.run() } catch {
+      fail(localized("No se pudo iniciar el lector"))
+      return
+    }
+    reader = process
+    starting = true
+    last = Date()
+    Task {
+      while reader === process {
+        try? await Task.sleep(for: .seconds(1))
+        guard reader === process else { return }
+        if Date().timeIntervalSince(last) > 1 && coverage.rate != 0 {
+          coverage.rate = 0
+          coverage.interval = 0
+        }
+        if sample == nil && Date().timeIntervalSince(last) > 6 {
+          fail(localized("Sin reportes · mueve el mando y repite"))
+        }
+      }
+    }
+    Task {
+      do {
+        for try await line in pipe.fileHandleForReading.bytes.lines {
+          guard reader === process else { return }
+          if let error = LabReaderError(rawValue: line) {
+            fail(error.explanation)
+            return
+          }
+          if native && line.hasPrefix("report=") {
+            result(localized("Señal HID recibida · sin desglose de ejes"))
+            stop()
+            return
+          }
+          guard let value = LabSample(line) else { throw CocoaError(.fileReadCorruptFile) }
+          update(value, pad: pad)
+        }
+      } catch {}
+      if reader === process {
+        fail(
+          localized("Lectura interrumpida · revisa la conexión o cierra la app que usa el mando"))
+      }
+    }
+  }
+}

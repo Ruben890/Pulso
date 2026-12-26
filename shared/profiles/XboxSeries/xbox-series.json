@@ -1,0 +1,9 @@
+{
+  "vid": 1118,
+  "pid": 2834,
+  "protocol": "GIP",
+  "enabled": true,
+  "model": "Xbox Series X|S",
+  "reference": "https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c",
+  "appearance": { "name": "Xbox Series X|S", "model": "series" }
+}

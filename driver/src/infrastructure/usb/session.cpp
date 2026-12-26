@@ -1,0 +1,167 @@
+#include "session.hpp"
+#include "domain/protocol/adapter.hpp"
+#include "features/calibration/calibration.hpp"
+#include "features/service/access.hpp"
+#include "infrastructure/hid/bridge.hpp"
+#include "infrastructure/share/observer.hpp"
+#include "infrastructure/share/server.hpp"
+#include "lab.hpp"
+#include <chrono>
+#include <iostream>
+
+namespace {
+struct Session {
+  libusb_device_handle *h{};
+  int claimed = -1;
+
+  ~Session() {
+    if (h) {
+      if (claimed >= 0)
+        libusb_release_interface(h, claimed);
+      libusb_close(h);
+    }
+  }
+
+  void open(Device &v) {
+    auto i = v.d.port;
+    check(libusb_open(v.usb, &h));
+    int config;
+    check(libusb_get_configuration(h, &config));
+    if (!config)
+      check(libusb_set_configuration(h, i.config));
+    else if (config != i.config)
+      throw std::runtime_error("Other configuration active");
+    int active = libusb_kernel_driver_active(h, i.number);
+    check(active);
+    if (active == 1)
+      throw std::runtime_error("Native driver active");
+    check(libusb_claim_interface(h, i.number));
+    claimed = i.number;
+  }
+
+  void write(Interface i, ControllerOutputReport report) {
+    auto &b = report.data;
+    if (b.empty())
+      return;
+    int n;
+    check(libusb_interrupt_transfer(h, i.out, b.data(), b.size(), &n, 1000));
+    if (n != int(b.size()))
+      throw std::runtime_error("Short USB write");
+  }
+};
+} // namespace
+
+void run(Device &v, Mode mode, std::stop_token stop) {
+  if (v.native && (mode == Mode::Capture || mode == Mode::Monitor || mode == Mode::Test))
+    return observe(v.native, mode == Mode::Test);
+  if ((mode == Mode::Lab || mode == Mode::Center || mode == Mode::Circle) &&
+      (v.d.approved || v.d.state == ControllerConnectionState::Managed) && observeShared(v, mode))
+    return;
+  if (!v.d.approved)
+    throw std::runtime_error("USB access blocked: native, unknown or disabled profile");
+  auto i = v.d.port;
+  auto a = probe(i);
+  if (!a || a->kind() != v.d.protocol)
+    throw std::runtime_error("Protocol mismatch");
+  if (mode == Mode::Serve)
+    requireVirtualHid();
+  if (mode == Mode::Share) {
+    int fd = share::join(libusb_get_session_data(v.usb));
+    if (fd >= 0) {
+      close(fd);
+      std::cout.put(1).flush();
+      return;
+    }
+  }
+  Session session;
+  session.open(v);
+  std::unique_ptr<share::Server> server;
+  if (mode == Mode::Share || mode == Mode::Serve) {
+    try {
+      server = std::make_unique<share::Server>(
+          libusb_get_session_data(v.usb), [&](std::span<const uint8_t> bytes) {
+            if (mode != Mode::Share || bytes.size() > 64 || !i.out)
+              return;
+            int sent = 0;
+            libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
+                                      &sent, 100);
+          });
+    } catch (...) {
+      if (mode == Mode::Share)
+        throw;
+    }
+  }
+  Publisher publisher;
+  auto reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+  if (mode != Mode::Capture)
+    session.write(i, a->initialize());
+  if (mode == Mode::Share)
+    std::cout.put(1).flush();
+  if (mode == Mode::Initialize) {
+    std::cout << "Initialization transferred\n";
+    return;
+  }
+  bool sampling = mode == Mode::Center || mode == Mode::Circle;
+  auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
+  Bytes b(i.size);
+  int packets = 0;
+  LabStream stream;
+  while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
+    if (stop.stop_requested() || (mode == Mode::Share && server->expired()))
+      return;
+    int n = 0;
+    int r = libusb_interrupt_transfer(session.h, i.in, b.data(), b.size(), &n, 250);
+    if (r == LIBUSB_ERROR_TIMEOUT)
+      continue;
+    check(r);
+    if (mode != Mode::Share && mode != Mode::Lab && !sampling && mode != Mode::Serve &&
+        (mode != Mode::Test || packets++ < 6))
+      std::cout << hexBytes(b.data(), n) << std::endl;
+    auto s = a->parse({b.data(), size_t(n)});
+    if (mode == Mode::Share && !s) {
+      server->publish({b.data(), size_t(n)}, nullptr);
+      continue;
+    }
+    if (!s || mode == Mode::Capture)
+      continue;
+    if (sampling) {
+      for (auto x : s->axes)
+        std::cout << x << " ";
+      std::cout << "\n";
+      if (++packets == 500 && mode == Mode::Center)
+        return;
+      continue;
+    }
+    if ((mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share) && v.d.protocol == Protocol::Gip &&
+        std::chrono::steady_clock::now() >= reload) {
+      loadPreferences(v.d.identity, v.d.config);
+      reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    }
+    if (mode == Mode::Lab) {
+      stream.send(*s, calibrated(*s, v.d.config));
+      continue;
+    }
+    *s = calibrated(*s, v.d.config);
+    if (mode == Mode::Share) {
+      server->publish({b.data(), size_t(n)}, &*s);
+      continue;
+    }
+    if (mode == Mode::Serve) {
+      if (!publisher.device)
+        publisher.start(v.d.identity, a->capabilities());
+      publisher.send(*s);
+      if (server)
+        server->publish({b.data(), size_t(n)}, &*s);
+      continue;
+    }
+    std::cout << "buttons=" << s->buttons << " hat=" << int(s->hat) << " axes=";
+    for (auto x : s->axes)
+      std::cout << x << " ";
+    std::cout << "triggers=" << s->triggers[0] << "," << s->triggers[1] << std::endl;
+    if (mode == Mode::Test)
+      return;
+  }
+  if (sampling && packets >= 30)
+    return;
+  throw std::runtime_error("No valid input in 5 seconds");
+}

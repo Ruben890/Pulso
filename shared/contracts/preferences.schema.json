@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pulso · Perfil por unidad",
+  "type": "object",
+  "required": ["buttons", "percent", "measured"],
+  "properties": {
+    "buttons": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 0, "maximum": 9 }
+    },
+    "percent": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 0, "maximum": 35 }
+    },
+    "measured": { "type": "boolean" },
+    "travel": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": { "type": "integer", "minimum": 65, "maximum": 100 }
+    }
+  }
+}

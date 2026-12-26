@@ -1,0 +1,24 @@
+name: Pulso para macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb json-c
+      - run: make -j4 pulso test BREW="$(brew --prefix)"
+      - run: |
+          codesign --verify --deep --strict build/preview.noindex/Pulso.app
+          ditto -c -k --keepParent build/preview.noindex/Pulso.app build/Pulso.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulso-macOS
+          path: build/Pulso.zip
+          if-no-files-found: error

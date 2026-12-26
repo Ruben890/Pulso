@@ -1,0 +1,30 @@
+{
+  "vid": 8406,
+  "pid": 8204,
+  "protocol": "GIP",
+  "enabled": true,
+  "stickRadii": [3932, 4915],
+  "model": "PowerA Enhanced Wired",
+  "reference": "https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c",
+  "appearance": {
+    "name": "PowerA",
+    "model": "one",
+    "points": [
+      [0.73, 0.46],
+      [0.785, 0.37],
+      [0.67, 0.37],
+      [0.73, 0.28],
+      [0.25, 0.125],
+      [0.75, 0.125],
+      [0.274, 0.36],
+      [0.62, 0.56],
+      [0.565, 0.36],
+      [0.435, 0.36]
+    ],
+    "shoulders": [
+      [0.25, 0.33],
+      [0.75, 0.33]
+    ],
+    "theme": "camoBlue"
+  }
+}

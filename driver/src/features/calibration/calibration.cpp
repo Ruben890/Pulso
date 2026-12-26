@@ -1,0 +1,104 @@
+#include "calibration.hpp"
+#include "infrastructure/json/json.hpp"
+#include <cstdlib>
+
+int axisCompensation(const ControllerIdentity &id, const std::filesystem::path &file) {
+  if (id.serial.empty() || !std::filesystem::is_regular_file(file))
+    return 0;
+  auto config = own(json_object_from_file(file.c_str()));
+  if (!json_object_is_type(config.get(), json_type_object))
+    return 0;
+  auto field = [&](const char *key) { return json_object_object_get(config.get(), key); };
+  auto matches = [&](const char *key, int expected) {
+    auto value = field(key);
+    return json_object_is_type(value, json_type_int) && json_object_get_int64(value) == expected;
+  };
+  auto serial = field("serial");
+  if (!matches("vid", id.vid) || !matches("pid", id.pid) || !json_object_is_type(serial, json_type_string) ||
+      id.serial != json_object_get_string(serial))
+    return 0;
+  auto gain = field("leftYToRightXPermille");
+  if (!json_object_is_type(gain, json_type_int))
+    return 0;
+  auto n = json_object_get_int64(gain);
+  if (n < -1000 || n > 1000)
+    return 0;
+  return int(n);
+}
+
+int localCompensation(const ControllerIdentity &id) {
+  auto home = std::getenv("HOME");
+  if (!home)
+    return 0;
+  auto path = std::filesystem::path(home) / "Library/Application Support/UDC" /
+              (std::to_string(id.vid) + "-" + std::to_string(id.pid) + ".json");
+  return axisCompensation(id, path);
+}
+
+bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config) {
+  auto home = std::getenv("HOME");
+  if (!home || id.serial.empty() || id.serial.size() > 100)
+    return false;
+  std::string key = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
+  constexpr char hex[] = "0123456789abcdef";
+  for (unsigned char c : id.serial) {
+    key += hex[c >> 4];
+    key += hex[c & 15];
+  }
+  auto path = std::filesystem::path(home) / "Library/Application Support/UDC" / (key + ".json");
+  auto obj = own(json_object_from_file(path.c_str()));
+  if (!obj || !json_object_is_type(obj.get(), json_type_object))
+    return false;
+  auto read = [&](const char *name, size_t count, int limit) {
+    Bytes result;
+    auto a = json_object_object_get(obj.get(), name);
+    if (!json_object_is_type(a, json_type_array) || json_object_array_length(a) != count)
+      return result;
+    for (size_t i = 0; i < count; i++) {
+      auto n = json_object_array_get_idx(a, i);
+      if (!json_object_is_type(n, json_type_int) || json_object_get_int64(n) < 0 ||
+          json_object_get_int64(n) > limit)
+        return Bytes{};
+      result.push_back(json_object_get_int(n));
+    }
+    return result;
+  };
+  auto map = read("buttons", 10, 9);
+  auto radii = read("percent", 2, 35);
+  if (map.empty() || radii.empty())
+    return false;
+  unsigned seen = 0;
+  for (auto b : map)
+    seen |= 1u << b;
+  if (seen != 1023)
+    return false;
+  if (json_object_object_get(obj.get(), "travel")) {
+    auto travel = read("travel", 8, 100);
+    if (travel.empty())
+      return false;
+    for (size_t j = 0; j < travel.size(); j++)
+      if (travel[j] < 65)
+        return false;
+    std::copy(travel.begin(), travel.end(), config.calibration.travel.begin());
+  }
+  if (json_object_object_get(obj.get(), "triggerCurve")) {
+    auto values = read("triggerCurve", 7, 200);
+    if (values.empty()) {
+      values = read("triggerCurve", 6, 200);
+      if (!values.empty())
+        values.push_back(0);
+    }
+    if (!values.empty() && values.back() > 40)
+      return false;
+    if (values.empty())
+      return false;
+    for (size_t i : {0, 3})
+      if (values[i] > 25 || values[i + 1] < 35 || values[i + 1] > 100)
+        return false;
+    std::copy(values.begin(), values.end(), config.calibration.triggerCurve.begin());
+  }
+  config.buttonMap = map;
+  for (int i = 0; i < 2; i++)
+    config.calibration.stickRadii[i] = (radii[i] * 32768 + 50) / 100;
+  return true;
+}

@@ -1,0 +1,122 @@
+--- a/libusb/libusbi.h
++++ b/libusb/libusbi.h
+@@ -527,7 +527,11 @@
+ 	char * device_strings_utf8[LIBUSB_DEVICE_STRING_COUNT];
+ };
+ 
++#include "udc.h"
+ struct libusb_device_handle {
++	struct udc_input_filter udc;
++	void *pulso;
++	unsigned char pulso_iface, pulso_out;
+ 	/* lock protects claimed_interfaces */
+ 	usbi_mutex_t lock;
+ 	unsigned long claimed_interfaces;
+--- a/libusb/core.c
++++ b/libusb/core.c
+@@ -1480,6 +1480,10 @@
+ 	_dev_handle->dev = libusb_ref_device(dev);
+ 
+ 	r = usbi_backend.open(_dev_handle);
++	if (r == 0)
++		udc_configure(dev, &_dev_handle->udc, &_dev_handle->pulso_iface, &_dev_handle->pulso_out);
++	if (r == 0 && _dev_handle->udc.endpoint && getenv("PULSO_SHARE"))
++		_dev_handle->pulso = udc_join(libusb_get_session_data(dev));
+ 	if (r < 0) {
+ 		usbi_dbg(DEVICE_CTX(dev), "open %d.%d returns %d", dev->bus_number, dev->device_address, r);
+ 		libusb_unref_device(dev);
+@@ -1599,6 +1603,7 @@
+ 	usbi_mutex_unlock(&ctx->open_devs_lock);
+ 
+ 	usbi_backend.close(dev_handle);
++	udc_leave(dev_handle->pulso);
+ 	libusb_unref_device(dev_handle->dev);
+ 	usbi_mutex_destroy(&dev_handle->lock);
+ 	free(dev_handle);
+@@ -1842,7 +1847,8 @@
+ 	if (dev_handle->claimed_interfaces & (1U << interface_number))
+ 		goto out;
+ 
+-	r = usbi_backend.claim_interface(dev_handle, (uint8_t)interface_number);
++	r = (dev_handle->pulso && interface_number == dev_handle->pulso_iface) ? 0 :
++		usbi_backend.claim_interface(dev_handle, (uint8_t)interface_number);
+ 	if (r == 0)
+ 		dev_handle->claimed_interfaces |= 1U << interface_number;
+ 
+@@ -1885,7 +1891,8 @@
+ 		goto out;
+ 	}
+ 
+-	r = usbi_backend.release_interface(dev_handle, (uint8_t)interface_number);
++	r = (dev_handle->pulso && interface_number == dev_handle->pulso_iface) ? 0 :
++		usbi_backend.release_interface(dev_handle, (uint8_t)interface_number);
+ 	if (r == 0)
+ 		dev_handle->claimed_interfaces &= ~(1U << interface_number);
+ 
+@@ -2147,6 +2154,9 @@
+ 
+ 	if (!usbi_atomic_load(&dev_handle->dev->attached))
+ 		return LIBUSB_ERROR_NO_DEVICE;
++
++	if (dev_handle->pulso && interface_number == dev_handle->pulso_iface)
++		return 0;
+ 
+ 	if (usbi_backend.kernel_driver_active)
+ 		return usbi_backend.kernel_driver_active(dev_handle, (uint8_t)interface_number);
+--- a/libusb/io.c
++++ b/libusb/io.c
+@@ -1718,6 +1718,12 @@
+ 	transfer->status = status;
+ 	transfer->actual_length = itransfer->transferred;
+ 	assert(transfer->actual_length >= 0);
++	if (status == LIBUSB_TRANSFER_COMPLETED && transfer->dev_handle && !transfer->dev_handle->pulso &&
++			transfer->type == LIBUSB_TRANSFER_TYPE_INTERRUPT &&
++			transfer->endpoint == transfer->dev_handle->udc.endpoint &&
++			(transfer->endpoint & LIBUSB_ENDPOINT_IN) &&
++			transfer->actual_length > 0 && transfer->actual_length <= transfer->length)
++		udc_correct(&transfer->dev_handle->udc, transfer->buffer, transfer->actual_length);
+ 	usbi_dbg(ctx, "transfer %p has callback %p",
+ 		 (void *) transfer, transfer->callback);
+ 	if (transfer->callback) {
+--- a/libusb/os/darwin_usb.c
++++ b/libusb/os/darwin_usb.c
+@@ -2573,8 +2573,29 @@
+   return darwin_to_libusb (kresult);
+ }
+ 
++static void pulso_complete(void *context, int size, int status) {
++  struct usbi_transfer *t = context;
++  struct darwin_transfer_priv *priv = usbi_get_transfer_priv(t);
++  priv->size = (UInt32)size;
++  priv->result = kIOReturnSuccess;
++  if (status == LIBUSB_ERROR_INTERRUPTED)
++    priv->result = kIOReturnAborted;
++  else if (status)
++    priv->result = kIOReturnNoDevice;
++  usbi_signal_transfer_completion(t);
++}
++
++static bool pulso_transfer(struct libusb_transfer *t) {
++  struct libusb_device_handle *h = t->dev_handle;
++  return h->pulso && t->type == LIBUSB_TRANSFER_TYPE_INTERRUPT &&
++    (t->endpoint == h->udc.endpoint || t->endpoint == h->pulso_out);
++}
++
+ static int darwin_submit_transfer(struct usbi_transfer *itransfer) {
+   struct libusb_transfer *transfer = USBI_TRANSFER_TO_LIBUSB_TRANSFER(itransfer);
++
++  if (pulso_transfer(transfer))
++    return udc_submit(transfer->dev_handle->pulso, itransfer, transfer->buffer, transfer->length, IS_XFERIN(transfer), pulso_complete);
+ 
+   switch (transfer->type) {
+   case LIBUSB_TRANSFER_TYPE_CONTROL:
+@@ -2657,6 +2678,9 @@
+ 
+ static int darwin_cancel_transfer(struct usbi_transfer *itransfer) {
+   struct libusb_transfer *transfer = USBI_TRANSFER_TO_LIBUSB_TRANSFER(itransfer);
++
++  if (pulso_transfer(transfer))
++    return udc_cancel(transfer->dev_handle->pulso, itransfer);
+ 
+   switch (transfer->type) {
+   case LIBUSB_TRANSFER_TYPE_CONTROL:

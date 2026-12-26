@@ -1,0 +1,91 @@
+import SwiftUI
+
+struct LegendView: View {
+  let item: ButtonLegend
+  var color: Color {
+    switch item.ink {
+    case .green: .green
+    case .red: .red
+    case .yellow: .yellow
+    case .blue: .cyan
+    case .pink: .pink
+    case .purple: .purple
+    case .white: .primary
+    }
+  }
+  var body: some View {
+    Label {
+      Text(item.name).fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.8)
+    } icon: {
+      Image(
+        systemName: NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil) == nil
+          ? "circle" : item.symbol
+      ).foregroundStyle(color).font(.title3).frame(width: 23)
+    }
+  }
+}
+
+struct ButtonMap: View {
+  let pad: Pad
+  @Binding var draft: Settings
+  @Binding var highlight: Int
+  @Binding var saved: Bool
+  @AppStorage private var glyph: String
+
+  init(pad: Pad, draft: Binding<Settings>, highlight: Binding<Int>, saved: Binding<Bool>) {
+    self.pad = pad
+    _draft = draft
+    _highlight = highlight
+    _saved = saved
+    _glyph = AppStorage(wrappedValue: pad.defaultGlyph.rawValue, "art.\(pad.vid).\(pad.pid).icon")
+  }
+  var body: some View {
+    let model = Glyph(rawValue: glyph) ?? pad.defaultGlyph
+    let legends = model.buttons
+    let editable = pad.editable && legends.count == draft.buttons.count
+    HStack {
+      Text(editable ? localized("Mesa de mapeo") : localized("Botones del mando")).font(
+        .title2.bold())
+      HelpIcon(.mapping)
+    }
+    Text(
+      editable
+        ? localized("Elige una acción para intercambiar dos botones.")
+        : model.label + localized(" · Referencia visual. Este perfil no permite reasignar botones.")
+    ).foregroundStyle(.secondary)
+    ScrollView {
+      ForEach(legends.indices, id: \.self) { i in
+        HStack {
+          LegendView(item: legends[i]).frame(width: 106, alignment: .leading)
+          if editable {
+            Image(systemName: "arrow.right").foregroundStyle(.secondary)
+            Picker(
+              localized("Acción de ") + legends[i].name,
+              selection: Binding(
+                get: { draft.buttons[i] },
+                set: { value in
+                  draft.assign(i, to: value)
+                  highlight = i
+                  saved = false
+                })
+            ) {
+              ForEach(legends.indices, id: \.self) { j in
+                Label(legends[j].name, systemImage: legends[j].symbol).tag(j)
+              }
+            }.labelsHidden().frame(maxWidth: .infinity)
+          } else {
+            Spacer()
+          }
+        }.padding(6).background(
+          highlight == i ? Color.mint.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 8)
+        ).onHover { if $0 { highlight = i } }
+      }
+    }
+    if editable {
+      Button(localized("Restaurar botones")) {
+        draft.buttons = Settings().buttons
+        saved = false
+      }
+    }
+  }
+}

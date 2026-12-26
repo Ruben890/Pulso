@@ -1,0 +1,17 @@
+func labTests() {
+  precondition(LabSample("0 0") == nil)
+  precondition(LabSample("1 2 0 0 0 0 1 0 0 0 0 1 9 0 0") == nil)
+  var center = CenterCheck()
+  center.record(LabSample("1 0 370 -2055 1099 -2242 0 0 0 0 0 0 8 0 0")!)
+  precondition(center.verdict == .stable)
+  center.record(LabSample("1 0 0 -32768 0 0 0 0 -32768 0 0 0 8 0 0")!)
+  precondition(center.verdict == .moving)
+  var coverage = LabCoverage()
+  for i in 0..<4 {
+    let v = i.isMultiple(of: 2) ? 32767 : -32768
+    let sample = LabSample("125 125000 0 1 2 3 1023 \(v) \(v) \(v) \(v) 1023 \(i*2) 1023 1023")!
+    precondition(sample.raw == [0, 1, 2, 3])
+    coverage.record(sample)
+  }
+  precondition(coverage.rate == 1000 && coverage.complete(10) && !coverage.complete(11))
+}

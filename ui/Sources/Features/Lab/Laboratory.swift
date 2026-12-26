@@ -1,0 +1,126 @@
+import SwiftUI
+
+struct Laboratory: View {
+  @EnvironmentObject var hub: Hub
+  @ObservedObject var lab: LabSession
+  let pad: Pad
+  @State private var showTriggers = false
+  @State private var compare = false
+  @AppStorage var icon: String
+
+  init(pad: Pad, lab: LabSession) {
+    self.pad = pad
+    self.lab = lab
+    _icon = AppStorage(
+      wrappedValue: pad.defaultGlyph.rawValue,
+      AppearanceStore(pad: pad, angle: .front).prefix + "icon")
+  }
+
+  var body: some View {
+    let c = lab.coverage
+    let value = lab.sample
+    let names = (Glyph(rawValue: icon) ?? pad.defaultGlyph).buttons
+    VStack(alignment: .leading, spacing: 16) {
+      HStack {
+        VStack(alignment: .leading) {
+          Text(localized("Laboratorio de mandos")).font(.title.bold())
+          Text(pad.title).foregroundStyle(.secondary)
+        }
+        Spacer()
+        Text(
+          c.rate == 0 || !lab.active
+            ? localized("Sin actividad reciente")
+            : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
+        )
+        .monospacedDigit()
+        HelpIcon(.rate)
+        Button(lab.actionTitle) {
+          if lab.active { lab.stop() } else { lab.start(pad) }
+        }.buttonStyle(.borderedProminent).disabled(!hub.active || hub.saving || lab.starting)
+      }
+      Divider()
+      HStack(spacing: 16) {
+        ForEach(0..<2, id: \.self) { i in
+          StickPlot(
+            title: i == 0 ? localized("Izquierdo") : localized("Derecho"), offset: i * 2,
+            sample: value,
+            radius: hub.settings.percent[i], compare: compare)
+        }
+        Divider()
+        VStack(alignment: .leading, spacing: 12) {
+          Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, pad.buttonCount)).font(
+            .headline)
+          LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
+            ForEach(0..<pad.buttonCount, id: \.self) { i in
+              let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
+              let tested = c.buttons & (1 << i) != 0
+              let mapped = (value?.mapped ?? 0) & (1 << i) != 0
+              HStack(spacing: 3) {
+                if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
+                Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+              }
+              .frame(maxWidth: .infinity).padding(.vertical, 6)
+              .background(
+                mapped ? Color.mint : Color.secondary.opacity(0.12),
+                in: RoundedRectangle(cornerRadius: 7)
+              )
+              .foregroundStyle(mapped ? Color.black : .primary)
+              .overlay(
+                RoundedRectangle(cornerRadius: 7).stroke(
+                  pressed ? Color.orange : .clear, lineWidth: 2))
+            }
+          }
+          Text(
+            localized("Cruceta  ") + ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖", "—"][value?.hat ?? 8]
+              + "   ·   \(c.directions.count)/4"
+          ).font(.headline)
+          ForEach(0..<2, id: \.self) { i in
+            let raw = value?.triggers[i] ?? 0
+            let v = TriggerCurve.output(
+              raw, index: i, values: hub.settings.triggerCurve ?? TriggerCurve.standard,
+              left: value?.triggers[0] ?? 0)
+            TriggerMeter(index: i, raw: raw, output: v, compare: compare)
+          }
+        }.frame(width: 275)
+      }.frame(height: 310)
+      Divider()
+      HStack {
+        Text(
+          localized(
+            "Recorrido · %ld/8 extremos   ·   %ld/2 gatillos", c.travel.count, c.triggers.count))
+        Spacer()
+        HelpIcon(.coverage)
+        Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
+        Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
+        Button(localized("Reportar fallo")) {
+          lab.result(localized("Fallo indicado por el usuario"))
+          lab.stop()
+        }.disabled(!lab.active)
+      }
+      Text(
+        lab.message.isEmpty
+          ? localized(
+            "Gira los sticks, pulsa los botones y aprieta ambos gatillos. Suelta los sticks antes de medir el centro."
+          )
+          : lab.message
+      )
+      .foregroundStyle(lab.failure == nil ? Color.secondary : .orange).fixedSize(
+        horizontal: false, vertical: true)
+      HStack {
+        HelpIcon(.input)
+        Toggle(localized("Comparar con USB"), isOn: $compare).toggleStyle(.switch)
+        Text(
+          compare
+            ? localized("Naranja · USB original     Verde · Salida corregida")
+            : localized("Verde · Salida corregida del perfil"))
+        Spacer()
+        Text(localized("Las apps compatibles pueden seguir usando el mando."))
+      }.font(.caption).foregroundStyle(.secondary)
+    }.padding(24).frame(minWidth: 810, minHeight: 570)
+      .sheet(isPresented: $showTriggers) {
+        TriggerPanel(lab: lab, values: hub.settings.triggerCurve ?? TriggerCurve.standard)
+          .environmentObject(hub)
+      }
+      .onDisappear { lab.stop() }
+  }
+}

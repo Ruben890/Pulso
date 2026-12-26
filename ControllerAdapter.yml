@@ -1,0 +1,34 @@
+name: ControllerAdapter
+targets:
+  ControllerAdapter:
+    type: application
+    platform: macOS
+    deploymentTarget: '27.0'
+    sources:
+      - path: driver/src
+        excludes:
+          - presentation
+          - features/diagnostics
+      - path: driver/tools/controller-adapter.cpp
+      - path: driver/signing
+        buildPhase: none
+      - path: shared/profiles
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.udc.controlleradapter
+        EXECUTABLE_NAME: controller-adapter
+        INFOPLIST_FILE: driver/signing/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: driver/signing/controllerctl.entitlements
+        CODE_SIGN_IDENTITY: Apple Development
+        ENABLE_APP_SANDBOX: NO
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        HEADER_SEARCH_PATHS: '"$(SRCROOT)/driver/src"'
+        SYSTEM_HEADER_SEARCH_PATHS: /opt/homebrew/include
+        OTHER_LDFLAGS: /opt/homebrew/lib/libusb-1.0.a /opt/homebrew/lib/libjson-c.a
+    dependencies:
+      - sdk: Security.framework
+      - sdk: IOKit.framework
+      - sdk: CoreFoundation.framework

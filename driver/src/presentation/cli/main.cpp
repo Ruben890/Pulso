@@ -1,0 +1,124 @@
+#include "domain/protocol/adapter.hpp"
+#include "features/service/service.hpp"
+#include "infrastructure/usb/session.hpp"
+#include <iostream>
+int compatibility();
+using Args = std::vector<std::string>;
+
+namespace {
+int execute(const Args &args) {
+  Profiles profiles;
+  if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
+      args == Args{"profiles", "validate"}) {
+    std::cout << dump(profiles.all) << std::endl;
+    return 0;
+  }
+  if (args == Args{"protocols"}) {
+    for (auto name : names)
+      std::cout << name << "\n";
+    return 0;
+  }
+  if (args == Args{"native", "status"} || args == Args{"virtual", "status"}) {
+    Native().status(args.front() == "virtual");
+    return 0;
+  }
+  if (args == Args{"compatibility"})
+    return compatibility();
+  if (args == Args{"serve"}) {
+    serve();
+    return 0;
+  }
+  Inventory inv(profiles);
+  if (!args.empty() && args[0] == "devices") {
+    bool all = false, json = false, identified = false;
+    for (size_t n = 1; n < args.size(); n++) {
+      if (args[n] == "--all")
+        all = true;
+      else if (args[n] == "--identified")
+        identified = true;
+      else if (args[n] == "--json")
+        json = true;
+      else
+        throw std::runtime_error("Unknown flag");
+    }
+    auto list = array();
+    for (auto &v : inv.devices) {
+      auto &d = v.d;
+      auto &i = d.identity;
+      if (!all && d.protocol == Protocol::Unknown)
+        continue;
+      if (identified && (d.approved || d.state == ControllerConnectionState::Managed))
+        put(v.info, "serial", i.serial);
+      if (json)
+        append(list, v.info);
+      else
+        std::cout << i.id << " " << i.manufacturer << " " << i.product << " " << names[int(d.protocol)] << " "
+                  << json_object_get_string(json_object_object_get(v.info.get(), "status")) << "\n";
+    }
+    if (json)
+      std::cout << dump(list) << std::endl;
+    if (inv.devices.empty())
+      std::cerr << "No USB devices visible. Check sandbox permissions.\n";
+    return 0;
+  }
+  if (args.size() >= 3 && args[args.size() - 2] == "--device") {
+    auto &v = inv.find(args.back());
+    auto &d = v.d;
+    auto &i = d.identity;
+    auto cmd = args.front();
+    if (args.size() == 4 && cmd == "profiles" && args[1] == "generate") {
+      auto j = object();
+      put(j, "vid", i.vid);
+      put(j, "pid", i.pid);
+      put(j, "protocol", names[int(d.protocol)]);
+      json_object_object_add(j.get(), "enabled", json_object_new_boolean(false));
+      std::cout << dump(j) << std::endl;
+      return 0;
+    }
+    if (args.size() != 3)
+      throw std::runtime_error("Invalid arguments");
+    if (cmd == "inspect" || cmd == "diagnose" || cmd == "descriptors" || cmd == "capabilities") {
+      if (cmd == "inspect")
+        put(v.info, "serial", i.serial);
+      if (auto a = probe(d.port); a && d.approved) {
+        auto c = a->capabilities();
+        auto j = object();
+        put(j, "buttons", c.buttons);
+        put(j, "axes", c.axes);
+        put(j, "triggers", c.triggers);
+        put(j, "sticks", c.sticks);
+        put(j, "hat", c.hat);
+        put(v.info, "pendingValidation", j);
+      }
+      std::cout << dump(v.info) << std::endl;
+      return 0;
+    }
+    static const std::map<std::string, Mode> modes{
+        {"share", Mode::Share},   {"lab", Mode::Lab},         {"circle", Mode::Circle},
+        {"center", Mode::Center}, {"monitor", Mode::Monitor}, {"initialize", Mode::Initialize},
+        {"test", Mode::Test},     {"serve", Mode::Serve},     {"capture", Mode::Capture}};
+    if (modes.contains(cmd)) {
+      run(v, modes.at(cmd));
+      return 0;
+    }
+  }
+  throw std::runtime_error(
+      "Usage: controllerctl devices [--all] [--json] | "
+      "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
+      "| "
+      "serve | "
+      "profiles [validate|reload|generate --device ID] | protocols | native|virtual status");
+}
+} // namespace
+
+int main(int argc, char **argv) {
+  try {
+    check(libusb_init_context(nullptr, nullptr, 0));
+    int code = execute({argv + 1, argv + argc});
+    libusb_exit(nullptr);
+    return code;
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << std::endl;
+    return 1;
+  }
+}

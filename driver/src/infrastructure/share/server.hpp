@@ -1,0 +1,30 @@
+#pragma once
+#include "channel.hpp"
+#include <atomic>
+#include <functional>
+#include <mutex>
+#include <span>
+#include <thread>
+#include <vector>
+
+namespace share {
+class Server {
+  sockaddr_un addr;
+  int listener = -1;
+  std::mutex mutex;
+  std::vector<int> clients;
+  Frame latest;
+  std::atomic<bool> idle{false};
+  std::jthread worker;
+  using Writer = std::function<void(std::span<const uint8_t>)>;
+  void serve(std::stop_token stop, Writer write);
+
+public:
+  Server(uint64_t session, Writer write);
+  ~Server();
+
+  bool expired() const { return idle.load(); }
+
+  void publish(std::span<const uint8_t> report, const ControllerState *state);
+};
+} // namespace share

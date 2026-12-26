@@ -1,0 +1,118 @@
+#include "native.hpp"
+#include <IOKit/IOKitLib.h>
+#include <iostream>
+
+namespace {
+int64_t number(CFTypeRef v) {
+  int64_t n = 0;
+  if (v && CFGetTypeID(v) == CFNumberGetTypeID())
+    CFNumberGetValue((CFNumberRef)v, kCFNumberSInt64Type, &n);
+  return n;
+}
+
+std::string stringValue(CFTypeRef v) {
+  char b[1024]{};
+  if (v && CFGetTypeID(v) == CFStringGetTypeID() &&
+      CFStringGetCString((CFStringRef)v, b, sizeof b, kCFStringEncodingUTF8))
+    return b;
+  return {};
+}
+} // namespace
+
+int identify(ControllerIdentity &i, uint64_t session) {
+  io_iterator_t list;
+  if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostDevice"), &list))
+    return 0;
+  int location = 0;
+  while (auto service = IOIteratorNext(list)) {
+    auto get = [&](CFStringRef k, auto convert) {
+      auto v = IORegistryEntryCreateCFProperty(service, k, nullptr, 0);
+      auto result = convert(v);
+      if (v)
+        CFRelease(v);
+      return result;
+    };
+    if (uint64_t(get(CFSTR("sessionID"), number)) == session && get(CFSTR("idVendor"), number) == i.vid &&
+        get(CFSTR("idProduct"), number) == i.pid) {
+      i.product = get(CFSTR("USB Product Name"), stringValue);
+      i.manufacturer = get(CFSTR("USB Vendor Name"), stringValue);
+      i.serial = get(CFSTR("USB Serial Number"), stringValue);
+      location = get(CFSTR("locationID"), number);
+    }
+    IOObjectRelease(service);
+  }
+  IOObjectRelease(list);
+  return location;
+}
+
+Native::Native() {
+  if (!manager)
+    throw std::runtime_error("IOHIDManager unavailable");
+  IOHIDManagerSetDeviceMatching(manager, nullptr);
+  auto set = IOHIDManagerCopyDevices(manager);
+  if (!set)
+    return;
+  std::vector<const void *> devices(CFSetGetCount(set));
+  CFSetGetValues(set, devices.data());
+  for (auto raw : devices) {
+    auto d = (IOHIDDeviceRef)raw;
+    Protocol p{};
+    if (IOHIDDeviceConformsTo(d, 1, 5))
+      p = Protocol::Gamepad;
+    else if (IOHIDDeviceConformsTo(d, 1, 4))
+      p = Protocol::Joystick;
+    else
+      continue;
+    auto prop = [&](CFStringRef k) { return IOHIDDeviceGetProperty(d, k); };
+    auto num = [&](CFStringRef k) { return int(number(prop(k))); };
+    auto name = stringValue(prop(CFSTR("Product")));
+    Pad pad{num(CFSTR("VendorID")),
+            num(CFSTR("ProductID")),
+            num(CFSTR("LocationID")),
+            p,
+            name.starts_with("UDC ") && stringValue(prop(CFSTR("SerialNumber"))).starts_with("UDC-"),
+            object(),
+            d};
+    auto j = pad.info;
+    put(j, "transport", stringValue(prop(CFSTR("Transport"))));
+    put(j, "product", name);
+    put(j, "vid", pad.vid);
+    put(j, "pid", pad.pid);
+    put(j, "location", pad.location);
+    put(j, "type", names[int(p)]);
+    auto data = prop(CFSTR("ReportDescriptor"));
+    if (data && CFGetTypeID(data) == CFDataGetTypeID()) {
+      auto b = (CFDataRef)data;
+      put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), CFDataGetLength(b)));
+    }
+    auto elements = IOHIDDeviceCopyMatchingElements(d, nullptr, 0);
+    if (elements) {
+      int buttons = 0, axes = 0, hat = 0;
+      for (int k = 0; k < CFArrayGetCount(elements); k++) {
+        auto e = (IOHIDElementRef)CFArrayGetValueAtIndex(elements, k);
+        if (IOHIDElementGetType(e) > kIOHIDElementTypeInput_ScanCodes)
+          continue;
+        auto page = IOHIDElementGetUsagePage(e), u = IOHIDElementGetUsage(e);
+        buttons += page == 9;
+        axes += page == 1 && u >= 48 && u <= 56;
+        hat += page == 1 && u == 57;
+      }
+      put(j, "buttons", buttons);
+      put(j, "axes", axes);
+      put(j, "hat", hat);
+      CFRelease(elements);
+    }
+    pads.push_back(pad);
+  }
+  CFRelease(set);
+}
+
+Native::~Native() { CFRelease(manager); }
+
+void Native::status(bool published) {
+  auto a = array();
+  for (auto &p : pads)
+    if (p.published == published)
+      append(a, p.info);
+  std::cout << dump(a) << std::endl;
+}

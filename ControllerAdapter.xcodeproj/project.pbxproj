@@ -1,0 +1,552 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		10CE7664CA3C7065309561D3 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 154B1E98D6F733FF1756C843 /* IOKit.framework */; };
+		1E635F6424EF50C3199CE8C3 /* controller-adapter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E88E9A8B0F511E8FE7FDFE3 /* controller-adapter.cpp */; };
+		248ED8AD7376F4AC79AA153F /* profiles.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3D3D86539A2A415330702EF3 /* profiles.cpp */; };
+		261254D14D7BB273B5B13BA8 /* observer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 36EC7519E5D0E269EB78AFCD /* observer.cpp */; };
+		2C4152664C9D61F5E0F8B975 /* native.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0599D1122CBEB761337B9DAB /* native.cpp */; };
+		2D9E54E13FE18F5723723165 /* discovery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 435FE3DD0A296B02B50515DF /* discovery.cpp */; };
+		33574722067A3A7090C8BE15 /* profiles in Resources */ = {isa = PBXBuildFile; fileRef = 1E06D351B4C8EAB38FB48615 /* profiles */; };
+		512C9070EDF4834D4E1CB638 /* server.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A9C1044A670BFF154508067B /* server.cpp */; };
+		58E8DAC796BD0EC42C4B832F /* access.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2E58F9D4FAB77111094FF195 /* access.cpp */; };
+		6945ACA595EC8C43A9143911 /* monitor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 83E21BC9F551D36C52DE6E82 /* monitor.cpp */; };
+		78096903C9B579B79B5C103B /* gip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32EA21C7203F5D9F83C5E7CF /* gip.cpp */; };
+		8D786C87C2F8EE9D9A037707 /* publisher.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DFDD84E799630E9295DE169C /* publisher.cpp */; };
+		92A86E86668C0079FC4A9FF7 /* service.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 27953A95AEBA5006DA11B933 /* service.cpp */; };
+		9BB41BF3D7B0FFC3A07D63A8 /* session.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1FA5BFC9BA2B5C11572C180D /* session.cpp */; };
+		ABD996F22F1B36283E23506F /* report.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 85866DAA3422CC09DDF15A07 /* report.cpp */; };
+		BD53E5F83EC8CBE8BBD827CC /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FBD8AE6370F09B439B916DE1 /* CoreFoundation.framework */; };
+		C66CDB09B68F669D723D1446 /* x360.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B71C969E368842B8759E4BF9 /* x360.cpp */; };
+		C9E6DFDB2DCB1DCE1681664A /* registry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 04DAA3120EE8C6E28F323C59 /* registry.cpp */; };
+		E389521200C14CD222FA1ECF /* calibration.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3E927984C9D473A7CC93F249 /* calibration.cpp */; };
+		E5AC4349A2DA19B4B918EB57 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4ECE339E0C3D30964C4FDBA /* Security.framework */; };
+		FFF0771B02800B4A28371435 /* configuration.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A742DE967D8A73993C69EAD9 /* configuration.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		04DAA3120EE8C6E28F323C59 /* registry.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = registry.cpp; sourceTree = "<group>"; };
+		0599D1122CBEB761337B9DAB /* native.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = native.cpp; sourceTree = "<group>"; };
+		147AFC6B0B3267FB4081A970 /* ControllerAdapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ControllerAdapter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		14BF43C6F2D6C72621345F90 /* gip_output.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = gip_output.hpp; sourceTree = "<group>"; };
+		154B1E98D6F733FF1756C843 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		1693F61A9E45E26B62B64495 /* bridge.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = bridge.hpp; sourceTree = "<group>"; };
+		1E06D351B4C8EAB38FB48615 /* profiles */ = {isa = PBXFileReference; lastKnownFileType = folder; name = profiles; path = shared/profiles; sourceTree = SOURCE_ROOT; };
+		1FA5BFC9BA2B5C11572C180D /* session.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = session.cpp; sourceTree = "<group>"; };
+		27953A95AEBA5006DA11B933 /* service.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = service.cpp; sourceTree = "<group>"; };
+		2E58F9D4FAB77111094FF195 /* access.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = access.cpp; sourceTree = "<group>"; };
+		32EA21C7203F5D9F83C5E7CF /* gip.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = gip.cpp; sourceTree = "<group>"; };
+		36EC7519E5D0E269EB78AFCD /* observer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = observer.cpp; sourceTree = "<group>"; };
+		3D3D86539A2A415330702EF3 /* profiles.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = profiles.cpp; sourceTree = "<group>"; };
+		3E927984C9D473A7CC93F249 /* calibration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = calibration.cpp; sourceTree = "<group>"; };
+		420C55B006A718CDE11C02A0 /* channel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = channel.hpp; sourceTree = "<group>"; };
+		435FE3DD0A296B02B50515DF /* discovery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = discovery.cpp; sourceTree = "<group>"; };
+		47799B57E097EC81BC8873CE /* profiles.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = profiles.hpp; sourceTree = "<group>"; };
+		56AE8200582E6939305D9E82 /* service.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = service.hpp; sourceTree = "<group>"; };
+		5C303413F570FAAA5C8D9B7A /* calibration.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = calibration.hpp; sourceTree = "<group>"; };
+		6340DBFBCC66BD1FB70F71AC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		79750808E6F2044183A9BAB9 /* adapter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = adapter.hpp; sourceTree = "<group>"; };
+		7AEC868BF09DF2250899BD13 /* access.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = access.hpp; sourceTree = "<group>"; };
+		80C2C1CD0C34D4040A97B1C6 /* observer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = observer.hpp; sourceTree = "<group>"; };
+		83E21BC9F551D36C52DE6E82 /* monitor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = monitor.cpp; sourceTree = "<group>"; };
+		85866DAA3422CC09DDF15A07 /* report.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = report.cpp; sourceTree = "<group>"; };
+		8E88E9A8B0F511E8FE7FDFE3 /* controller-adapter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "controller-adapter.cpp"; sourceTree = "<group>"; };
+		9CBBF32269DF45473A653578 /* controllerctl.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = controllerctl.entitlements; sourceTree = "<group>"; };
+		9D4430FDFE394E79D82698FC /* server.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = server.hpp; sourceTree = "<group>"; };
+		A742DE967D8A73993C69EAD9 /* configuration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = configuration.cpp; sourceTree = "<group>"; };
+		A9C1044A670BFF154508067B /* server.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = server.cpp; sourceTree = "<group>"; };
+		B71C969E368842B8759E4BF9 /* x360.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = x360.cpp; sourceTree = "<group>"; };
+		B761D9858319148ADFE74F49 /* model.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = model.hpp; sourceTree = "<group>"; };
+		B852BD9D0D50AAFD2BF89032 /* session.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = session.hpp; sourceTree = "<group>"; };
+		BBB30F7FF26DCE4BDE933B9F /* discovery.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = discovery.hpp; sourceTree = "<group>"; };
+		C7AA29F0E48DBFD0EAC3D8D6 /* lab.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = lab.hpp; sourceTree = "<group>"; };
+		D4ECE339E0C3D30964C4FDBA /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		DFDD84E799630E9295DE169C /* publisher.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = publisher.cpp; sourceTree = "<group>"; };
+		EDBC74234534DF0060B45FCD /* native.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = native.hpp; sourceTree = "<group>"; };
+		F124ECC87F0E8BE3CF4A9395 /* json.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = json.hpp; sourceTree = "<group>"; };
+		FBD8AE6370F09B439B916DE1 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		21EBA3F2BC18D1B96AC7E869 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E5AC4349A2DA19B4B918EB57 /* Security.framework in Frameworks */,
+				10CE7664CA3C7065309561D3 /* IOKit.framework in Frameworks */,
+				BD53E5F83EC8CBE8BBD827CC /* CoreFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2B3FEF37420E7BF7B71839CE /* hid */ = {
+			isa = PBXGroup;
+			children = (
+				1693F61A9E45E26B62B64495 /* bridge.hpp */,
+				83E21BC9F551D36C52DE6E82 /* monitor.cpp */,
+				0599D1122CBEB761337B9DAB /* native.cpp */,
+				EDBC74234534DF0060B45FCD /* native.hpp */,
+				DFDD84E799630E9295DE169C /* publisher.cpp */,
+				85866DAA3422CC09DDF15A07 /* report.cpp */,
+			);
+			path = hid;
+			sourceTree = "<group>";
+		};
+		3499C92F8EE321AF89B44A28 = {
+			isa = PBXGroup;
+			children = (
+				1E06D351B4C8EAB38FB48615 /* profiles */,
+				BAC95FFDB0EE275898AFBE39 /* signing */,
+				E9E18384B8AC1BE6A337B0C5 /* src */,
+				4CC373AAABF23C0FB6995825 /* tools */,
+				959DADD17C5ABB4759494E88 /* Frameworks */,
+				4A7BAEA87AB12CDFB07AAD6E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3E6954630406B4043CC61DD6 /* json */ = {
+			isa = PBXGroup;
+			children = (
+				F124ECC87F0E8BE3CF4A9395 /* json.hpp */,
+			);
+			path = json;
+			sourceTree = "<group>";
+		};
+		4A7BAEA87AB12CDFB07AAD6E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				147AFC6B0B3267FB4081A970 /* ControllerAdapter.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4CC373AAABF23C0FB6995825 /* tools */ = {
+			isa = PBXGroup;
+			children = (
+				8E88E9A8B0F511E8FE7FDFE3 /* controller-adapter.cpp */,
+			);
+			name = tools;
+			path = driver/tools;
+			sourceTree = "<group>";
+		};
+		77021DD982BB174F33BF5143 /* service */ = {
+			isa = PBXGroup;
+			children = (
+				2E58F9D4FAB77111094FF195 /* access.cpp */,
+				7AEC868BF09DF2250899BD13 /* access.hpp */,
+				27953A95AEBA5006DA11B933 /* service.cpp */,
+				56AE8200582E6939305D9E82 /* service.hpp */,
+			);
+			path = service;
+			sourceTree = "<group>";
+		};
+		787B7511CB2512C57F3D343D /* protocol */ = {
+			isa = PBXGroup;
+			children = (
+				79750808E6F2044183A9BAB9 /* adapter.hpp */,
+				32EA21C7203F5D9F83C5E7CF /* gip.cpp */,
+				04DAA3120EE8C6E28F323C59 /* registry.cpp */,
+				B71C969E368842B8759E4BF9 /* x360.cpp */,
+			);
+			path = protocol;
+			sourceTree = "<group>";
+		};
+		797A5A33583D464EEDC005FF /* domain */ = {
+			isa = PBXGroup;
+			children = (
+				A742DE967D8A73993C69EAD9 /* configuration.cpp */,
+				B761D9858319148ADFE74F49 /* model.hpp */,
+				787B7511CB2512C57F3D343D /* protocol */,
+			);
+			path = domain;
+			sourceTree = "<group>";
+		};
+		8BF25E0B67EFBBDC489E7AE1 /* features */ = {
+			isa = PBXGroup;
+			children = (
+				966B006FBDB9CF506CBCF571 /* calibration */,
+				CFDACD08718E56378F99DE4E /* profiles */,
+				77021DD982BB174F33BF5143 /* service */,
+			);
+			path = features;
+			sourceTree = "<group>";
+		};
+		959DADD17C5ABB4759494E88 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				FBD8AE6370F09B439B916DE1 /* CoreFoundation.framework */,
+				154B1E98D6F733FF1756C843 /* IOKit.framework */,
+				D4ECE339E0C3D30964C4FDBA /* Security.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		966B006FBDB9CF506CBCF571 /* calibration */ = {
+			isa = PBXGroup;
+			children = (
+				3E927984C9D473A7CC93F249 /* calibration.cpp */,
+				5C303413F570FAAA5C8D9B7A /* calibration.hpp */,
+			);
+			path = calibration;
+			sourceTree = "<group>";
+		};
+		BAC95FFDB0EE275898AFBE39 /* signing */ = {
+			isa = PBXGroup;
+			children = (
+				9CBBF32269DF45473A653578 /* controllerctl.entitlements */,
+				6340DBFBCC66BD1FB70F71AC /* Info.plist */,
+			);
+			name = signing;
+			path = driver/signing;
+			sourceTree = "<group>";
+		};
+		C47890683C9050C448044C94 /* infrastructure */ = {
+			isa = PBXGroup;
+			children = (
+				2B3FEF37420E7BF7B71839CE /* hid */,
+				3E6954630406B4043CC61DD6 /* json */,
+				CD82801C4943FC4446CCC7F1 /* share */,
+				D2C859BD2674682CEDCC8C56 /* usb */,
+			);
+			path = infrastructure;
+			sourceTree = "<group>";
+		};
+		CD82801C4943FC4446CCC7F1 /* share */ = {
+			isa = PBXGroup;
+			children = (
+				420C55B006A718CDE11C02A0 /* channel.hpp */,
+				14BF43C6F2D6C72621345F90 /* gip_output.hpp */,
+				36EC7519E5D0E269EB78AFCD /* observer.cpp */,
+				80C2C1CD0C34D4040A97B1C6 /* observer.hpp */,
+				A9C1044A670BFF154508067B /* server.cpp */,
+				9D4430FDFE394E79D82698FC /* server.hpp */,
+			);
+			path = share;
+			sourceTree = "<group>";
+		};
+		CFDACD08718E56378F99DE4E /* profiles */ = {
+			isa = PBXGroup;
+			children = (
+				3D3D86539A2A415330702EF3 /* profiles.cpp */,
+				47799B57E097EC81BC8873CE /* profiles.hpp */,
+			);
+			path = profiles;
+			sourceTree = "<group>";
+		};
+		D2C859BD2674682CEDCC8C56 /* usb */ = {
+			isa = PBXGroup;
+			children = (
+				435FE3DD0A296B02B50515DF /* discovery.cpp */,
+				BBB30F7FF26DCE4BDE933B9F /* discovery.hpp */,
+				C7AA29F0E48DBFD0EAC3D8D6 /* lab.hpp */,
+				1FA5BFC9BA2B5C11572C180D /* session.cpp */,
+				B852BD9D0D50AAFD2BF89032 /* session.hpp */,
+			);
+			path = usb;
+			sourceTree = "<group>";
+		};
+		E9E18384B8AC1BE6A337B0C5 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				797A5A33583D464EEDC005FF /* domain */,
+				8BF25E0B67EFBBDC489E7AE1 /* features */,
+				C47890683C9050C448044C94 /* infrastructure */,
+			);
+			name = src;
+			path = driver/src;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EAA064F583A8A5B5F56A2BEC /* ControllerAdapter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3FAE508A4A7F54126F7F16E /* Build configuration list for PBXNativeTarget "ControllerAdapter" */;
+			buildPhases = (
+				65079BA3FFA86EA3E292A2DC /* Sources */,
+				3FD58830488F3BF5BFEDB3ED /* Resources */,
+				21EBA3F2BC18D1B96AC7E869 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ControllerAdapter;
+			packageProductDependencies = (
+			);
+			productName = ControllerAdapter;
+			productReference = 147AFC6B0B3267FB4081A970 /* ControllerAdapter.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		99BCFA07FD245A12648F4018 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					EAA064F583A8A5B5F56A2BEC = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0D9BBA78A36B0F98A1160D12 /* Build configuration list for PBXProject "ControllerAdapter" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3499C92F8EE321AF89B44A28;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4A7BAEA87AB12CDFB07AAD6E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EAA064F583A8A5B5F56A2BEC /* ControllerAdapter */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3FD58830488F3BF5BFEDB3ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				33574722067A3A7090C8BE15 /* profiles in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		65079BA3FFA86EA3E292A2DC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58E8DAC796BD0EC42C4B832F /* access.cpp in Sources */,
+				E389521200C14CD222FA1ECF /* calibration.cpp in Sources */,
+				FFF0771B02800B4A28371435 /* configuration.cpp in Sources */,
+				1E635F6424EF50C3199CE8C3 /* controller-adapter.cpp in Sources */,
+				2D9E54E13FE18F5723723165 /* discovery.cpp in Sources */,
+				78096903C9B579B79B5C103B /* gip.cpp in Sources */,
+				6945ACA595EC8C43A9143911 /* monitor.cpp in Sources */,
+				2C4152664C9D61F5E0F8B975 /* native.cpp in Sources */,
+				261254D14D7BB273B5B13BA8 /* observer.cpp in Sources */,
+				248ED8AD7376F4AC79AA153F /* profiles.cpp in Sources */,
+				8D786C87C2F8EE9D9A037707 /* publisher.cpp in Sources */,
+				C9E6DFDB2DCB1DCE1681664A /* registry.cpp in Sources */,
+				ABD996F22F1B36283E23506F /* report.cpp in Sources */,
+				512C9070EDF4834D4E1CB638 /* server.cpp in Sources */,
+				92A86E86668C0079FC4A9FF7 /* service.cpp in Sources */,
+				9BB41BF3D7B0FFC3A07D63A8 /* session.cpp in Sources */,
+				C66CDB09B68F669D723D1446 /* x360.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		7BDFEFC7FD0DC29403F8FCBE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CODE_SIGN_ENTITLEMENTS = driver/signing/controllerctl.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				EXECUTABLE_NAME = "controller-adapter";
+				HEADER_SEARCH_PATHS = "\"$(SRCROOT)/driver/src\"";
+				INFOPLIST_FILE = driver/signing/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "/opt/homebrew/lib/libusb-1.0.a /opt/homebrew/lib/libjson-c.a";
+				PRODUCT_BUNDLE_IDENTIFIER = local.udc.controlleradapter;
+				SDKROOT = macosx;
+				SYSTEM_HEADER_SEARCH_PATHS = /opt/homebrew/include;
+			};
+			name = Release;
+		};
+		A5E355DB9B0B8ADCF8B7A013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BE56BE9E64833486BC4C5F00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CODE_SIGN_ENTITLEMENTS = driver/signing/controllerctl.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				EXECUTABLE_NAME = "controller-adapter";
+				HEADER_SEARCH_PATHS = "\"$(SRCROOT)/driver/src\"";
+				INFOPLIST_FILE = driver/signing/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "/opt/homebrew/lib/libusb-1.0.a /opt/homebrew/lib/libjson-c.a";
+				PRODUCT_BUNDLE_IDENTIFIER = local.udc.controlleradapter;
+				SDKROOT = macosx;
+				SYSTEM_HEADER_SEARCH_PATHS = /opt/homebrew/include;
+			};
+			name = Debug;
+		};
+		DC8E494BE947DE80ABDBE514 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0D9BBA78A36B0F98A1160D12 /* Build configuration list for PBXProject "ControllerAdapter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A5E355DB9B0B8ADCF8B7A013 /* Debug */,
+				DC8E494BE947DE80ABDBE514 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3FAE508A4A7F54126F7F16E /* Build configuration list for PBXNativeTarget "ControllerAdapter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE56BE9E64833486BC4C5F00 /* Debug */,
+				7BDFEFC7FD0DC29403F8FCBE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 99BCFA07FD245A12648F4018 /* Project object */;
+}

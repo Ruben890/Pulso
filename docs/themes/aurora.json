@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Aurora",
+  "pattern": "stripes",
+  "shell": "#1C3480",
+  "grip": "#23CFC4",
+  "accent": "#CC8EFF",
+  "opacity": 85
+}
