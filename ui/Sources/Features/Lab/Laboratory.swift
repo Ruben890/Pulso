@@ -68,7 +68,7 @@ struct Laboratory: View {
           HStack {
             Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, displayedButtons.count))
               .font(.headline)
-            if !pad.rearControls.isEmpty {
+            if !pad.rearControls.isEmpty || !Settings.observedExtraButtons(c.buttons).isEmpty {
               RearControlPreview(pad: pad, lab: lab)
             }
             ExtraButtonMenu(pad: pad, mask: c.buttons)

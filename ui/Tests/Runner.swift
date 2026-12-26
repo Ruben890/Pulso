@@ -2,6 +2,7 @@ import Foundation
 
 @main struct Runner {
   static func main() async throws {
+    placementTests()
     auxiliaryControlTests()
     accessoryPowerTests()
     transportTests()

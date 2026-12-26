@@ -1,5 +1,6 @@
 struct AuxiliaryControl: Identifiable {
   let id: String
+  var identity: String { input.map { String($0) } ?? id }
   let x, y: Double
   let input: Int?
 

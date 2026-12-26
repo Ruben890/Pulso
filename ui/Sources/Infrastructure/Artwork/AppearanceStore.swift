@@ -1,21 +1,5 @@
 import Foundation
 
-enum Angle: String, CaseIterable {
-  case front = "Frente"
-  case top = "Superior"
-  case back = "Atrás"
-  case side = "Lateral"
-
-  var suffix: String {
-    switch self {
-    case .front: ""
-    case .top: "Top"
-    case .back: "Back"
-    case .side: "Side"
-    }
-  }
-}
-
 struct AppearanceStore {
   let pad: Pad
   let angle: Angle
