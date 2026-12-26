@@ -42,3 +42,13 @@ La prueba de datos no comprueba la cadena de certificados ni concede permisos de
 `build/controllerctl transport` y `build/controllerctl protocol` permiten revisar las interfaces observadas.
 
 Para medir el procesamiento local de reportes, ejecuta `build/controllerctl benchmark`. La medición excluye el transporte y el juego.
+
+## Fuzzing con LLVM
+
+Usa `make libfuzzer FUZZ_RUNS=100000`. Si Xcode carece de libclang_rt.fuzzer_osx.a,
+indica `FUZZ_ENGINE=/ruta/libFuzzer.a` en la misma orden. Para LLVM 21.1.0, desde
+`compiler-rt/lib/fuzzer` de las fuentes oficiales, compila el motor en un directorio limpio
+con `clang++ -std=c++20 -fsanitize=address -O1 -g -c Fuzzer*.cpp` y
+`ar rcs libFuzzer.a Fuzzer*.o`. Usa el mismo compilador y arquitectura para Pulso.
+El objetivo instrumenta los parsers con cobertura, ASan y UBSan. Los casos que causen
+un fallo se conservan en build para reproducirlos antes de añadir una prueba de regresión.

@@ -110,9 +110,12 @@ sanitize: | build
 	$(CXX) $(CXXFLAGS) -O1 -g -fno-omit-frame-pointer -fsanitize=$(SANITIZER) -fno-sanitize-recover=all driver/compatibility/usb/filter.cpp $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(wildcard driver/tests/*.cpp) $(LDLIBS) -o build/tests-$(SANITIZER)
 	build/tests-$(SANITIZER)
 
+FUZZ_RUNS ?= 20000
+FUZZ_ENGINE ?=
+FUZZ_SANITIZER = $(if $(FUZZ_ENGINE),fuzzer-no-link,fuzzer)
 libfuzzer: | build
-	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=fuzzer,address,undefined driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp -o build/fuzz-parsers
-	build/fuzz-parsers -runs=20000 -max_len=2048
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=$(FUZZ_SANITIZER),address,undefined -fno-sanitize-recover=all driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp $(FUZZ_ENGINE) -o build/fuzz-parsers
+	build/fuzz-parsers -artifact_prefix=build/ -runs=$(FUZZ_RUNS) -max_len=2048
 
 fuzz: | build
 	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp -o build/mutate-parsers
