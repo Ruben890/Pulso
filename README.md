@@ -156,6 +156,8 @@ La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions]
 
 ## Diagnóstico local
 
+En **Ajustes → Informe de diagnóstico → Exportar informe…**, elige dónde guardar el JSON. El archivo incluye modelo, protocolo, transporte y permisos de la herramienta. No se envía automáticamente.
+
 `build/controllerctl doctor` y `build/controllerctl export-diagnostics` producen JSON con interfaces reconocidas, modelos VID/PID, transporte, protocolo, perfiles habilitados y cantidad publicada. Se excluyen nombres, rutas, números de serie, direcciones, IDs de sesión y reportes. Revisa el resultado antes de compartirlo. `build/controllerctl permissions` solo inspecciona el permiso HID del proceso CLI. Para el helper utiliza la [guía de firma](docs/driverkit.md).
 
 ## Compatibilidad

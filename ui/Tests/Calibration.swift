@@ -2,6 +2,7 @@ import Foundation
 
 func calibrationTests() throws {
   try quietCenterTests()
+  try malformedCalibrationTests()
   var value = Settings()
   let center = Data(String(repeating: "100 20 -90 100\n", count: 100).utf8)
   try value.center(center)
@@ -38,4 +39,17 @@ private func quietCenterTests() throws {
     } catch CenterFailure.unstable {}
   }
   precondition(value.percent == [9, 8])
+}
+
+private func malformedCalibrationTests() throws {
+  var value = Settings()
+  let original = value.percent
+  for raw in ["0 x 0 0 0", "0 0 0 0 65536", "-32769 1 2 3", "1 2 3", "0 0 0 0 0"] {
+    do {
+      try value.center(Data(String(repeating: raw + "\n", count: 10).utf8))
+      preconditionFailure()
+    } catch CenterFailure.insufficient {}
+  }
+  precondition(value.percent == original)
+  precondition(CalibrationSample.axes("-32768 32767 0 0 ") == [-32768, 32767, 0, 0])
 }

@@ -178,12 +178,18 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     if (useGip) {
       session.write(i, engine.receive({b.data(), size_t(n)}));
       if (engine.status() == gipusb::Stage::Recovering) {
+        if (publisher.active())
+          publisher.send({});
+        if (mode == Mode::Lab)
+          stream.send({}, {});
         session.write(i, engine.start());
         engine.started();
       }
       session.write(i, engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
+    if (useGip && !sampling && mode != Mode::Share)
+      s = engine.mergeGuide(s);
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);
       continue;
@@ -199,18 +205,25 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       continue;
     }
     reload.apply(v.d.config);
+    auto outputState = calibrated(*s, v.d.config);
+    if (useGip && v.d.config.buttonMap.size() <= 10)
+      outputState.buttons |= s->buttons & gipusb::Engine::guideMask;
     if (mode == Mode::Lab) {
-      stream.send(*s, calibrated(*s, v.d.config));
+      stream.send(*s, outputState);
       continue;
     }
-    *s = calibrated(*s, v.d.config);
+    *s = outputState;
     if (mode == Mode::Share) {
       server->publish({b.data(), size_t(n)}, &*s);
       continue;
     }
     if (mode == Mode::Serve) {
-      if (!publisher.active())
-        publisher.start(v.d.identity, a->capabilities(), vibration);
+      if (!publisher.active()) {
+        auto caps = a->capabilities();
+        if (useGip)
+          caps.buttons = 11;
+        publisher.start(v.d.identity, caps, vibration);
+      }
       publisher.send(*s);
       if (server)
         server->publish({b.data(), size_t(n)}, &*s);

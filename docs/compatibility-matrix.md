@@ -33,3 +33,10 @@ macOS 27.3 arm64. Un Microsoft Xbox Wireless Controller 045E:0B13 por Bluetooth 
 | PowerA 20D6:200C                 | Validación del reporte virtual experimental            | Autorización, vibración y parada física                                  |
 
 Para cada modelo registrar firmware, versión del sistema, interfaz y controles. Repetir con dos unidades del mismo modelo. Asignar radios y mapas distintos, invertir el orden de reconexión y comprobar que cada perfil conserva su unidad. Registrar por separado Steam, Ryujinx, RPCS3, RetroArch, PCSX2 y navegador. En cada consumidor comprobar un único dispositivo por mando, movimiento, neutralidad al desconectar, restauración tras suspensión y ausencia de entradas dobles. Todos estos juegos y Gamepad API quedan pendientes en esta ronda.
+
+## Alcance de las pruebas de protocolo
+
+- Xbox BLE 045E:0B13. Probados el filtro de capacidad de salida, el pulso y el intento de parada ante error mediante pruebas unitarias. Falta confirmar la respuesta física en [Bluetooth](bluetooth.md).
+- DualShock 4 y DualSense. El monitor reconoce movimiento, dos contactos y nivel estimado de batería en reportes completos. Falta contrastar los datos en mandos reales por [USB y Bluetooth](protocols.md).
+- GIP. El botón Guía conserva los ejes previos y se libera por sesión en las pruebas. Falta comprobar el botón físico y la publicación virtual.
+- HID genérico. Los selectores de botones se leen por ID de reporte. El monitor conserva usos por encima de 16. El estado de juego actual representa hasta 16 botones.

@@ -16,8 +16,7 @@ extension Settings {
     var moving = 0
     var simultaneous = 0
     for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
-      let axes = line.split(separator: " ").compactMap { Int16($0).map(Double.init) }
-      guard axes.count == 4 else { continue }
+      guard let axes = CalibrationSample.axes(line) else { continue }
       let x = axes[index]
       let y = axes[index + 1]
       guard hypot(x, y) > 21000 else { continue }
@@ -32,6 +31,7 @@ extension Settings {
     }
     guard simultaneous * 10 < moving else { throw CalibrationError.wrongStick }
     var result = travel ?? Array(repeating: 100, count: 8)
+    guard result.count == 8 else { throw CalibrationError.incomplete }
     for i in 0..<4 { result[index * 2 + i] = min(100, Int(ceil(limits[i] / 327.68))) }
     travel = result
     measured = true

@@ -66,7 +66,7 @@ import SwiftUI
       result(
         localized(
           "Parcial · %ld/%ld botones · %ld/8 extremos · %ld/2 gatillos · %ld/4 direcciones",
-          coverage.buttons.nonzeroBitCount, current.buttonCount, coverage.travel.count,
+          coverage.testedButtons(current.buttonCount), current.buttonCount, coverage.travel.count,
           coverage.triggers.count, coverage.directions.count)
       )
     }

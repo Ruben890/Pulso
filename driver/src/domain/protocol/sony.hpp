@@ -1,5 +1,6 @@
 #pragma once
 #include "adapter.hpp"
+#include <algorithm>
 
 namespace sony {
 enum class Family { Other, DualShock4, DualSense };
@@ -34,13 +35,40 @@ inline bool checksum(std::span<const uint8_t> data) {
   return ~crc == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
 }
 
-inline std::optional<ControllerState> bluetooth(Family model, std::span<const uint8_t> data) {
+enum class Link { USB, Bluetooth };
+
+struct Touch {
+  bool active{};
+  uint8_t id{};
+  uint16_t x{}, y{};
+};
+
+struct Reading {
+  ControllerState input;
+  std::array<int16_t, 3> gyro{}, acceleration{};
+  std::array<Touch, 2> contacts{};
+  std::optional<unsigned> battery;
+  bool extended{};
+};
+
+inline std::optional<Reading> decode(Family model, Link link, std::span<const uint8_t> data) {
   if (model == Family::Other || data.empty())
     return {};
   size_t trigger = 7, buttons = 4;
-  if (data[0] == 1 && data.size() == 10) {
+  Reading reading{};
+  if (link == Link::USB) {
+    if (data.size() != 64 || data[0] != 1)
+      return {};
+    data = data.subspan(1);
+    if (model == Family::DualSense) {
+      trigger = 4;
+      buttons = 7;
+    }
+    reading.extended = true;
+  } else if (data[0] == 1 && data.size() == 10) {
     data = data.subspan(1);
   } else if (checksum(data)) {
+    reading.extended = true;
     if (model == Family::DualShock4 && data[0] == 17 && (data[1] & 128)) {
       data = data.subspan(3);
     } else if (model == Family::DualSense && data[0] == 49) {
@@ -53,7 +81,7 @@ inline std::optional<ControllerState> bluetooth(Family model, std::span<const ui
   } else {
     return {};
   }
-  ControllerState state;
+  auto &state = reading.input;
   state.hat = data[buttons] & 15;
   if (state.hat > 8)
     return {};
@@ -67,6 +95,36 @@ inline std::optional<ControllerState> bluetooth(Family model, std::span<const ui
   }
   for (size_t i = 0; i < 2; ++i)
     state.triggers[i] = data[trigger + i] * 1023 / 255;
-  return state;
+  if (!reading.extended)
+    return reading;
+  const bool ds4 = model == Family::DualShock4;
+  const size_t motion = ds4 ? 12 : 15;
+  for (size_t i = 0; i < 3; ++i) {
+    reading.gyro[i] = int16_t(word(data, motion + 2 * i));
+    reading.acceleration[i] = int16_t(word(data, motion + 6 + 2 * i));
+  }
+  const auto power = data[ds4 ? 29 : 52];
+  const unsigned level = power & 15;
+  const unsigned status = ds4 ? ((power >> 4) & 1) : (power >> 4);
+  if (status == 2 || (ds4 && status == 1 && level == 11))
+    reading.battery = 100;
+  else if (status < 2 && level <= 10)
+    reading.battery = std::min(100u, 10 * level + 5);
+  if (!ds4 || data[32]) {
+    for (size_t i = 0; i < 2; ++i) {
+      const auto pos = (ds4 ? 34 : 32) + i * 4;
+      reading.contacts[i] = {!(data[pos] & 128), uint8_t(data[pos] & 127),
+                             uint16_t(data[pos + 1] | ((data[pos + 2] & 15) << 8)),
+                             uint16_t((data[pos + 2] >> 4) | (data[pos + 3] << 4))};
+    }
+  }
+  return reading;
+}
+
+inline std::optional<ControllerState> bluetooth(Family model, std::span<const uint8_t> data) {
+  auto reading = decode(model, Link::Bluetooth, data);
+  if (!reading)
+    return {};
+  return reading->input;
 }
 } // namespace sony

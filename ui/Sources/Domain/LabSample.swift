@@ -12,7 +12,8 @@ struct LabSample {
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
-    guard parts.count == 15, v.count == 15, v[0] > 0, v[1] >= 0,
+    guard parts.count == 15, v.count == 15, v[0] > 0, UInt32(exactly: v[0]) != nil,
+      UInt32(exactly: v[1]) != nil, UInt16(exactly: v[6]) != nil, UInt16(exactly: v[11]) != nil,
       (0...8).contains(v[12]), v[13...14].allSatisfy({ (0...1023).contains($0) }),
       [2, 3, 4, 5, 7, 8, 9, 10].allSatisfy({ Int16(exactly: v[$0]) != nil })
     else { return nil }
@@ -60,8 +61,13 @@ struct LabCoverage {
     }
   }
 
+  func testedButtons(_ total: Int) -> Int {
+    guard (1...16).contains(total) else { return 0 }
+    return (buttons & ((1 << total) - 1)).nonzeroBitCount
+  }
+
   func complete(_ total: Int) -> Bool {
-    buttons.nonzeroBitCount >= total && directions.count == 4 && triggers.count == 2
+    total > 0 && testedButtons(total) == total && directions.count == 4 && triggers.count == 2
       && travel.count == 8
   }
 }

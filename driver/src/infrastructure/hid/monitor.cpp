@@ -1,4 +1,5 @@
 #include "domain/protocol/hid_descriptor.hpp"
+#include "domain/protocol/sony.hpp"
 #include "native.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -7,16 +8,39 @@ namespace {
 struct Reader {
   bool received{};
   bool once;
+  sony::Family model;
+  sony::Link link;
+  bool failed{};
   std::optional<hid::Layout> layout;
 };
 
-void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uint8_t *bytes, CFIndex size) {
-  if (result || size <= 0)
+void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uint8_t *bytes,
+           CFIndex size) noexcept try {
+  if (result || !ctx || !bytes || size <= 0 || size > 65536 || id > 255)
     return;
   auto &r = *static_cast<Reader *>(ctx);
   r.received = true;
   std::cout << "report=" << id << " " << hexBytes(bytes, size) << std::endl;
-  if (r.layout && id < 256 && r.layout->bits[id]) {
+  if (r.model != sony::Family::Other) {
+    std::span<const uint8_t> raw(bytes, size_t(size));
+    std::array<uint8_t, 78> prefixed{};
+    if (id && (size == 63 || size == 77 || size == 9)) {
+      prefixed[0] = uint8_t(id);
+      std::copy(raw.begin(), raw.end(), prefixed.begin() + 1);
+      raw = {prefixed.data(), size_t(size + 1)};
+    }
+    if (auto reading = sony::decode(r.model, r.link, raw); reading && reading->extended) {
+      for (size_t i = 0; i < 3; ++i)
+        std::cout << "axis=" << i << " gyroRaw=" << reading->gyro[i]
+                  << " accelerationRaw=" << reading->acceleration[i] << '\n';
+      for (auto touch : reading->contacts)
+        if (touch.active)
+          std::cout << "touch=" << unsigned(touch.id) << " x=" << touch.x << " y=" << touch.y << '\n';
+      if (reading->battery)
+        std::cout << "batteryEstimate=" << *reading->battery << '\n';
+    }
+  }
+  if (r.layout && r.layout->bits[id]) {
     auto length = (r.layout->bits[id] + 7) / 8;
     std::span<const uint8_t> data(bytes, size_t(size));
     Bytes prefixed;
@@ -33,18 +57,27 @@ void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uin
         if (auto value = field.read(data))
           std::cout << "usage=" << field.usage << " value=" << *value << "\n";
       }
+      for (const auto &array : r.layout->arrays)
+        if (array.first.id == id)
+          array.visit(data, [](uint32_t usage) { std::cout << "usage=" << usage << " selected\n"; });
       std::cout.flush();
     }
   }
   if (r.once)
     CFRunLoopStop(CFRunLoopGetCurrent());
+} catch (...) {
+
+  if (ctx)
+    static_cast<Reader *>(ctx)->failed = true;
+  CFRunLoopStop(CFRunLoopGetCurrent());
 }
 
 void removed(void *, IOReturn, void *) { CFRunLoopStop(CFRunLoopGetCurrent()); }
 } // namespace
 
-void observe(IOHIDDeviceRef d, bool once) {
-  Reader reader{false, once, {}};
+void observe(IOHIDDeviceRef d, bool once, int vid, int pid, bool bluetooth) {
+  Reader reader{false, once, sony::family(vid, pid), bluetooth ? sony::Link::Bluetooth : sony::Link::USB,
+                false, {}};
   auto descriptor = IOHIDDeviceGetProperty(d, CFSTR("ReportDescriptor"));
   if (descriptor && CFGetTypeID(descriptor) == CFDataGetTypeID()) {
     auto data = static_cast<CFDataRef>(descriptor);
@@ -63,6 +96,8 @@ void observe(IOHIDDeviceRef d, bool once) {
     CFRunLoopRun();
   IOHIDDeviceUnscheduleFromRunLoop(d, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(d, 0);
+  if (reader.failed)
+    throw std::runtime_error("HID monitor error");
   if (!reader.received)
     throw std::runtime_error("No native HID input observed");
 }

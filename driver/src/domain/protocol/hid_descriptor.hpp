@@ -31,7 +31,36 @@ struct Field {
   }
 };
 
+struct SelectorArray {
+  Field first;
+  unsigned count;
+  std::vector<uint32_t> usages;
+  bool nullState;
+
+  template <class Emit> bool visit(std::span<const uint8_t> report, Emit emit) const {
+    auto slot = first;
+    for (unsigned i = 0; i < count; ++i, slot.offset += slot.width) {
+      auto raw = slot.read(report);
+      if (!raw)
+        return false;
+      if (*raw < slot.minimum || *raw > slot.maximum) {
+        if (nullState)
+          continue;
+        return false;
+      }
+      auto index = size_t(*raw - slot.minimum);
+      if (index >= usages.size())
+        return false;
+      if (usages[index] & 0xffff)
+        emit(usages[index]);
+    }
+    return true;
+  }
+};
+
 struct Layout {
+  std::vector<SelectorArray> arrays;
+  std::array<unsigned, 256> outputBits{}, featureBits{};
   std::vector<Field> fields;
   std::array<unsigned, 256> bits{};
   ControllerCapabilities capabilities{};
@@ -72,6 +101,7 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
   std::optional<uint32_t> first;
   Layout out;
   unsigned depth = 0;
+  size_t selectors = 0, slots = 0;
   bool pad = false, numbered = false;
   while (!bytes.empty()) {
     auto prefix = bytes[0];
@@ -113,7 +143,7 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       g.count = value;
       break;
     case Item::Id:
-      if (!value || value > 255 || out.bits[0])
+      if (n != 1 || !value || out.bits[0] || out.outputBits[0] || out.featureBits[0])
         return {};
       numbered = true;
       g.id = value;
@@ -135,10 +165,13 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       usages.push_back(usage);
       break;
     case Item::UsageMin:
+      if (first)
+        return {};
       first = usage;
       break;
     case Item::UsageMax:
-      if (!first || usage < *first || usage - *first >= 1024 - usages.size())
+      if (!first || (usage >> 16) != (*first >> 16) || usage < *first ||
+          usage - *first >= 1024 - usages.size())
         return {};
       for (unsigned i = 0; i <= usage - *first; i++)
         usages.push_back(*first + i);
@@ -159,16 +192,41 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
         pad = false;
       break;
     case Item::Feature:
-    case Item::Output:
-      if (!depth || !g.width || !g.count || g.width > 32 || g.count > 1024 || (numbered && !g.id))
+    case Item::Output: {
+      if (first || !depth || !g.width || !g.count || g.width > 32 || g.count > 1024 || (numbered && !g.id))
+        return {};
+      auto &bits = (Item(prefix & 252) == Item::Output ? out.outputBits : out.featureBits)[g.id];
+      bits += g.width * g.count;
+      if (bits > 65536)
         return {};
       break;
+    }
     case Item::Input: {
       if (first || !depth || !g.width || g.width > 32 || !g.count || g.count > 1024 || (numbered && !g.id))
         return {};
       auto &offset = out.bits[g.id];
       if (offset + g.width * g.count > 65536)
         return {};
+      if (pad && !(value & 1) && !usages.empty()) {
+        if (g.maximum < g.minimum || g.physicalMax < g.physicalMin)
+          return {};
+        const auto limit = int64_t{1} << (g.width - unsigned(g.minimum < 0));
+        if (g.maximum >= limit || g.minimum < -limit)
+          return {};
+      }
+      if (pad && !(value & 7) && !usages.empty()) {
+        selectors += usages.size();
+        slots += g.count;
+        if (selectors > 1024 || slots > 1024)
+          return {};
+        for (auto u : usages)
+          out.capabilities.buttons += (u >> 16) == 9 && (u & 0xffff);
+        out.arrays.push_back(
+            {{0, offset, g.width, g.id, g.minimum, g.maximum, g.physicalMin, g.physicalMax, false},
+             g.count,
+             usages,
+             bool(value & 64)});
+      }
       if (pad && (value & 3) == 2 && !usages.empty()) {
         if (g.maximum < g.minimum || out.fields.size() + g.count > 1024)
           return {};
@@ -193,7 +251,7 @@ inline std::optional<Layout> parse(std::span<const uint8_t> bytes) {
       first.reset();
     }
   }
-  if (first || !usages.empty() || depth || !stack.empty() || out.fields.empty())
+  if (first || !usages.empty() || depth || !stack.empty() || (out.fields.empty() && out.arrays.empty()))
     return {};
   out.capabilities.evidence = Evidence::Detected;
   return out;

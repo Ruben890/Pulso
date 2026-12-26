@@ -6,9 +6,14 @@
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   std::span<const uint8_t> bytes(data, size);
-  if (auto layout = hid::parse(bytes))
+  if (auto layout = hid::parse(bytes)) {
     for (auto &field : layout->fields)
       (void)field.read(bytes);
+    for (auto &array : layout->arrays)
+      (void)array.visit(bytes, [](uint32_t) {});
+  }
+  for (auto model : {sony::Family::DualSense, sony::Family::DualShock4})
+    (void)sony::decode(model, sony::Link::USB, bytes);
   (void)sony::bluetooth(sony::Family::DualSense, bytes);
   (void)sony::bluetooth(sony::Family::DualShock4, bytes);
   (void)nintendo::decode(nintendo::Model::Pro, bytes);

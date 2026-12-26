@@ -17,6 +17,31 @@ void sonyTests() {
     assert(state && state->hat == 8 && state->buttons == 1 && state->triggers[0] == 1023);
     for (size_t n = 0; n < report.size(); ++n)
       assert(!bluetooth(model, {report.data(), n}));
+    auto usb = Bytes(64);
+    usb[0] = 1;
+    bool ds4 = model == Family::DualShock4;
+    usb[ds4 ? 5 : 8] = 8;
+    usb[ds4 ? 13 : 16] = 0xff;
+    usb[ds4 ? 14 : 17] = 0xff;
+    usb[ds4 ? 19 : 22] = 42;
+    usb[ds4 ? 30 : 53] = 5;
+    if (ds4)
+      usb[33] = 1;
+    auto pos = ds4 ? 35 : 33;
+    usb[pos] = 3;
+    usb[pos + 1] = 1;
+    usb[pos + 2] = 0x21;
+    usb[pos + 3] = 3;
+    usb[pos + 4] = 128;
+    auto reading = decode(model, Link::USB, usb);
+    assert(reading && reading->extended && reading->gyro[0] == -1 && reading->acceleration[0] == 42);
+    assert(reading->battery == 55 && reading->contacts[0].active && !reading->contacts[1].active);
+    assert(reading->contacts[0].x == 257 && reading->contacts[0].y == 50);
+    assert(!bluetooth(model, usb));
+    usb[ds4 ? 30 : 53] = 0xff;
+    assert(!decode(model, Link::USB, usb)->battery);
+    usb.pop_back();
+    assert(!decode(model, Link::USB, usb));
     report[7] ^= 1;
     assert(!bluetooth(model, report));
   }

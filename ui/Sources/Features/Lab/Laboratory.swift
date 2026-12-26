@@ -33,6 +33,11 @@ struct Laboratory: View {
             : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
         )
         .monospacedDigit()
+        if pad.isBluetooth, !pad.isOffline, pad.hid?.pulseAvailable == 1,
+          let connection = pad.connection
+        {
+          PulseButton(connection: connection).id(connection).disabled(!hub.active)
+        }
         HelpIcon(.rate)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }
@@ -48,8 +53,9 @@ struct Laboratory: View {
         }
         Divider()
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, pad.buttonCount)).font(
-            .headline)
+          Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
+            .font(
+              .headline)
           LazyVGrid(
             columns: Array(
               repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)

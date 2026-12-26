@@ -5,6 +5,8 @@
 #include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
+#include "infrastructure/hid/switch_command.hpp"
+#include "infrastructure/usb/context.hpp"
 #include "infrastructure/usb/session.hpp"
 #include "signature.hpp"
 #include <iostream>
@@ -30,25 +32,6 @@ int execute(const Args &args) {
     std::cout << dump(diagnostics::benchmark()) << std::endl;
     return 0;
   }
-  Profiles profiles;
-  if (args == Args{"transport"} || args == Args{"protocol"}) {
-    auto result = diagnostics::summary(profiles, Inventory(profiles));
-    auto rows = json_object_object_get(result.get(), "observedInterfaces");
-    for (size_t n = 0; n < json_object_array_length(rows); ++n)
-      json_object_object_del(json_object_array_get_idx(rows, n),
-                             args.front() == "transport" ? "protocol" : "transport");
-    std::cout << dump(result) << std::endl;
-    return 0;
-  }
-  if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
-    std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
-    return 0;
-  }
-  if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
-      args == Args{"profiles", "validate"}) {
-    std::cout << dump(profiles.all) << std::endl;
-    return 0;
-  }
   if (args == Args{"protocols"}) {
     for (auto name : names)
       std::cout << name << "\n";
@@ -65,12 +48,24 @@ int execute(const Args &args) {
   if (args.size() == 3 && args[0] == "bluetooth") {
     static const std::map<std::string, hid::Capture> captures{
         {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
-    const auto mode = captures.at(args[1]);
+
+    using Command = nintendo::Command;
+    static const std::map<std::string, std::pair<Command, uint8_t>> switchCommands{
+        {"switch-full", {Command::Full, 0x30}},    {"switch-simple", {Command::Full, 0x3f}},
+        {"motion-on", {Command::Motion, 1}},       {"motion-off", {Command::Motion, 0}},
+        {"player-1", {Command::Lights, 1}},        {"player-2", {Command::Lights, 3}},
+        {"player-3", {Command::Lights, 7}},        {"player-4", {Command::Lights, 15}},
+        {"vibration-on", {Command::Vibration, 1}}, {"vibration-off", {Command::Vibration, 0}}};
     Native inventory;
     for (const auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        hid::capture(pad, args[2], mode);
+        if (args[1] == "pulse")
+          testBluetoothPulse(pad);
+        else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
+          hid::requestSwitch(pad, op->second.first, op->second.second);
+        else
+          hid::capture(pad, args[2], captures.at(args[1]));
         return 0;
       }
     }
@@ -81,7 +76,7 @@ int execute(const Args &args) {
     for (auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        observe(pad.handle, args[1] == "test");
+        observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
         return 0;
       }
     }
@@ -89,6 +84,26 @@ int execute(const Args &args) {
   }
   if (args == Args{"compatibility"})
     return compatibility();
+  if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
+      args == Args{"profiles", "validate"}) {
+    std::cout << dump(Profiles().all) << std::endl;
+    return 0;
+  }
+  UsbContext usb;
+  Profiles profiles;
+  if (args == Args{"transport"} || args == Args{"protocol"}) {
+    auto result = diagnostics::summary(profiles, Inventory(profiles));
+    auto rows = json_object_object_get(result.get(), "observedInterfaces");
+    for (size_t n = 0; n < json_object_array_length(rows); ++n)
+      json_object_object_del(json_object_array_get_idx(rows, n),
+                             args.front() == "transport" ? "protocol" : "transport");
+    std::cout << dump(result) << std::endl;
+    return 0;
+  }
+  if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
+    std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
+    return 0;
+  }
   if (args == Args{"serve"}) {
     serve();
     return 0;
@@ -175,7 +190,8 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl benchmark | signing status | transport | protocol | joycon-lab LEFT_ID RIGHT_ID "
+      "Usage: controllerctl bluetooth pulse REGISTRY_ID | benchmark | signing status | transport | protocol "
+      "| joycon-lab LEFT_ID RIGHT_ID "
       "| doctor | permissions | export-diagnostics | "
       "devices [--all] [--json --identified "
       "--bluetooth] | "
@@ -189,12 +205,6 @@ int execute(const Args &args) {
 
 int main(int argc, char **argv) {
   try {
-    check(libusb_init_context(nullptr, nullptr, 0));
-
-    struct ContextGuard {
-      ~ContextGuard() { libusb_exit(nullptr); }
-    } guard;
-
     return execute({argv + 1, argv + argc});
   } catch (const std::exception &e) {
     std::cerr << e.what() << std::endl;

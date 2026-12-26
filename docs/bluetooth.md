@@ -46,10 +46,40 @@ La captura Bluetooth nativa reconoce reportes simples de 10 bytes y extendidos d
 
 Las búsquedas descartan eventos tardíos con el adaptador apagado o de un temporizador anterior. Las filas ya conocidas pueden cambiar de estado incluso con 64 candidatos. Ajustes distingue comprobación, fallo y falta de autorización.
 
-El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. La presencia de una arquitectura común no acredita la ABI ni la carga. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
+El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. Lee LC_ID_DYLIB sin cargar código del juego, valida el nombre y compara la versión mínima declarada por la biblioteca con la del adaptador. Este filtro no garantiza la presencia de todos los símbolos ni la carga efectiva. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
 
 ## Nintendo Switch
 
 El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. Los datos inerciales y de batería solo están disponibles en el núcleo. No se envían subcomandos de configuración al mando.
 
 Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
+
+## Probar vibración en Xbox Bluetooth
+
+En **Probar**, el botón **Probar vibración** aparece solo con un Xbox 045E:0B13 físico conectado
+por Bluetooth cuyo descriptor declara 64 bits de salida en el reporte 3. El botón solicita un pulso
+breve de intensidad baja en los dos motores principales y envía la orden de parada incluso si la primera
+escritura falla. No se activan los motores de los gatillos.
+
+Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
+se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
+usar `build/controllerctl bluetooth pulse ID` con el identificador temporal de `native status`.
+Una escritura aceptada por macOS requiere confirmación física. Esta prueba no activa la vibración de juegos.
+
+## Comandos de Nintendo por Bluetooth
+
+Para Switch Pro y Joy-Con de primera generación, consulta el ID temporal con
+`build/controllerctl native status`. Usa `build/controllerctl bluetooth COMANDO ID`
+con un solo mando seleccionado y sin un juego activo. Cada orden requiere los reportes
+de salida 1 y entrada 0x21 de 48 bytes de datos. Pulso espera la confirmación del
+subcomando durante 750 ms después de escribir. Si falta la confirmación, comprueba el
+estado físico antes de volver a intentar.
+
+- `switch-full` solicita el modo 0x30. Comprueba ejes y botones en el laboratorio.
+  `switch-simple` solicita el modo 0x3F.
+- `motion-on` y `motion-off` habilitan o deshabilitan los sensores.
+- `player-1`, `player-2`, `player-3` y `player-4` cambian las luces de jugador.
+- `vibration-on` y `vibration-off` cambian la habilitación de vibración. No envían efectos.
+
+Las órdenes solo se envían por petición explícita. No se escribe en la memoria de calibración.
+La respuesta física de estos modelos sigue pendiente de prueba.

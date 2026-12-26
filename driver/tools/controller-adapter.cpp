@@ -1,16 +1,9 @@
+#include "features/profiles/profiles.hpp"
 #include "features/service/access.hpp"
 #include "features/service/service.hpp"
-#include "infrastructure/usb/discovery.hpp"
+#include "infrastructure/usb/context.hpp"
 #include <iostream>
 #include <string_view>
-
-namespace {
-struct UsbContext {
-  UsbContext() { check(libusb_init_context(nullptr, nullptr, 0)); }
-
-  ~UsbContext() { libusb_exit(nullptr); }
-};
-} // namespace
 
 int main(int argc, char **argv) {
   try {
