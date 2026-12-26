@@ -21,4 +21,12 @@ func labTests() {
     coverage.record(sample)
   }
   precondition(coverage.rate == 1000 && coverage.complete(10) && !coverage.complete(11))
+  coverage.buttons = 0b111_11111110
+  precondition(coverage.testedButtons(10) == 9 && !coverage.complete(10))
+  coverage.buttons |= 1
+  precondition(coverage.testedButtons(10) == 10 && coverage.complete(10))
+  precondition(!coverage.complete(0) && !coverage.complete(Int.max))
+  precondition(LabSample("1 0 0 0 0 0 -1 0 0 0 0 0 8 0 0") == nil)
+  precondition(LabSample("1 0 0 0 0 0 0 0 0 0 0 65536 8 0 0") == nil)
+  precondition(LabSample("1 \(Int.max) 0 0 0 0 0 0 0 0 0 0 8 0 0") == nil)
 }

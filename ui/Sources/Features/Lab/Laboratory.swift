@@ -53,8 +53,9 @@ struct Laboratory: View {
         }
         Divider()
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, pad.buttonCount)).font(
-            .headline)
+          Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
+            .font(
+              .headline)
           LazyVGrid(
             columns: Array(
               repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
