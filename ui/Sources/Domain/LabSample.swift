@@ -12,17 +12,25 @@ struct LabSample {
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
-    guard parts.count == 15, v.count == 15, v[0] > 0, UInt32(exactly: v[0]) != nil,
+    guard parts.count == v.count, v.count == 15 || v.count == 18, v[0] > 0,
+      UInt32(exactly: v[0]) != nil,
       UInt32(exactly: v[1]) != nil, UInt16(exactly: v[6]) != nil, UInt16(exactly: v[11]) != nil,
       (0...8).contains(v[12]), v[13...14].allSatisfy({ (0...1023).contains($0) }),
       [2, 3, 4, 5, 7, 8, 9, 10].allSatisfy({ Int16(exactly: v[$0]) != nil })
     else { return nil }
+    var inputHigh = 0
+    var outputHigh = 0
+    if v.count == 18 {
+      guard v[15] == 2, v[16...17].allSatisfy({ (0..<(1 << 48)).contains($0) }) else { return nil }
+      inputHigh = v[16] << 16
+      outputHigh = v[17] << 16
+    }
     count = v[0]
     micros = v[1]
     raw = Array(v[2...5])
-    buttons = v[6]
+    buttons = v[6] | inputHigh
     axes = Array(v[7...10])
-    mapped = v[11]
+    mapped = v[11] | outputHigh
     hat = v[12]
     triggers = Array(v[13...14])
   }
@@ -62,8 +70,8 @@ struct LabCoverage {
   }
 
   func testedButtons(_ total: Int) -> Int {
-    guard (1...16).contains(total) else { return 0 }
-    return (buttons & ((1 << total) - 1)).nonzeroBitCount
+    guard (1...64).contains(total) else { return 0 }
+    return (UInt(bitPattern: buttons) & (UInt.max >> (64 - total))).nonzeroBitCount
   }
 
   func complete(_ total: Int) -> Bool {
@@ -74,7 +82,12 @@ struct LabCoverage {
 
 extension Pad {
   var labKey: String { "lab.result." + key }
-  var buttonCount: Int { self.protocol == .xbox ? 11 : 10 }
+  var buttonCount: Int {
+    if self.protocol == .xbox || self.protocol == .gip { return 11 }
+    if vid == 0x045e && pid == 0x0b13 { return 10 }
+    guard let count = hid?.buttons, count > 0 else { return 10 }
+    return min(64, count)
+  }
 }
 
 struct CenterCheck {

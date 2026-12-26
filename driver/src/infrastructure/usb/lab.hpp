@@ -10,7 +10,7 @@ class LabStream {
   static void emit(const ControllerState &state) {
     for (auto axis : state.axes)
       std::cout << ' ' << axis;
-    std::cout << ' ' << state.buttons;
+    std::cout << ' ' << uint16_t(state.buttons);
   }
 
 public:
@@ -20,7 +20,10 @@ public:
     std::cout << 1 << ' ' << (last == Clock::time_point{} ? 0 : micros);
     emit(raw);
     emit(output);
-    std::cout << ' ' << int(raw.hat) << ' ' << raw.triggers[0] << ' ' << raw.triggers[1] << std::endl;
+    std::cout << ' ' << int(raw.hat) << ' ' << raw.triggers[0] << ' ' << raw.triggers[1];
+    if ((raw.buttons | output.buttons) >> 16)
+      std::cout << " 2 " << (raw.buttons >> 16) << ' ' << (output.buttons >> 16);
+    std::cout << std::endl;
     last = now;
   }
 };

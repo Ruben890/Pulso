@@ -49,7 +49,7 @@ struct Packet {
     size_t pos = header;
     if (type == Message::Input) {
       const auto &s = frame.output;
-      word(pos, s.buttons);
+      word(pos, uint16_t(s.buttons)); // IPC v3 is fixed at 16 buttons.
       pos += 2;
       b[pos++] = s.hat;
       for (auto v : s.axes) {

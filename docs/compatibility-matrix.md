@@ -66,3 +66,11 @@ respuesta, conserva el búfer, el contexto y el dispositivo hasta recibir la dev
 Después de 150 ms de gracia, la sesión puede salir. Hay un límite de 128 transferencias simultáneas
 por proceso, incluidas las que siguen esperando devolución. Si el sistema nunca responde, puede
 ser necesario reiniciar el proceso. En el laboratorio compartido, Guía conserva los últimos ejes.
+
+## Botones HID
+
+El lector genérico y el laboratorio admiten los usos de botón del 1 al 64, incluso cuando llegan
+en reportes diferentes. La línea de laboratorio conserva sus 15 campos originales y añade el sufijo
+`2 máscaraAltaOriginal máscaraAltaCalibrada` cuando hay botones superiores al 16 activos. Las máscaras
+altas contienen hasta 48 bits. Los perfiles conservan su formato y el IPC v3 y el dispositivo virtual
+siguen enviando los 16 bits inferiores.

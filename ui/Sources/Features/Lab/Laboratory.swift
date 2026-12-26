@@ -57,29 +57,31 @@ struct Laboratory: View {
           Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
             .font(
               .headline)
-          LazyVGrid(
-            columns: Array(
-              repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
-          ) {
-            ForEach(0..<pad.buttonCount, id: \.self) { i in
-              let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
-              let tested = c.buttons & (1 << i) != 0
-              let mapped = (value?.mapped ?? 0) & (1 << i) != 0
-              HStack(spacing: 3) {
-                if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
-                Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+          ScrollView {
+            LazyVGrid(
+              columns: Array(
+                repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
+            ) {
+              ForEach(0..<pad.buttonCount, id: \.self) { i in
+                let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
+                let tested = c.buttons & (1 << i) != 0
+                let mapped = (value?.mapped ?? 0) & (1 << i) != 0
+                HStack(spacing: 3) {
+                  if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
+                  Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 4)
+                .background(
+                  mapped ? Color.mint : Color.secondary.opacity(0.12),
+                  in: RoundedRectangle(cornerRadius: 7)
+                )
+                .foregroundStyle(mapped ? Color.black : .primary)
+                .overlay(
+                  RoundedRectangle(cornerRadius: 7).stroke(
+                    pressed ? Color.orange : .clear, lineWidth: 2))
               }
-              .frame(maxWidth: .infinity).padding(.vertical, 4)
-              .background(
-                mapped ? Color.mint : Color.secondary.opacity(0.12),
-                in: RoundedRectangle(cornerRadius: 7)
-              )
-              .foregroundStyle(mapped ? Color.black : .primary)
-              .overlay(
-                RoundedRectangle(cornerRadius: 7).stroke(
-                  pressed ? Color.orange : .clear, lineWidth: 2))
             }
-          }
+          }.frame(maxHeight: 180)
           Text(
             localized("Cruceta  ") + ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖", "—"][value?.hat ?? 8]
               + "   ·   \(c.directions.count)/4"
