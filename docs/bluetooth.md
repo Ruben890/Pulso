@@ -64,7 +64,7 @@ escritura falla. No se activan los motores de los gatillos.
 Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
 se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
 usar `build/controllerctl bluetooth pulse ID` con el identificador temporal de `native status`.
-Una escritura aceptada por macOS requiere confirmación física. Esta prueba no activa la vibración de juegos.
+El propietario confirmó la vibración física desde el laboratorio con el Xbox Bluetooth 045E:0B13. Firmware desconocido. Esta prueba no activa la vibración de juegos.
 
 ## Comandos de Nintendo por Bluetooth
 

@@ -85,8 +85,9 @@ int main(int argc, char **argv) {
     simulate<4>(hz);
     simulate<6>(hz);
     simulate<8>(hz);
+    simulate<16>(hz);
   }
   SDL_Quit();
-  std::cout << "1/2/4/6/8 virtual pads, " << rounds * 21 * (paced ? 4 : 1)
+  std::cout << "1/2/4/6/8/16 virtual pads, " << rounds * 37 * (paced ? 4 : 1)
             << " reports, isolation and disconnect passed\n";
 }
