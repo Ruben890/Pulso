@@ -59,3 +59,8 @@ swift-coverage: | build
 	xcrun llvm-cov report build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata ui/Sources > build/swift-coverage/report.txt
 	xcrun llvm-cov show build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata -format=html -output-dir=build/swift-coverage/html ui/Sources
 	cat build/swift-coverage/report.txt
+
+.PHONY: motion-comparison
+motion-comparison: | build
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O ui/Sources/Domain/LabSensors.swift ui/Tools/MotionComparison.swift -o build/motion-comparison
+	build/motion-comparison
