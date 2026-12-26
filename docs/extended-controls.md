@@ -56,3 +56,7 @@ Por ejemplo, asigna LS a AG-L y RS a AG-R. En Pulso elige **Simultáneos → Det
 El menú **Transferir atajos e historial** permite copiar las reglas de un perfil y pegarlas en otro. Revisa las acciones antes de confirmar el reemplazo. Las reglas usan índices de entrada. Al cambiar de modelo, comprueba que los números correspondan a los mismos controles. La transferencia omite las preferencias de segundo plano y la aplicación elegida.
 
 Pulso conserva en memoria hasta 32 coincidencias del mando seleccionado. Puedes copiar o borrar el historial. Contiene fecha y acción, sin identificadores del dispositivo ni rutas. Una coincidencia confirma el reconocimiento del gesto. Comprueba el efecto en el juego por separado.
+
+## Colocar un marcador
+
+En **Probar**, pulsa el botón adicional para que Pulso registre su índice. Abre el icono de mando junto a **Botones** y elige **Colocar marcador**. Selecciona la entrada, la vista y un nombre de hasta ocho caracteres. Ajusta X e Y sobre la imagen y pulsa **Guardar**. **Restablecer** quita esa posición personalizada. El marcador sigue al mando al cambiar de tamaño la ventana. La etiqueta es visual y no cambia la entrada que recibe el juego.
