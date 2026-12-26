@@ -140,6 +140,12 @@ Inventory::Inventory(const Profiles &profiles) {
       d.protocol = p.kind;
       put(j, "hid", p.info);
       if (loc && p.location == loc) {
+        if (dev.native) {
+          dev.native = nullptr;
+          json_object_object_del(j.get(), "hapticRegistry");
+          put(j, "ambiguous", 1);
+          break;
+        }
         dev.native = p.handle;
         auto id = json_object_object_get(p.info.get(), "registryID");
         if (id)
