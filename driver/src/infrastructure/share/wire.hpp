@@ -31,6 +31,10 @@ struct Packet {
   uint16_t word(size_t pos) const { return bytes[pos] | (bytes[pos + 1] << 8); }
 
   void encode(const Frame &frame, Message type, uint32_t id) {
+    if (!frame.length || frame.length > frame.data.size()) {
+      size = 0;
+      return;
+    }
     auto &b = bytes;
     b[0] = 'P';
     b[1] = 'L';
@@ -110,6 +114,8 @@ struct Packet {
   }
 
   bool sendTo(int fd) const {
+    if (!size || size > bytes.size())
+      return false;
     size_t offset = 0;
     while (offset < size) {
       auto n = send(fd, bytes.data() + offset, size - offset, MSG_DONTWAIT);
@@ -132,8 +138,8 @@ struct Reader {
   Clock::time_point since{};
   enum class Result { Pending, Complete, Closed };
 
-  Result readSome(int fd) {
-    auto n = recv(fd, packet.bytes.data() + used, packet.size - used, MSG_DONTWAIT);
+  Result readSome(int fd, int flags = MSG_DONTWAIT) {
+    auto n = recv(fd, packet.bytes.data() + used, packet.size - used, flags);
     if (n < 0 && (errno == EAGAIN || errno == EINTR))
       return Result::Pending;
     if (n <= 0)
@@ -154,6 +160,14 @@ struct Reader {
   bool read(int fd, bool handshake = false) {
     auto start = Clock::now();
     for (;;) {
+      if (expired())
+        return false;
+      auto previous = used;
+      auto result = readSome(fd, (!used && !handshake) ? 0 : MSG_DONTWAIT);
+      if (result != Result::Pending)
+        return result == Result::Complete;
+      if (used != previous)
+        continue;
       pollfd event{fd, POLLIN, 0};
       int timeout = used || handshake ? 1000 : -1;
       if (expired() || (handshake && Clock::now() - start > std::chrono::seconds(1)))
@@ -163,9 +177,6 @@ struct Reader {
         continue;
       if (r <= 0)
         return false;
-      auto result = readSome(fd);
-      if (result != Result::Pending)
-        return result == Result::Complete;
     }
   }
 };
