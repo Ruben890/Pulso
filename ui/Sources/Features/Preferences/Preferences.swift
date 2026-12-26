@@ -76,6 +76,7 @@ struct Preferences: View {
         ).foregroundStyle(.secondary)
         if hub.temporaryActive { AppList(apps: hub.apps) }
       }
+      DiagnosticExportSection()
       DebugSettings(debug: hub.lab.debug)
       Section("Pulso") {
         let info = Bundle.main.infoDictionary

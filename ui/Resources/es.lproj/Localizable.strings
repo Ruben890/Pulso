@@ -410,3 +410,8 @@
 "Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego." = "Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego.";
 
 "Se requiere permiso para publicar el mando" = "Se requiere permiso para publicar el mando";
+"Informe de diagnóstico" = "Informe de diagnóstico";
+"Incluye modelos, conexiones y permisos de la herramienta. Excluye nombres, números de serie y direcciones Bluetooth." = "Incluye modelos, conexiones y permisos de la herramienta. Excluye nombres, números de serie y direcciones Bluetooth.";
+"Exportar informe…" = "Exportar informe…";
+"Informe guardado" = "Informe guardado";
+"No se pudo guardar el informe. Inténtalo de nuevo." = "No se pudo guardar el informe. Inténtalo de nuevo.";
