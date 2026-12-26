@@ -88,3 +88,10 @@ estado físico antes de volver a intentar.
 
 Las órdenes solo se envían por petición explícita. No se escribe en la memoria de calibración.
 La respuesta física de estos modelos sigue pendiente de prueba.
+
+### Confirmaciones de Nintendo
+
+Pulso permite una sola operación de salida por registro HID entre sus procesos. Descarta respuestas
+en cola durante los primeros 30 ms y acepta únicamente la primera respuesta del subcomando solicitado
+en la ventana activa. El acuse no devuelve el contador de salida. Un acuse tardío del mismo subcomando
+durante una nueva ventana aún puede ser ambiguo. Comprueba el efecto físico tras una desconexión.

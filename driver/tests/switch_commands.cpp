@@ -20,6 +20,17 @@ void switchCommandTests() {
   data[13] = 128;
   assert(reply(Command::Motion, data) == Reply::Accepted);
   assert(reply(Command::Vibration, data) == Reply::Waiting);
+  ResponseWindow session(Command::Motion);
+  assert(!session.receive(data));
+  session.arm();
+  data[14] = 0x48;
+  assert(!session.receive(data));
+  data[14] = 0x40;
+  assert(session.receive(data));
+  data[13] = 0;
+  assert(!session.receive(data) && session.result() == Reply::Accepted);
+  Commands resumed(31);
+  assert(resumed.build(Model::Pro, Command::Full, 0x30)->at(1) == 15);
   data.pop_back();
   assert(reply(Command::Motion, data) == Reply::Waiting);
 }

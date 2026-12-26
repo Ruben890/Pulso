@@ -10,6 +10,8 @@ class Commands {
   uint8_t counter{};
 
 public:
+  explicit Commands(uint8_t sequence = 0) : counter(sequence & 15) {}
+
   std::optional<Output> build(Model device, Command command, uint8_t value) {
     if (device == Model::Other)
       return {};
@@ -41,4 +43,24 @@ inline Reply reply(Command requested, std::span<const uint8_t> report) {
     return Reply::Waiting;
   return report[13] & 128 ? Reply::Accepted : Reply::Rejected;
 }
+
+class ResponseWindow {
+  Command expected;
+  Reply status = Reply::Waiting;
+  bool active = false;
+
+public:
+  explicit ResponseWindow(Command command) : expected(command) {}
+
+  void arm() { active = true; }
+
+  Reply result() const { return status; }
+
+  bool receive(std::span<const uint8_t> report) {
+    if (!active || status != Reply::Waiting)
+      return false;
+    status = reply(expected, report);
+    return status != Reply::Waiting;
+  }
+};
 } // namespace nintendo

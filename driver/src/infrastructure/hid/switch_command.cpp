@@ -1,12 +1,13 @@
 #include "switch_command.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
+#include "haptic_session.hpp"
+#include <chrono>
 #include <stdexcept>
 
 namespace hid {
 namespace {
 struct Pending {
-  nintendo::Command command;
-  nintendo::Reply result = nintendo::Reply::Waiting;
+  nintendo::ResponseWindow window;
   std::array<uint8_t, 512> buffer{};
 };
 
@@ -17,15 +18,18 @@ void response(void *context, IOReturn status, void *, IOHIDReportType type, uint
   auto &pending = *static_cast<Pending *>(context);
   std::array<uint8_t, 49> packet{0x21};
   std::copy_n(data, length, packet.end() - length);
-  pending.result = nintendo::reply(pending.command, packet);
-  if (pending.result != nintendo::Reply::Waiting)
+  if (pending.window.receive(packet))
     CFRunLoopStop(CFRunLoopGetCurrent());
 }
 } // namespace
 
 void requestSwitch(const Native::Pad &pad, nintendo::Command command, uint8_t value) {
   auto model = nintendo::model(pad.vid, pad.pid);
-  nintendo::Commands commands;
+  auto id = json_object_object_get(pad.info.get(), "registryID");
+  if (!id)
+    throw std::runtime_error("Missing controller identity");
+  haptics::Session exclusive(json_object_get_string(id));
+  nintendo::Commands commands(uint8_t(std::chrono::steady_clock::now().time_since_epoch().count()));
   auto report = commands.build(model, command, value);
   if (!report || !pad.bluetooth || pad.published)
     throw std::runtime_error("Unsupported Nintendo controller");
@@ -37,21 +41,24 @@ void requestSwitch(const Native::Pad &pad, nintendo::Command command, uint8_t va
   auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   if (!layout || layout->outputBits[1] != 384 || layout->bits[0x21] != 384)
     throw std::runtime_error("Unsupported Nintendo command layout");
-  Pending pending{command};
+  Pending pending{nintendo::ResponseWindow(command)};
   auto loop = CFRunLoopGetCurrent();
   if (IOHIDDeviceOpen(device, 0))
     throw std::runtime_error("Cannot open Nintendo controller");
   IOHIDDeviceRegisterInputReportCallback(device, pending.buffer.data(), pending.buffer.size(), response,
                                          &pending);
   IOHIDDeviceScheduleWithRunLoop(device, loop, kCFRunLoopDefaultMode);
+  // ACK contains the command, but does not echo the output sequence. Drain queued replies first.
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.03, false);
+  pending.window.arm();
   auto result = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 1, report->data(), report->size());
-  if (!result && pending.result == nintendo::Reply::Waiting)
+  if (!result && pending.window.result() == nintendo::Reply::Waiting)
     CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.75, false);
   IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(device, 0);
-  if (result || pending.result == nintendo::Reply::Rejected)
+  if (result || pending.window.result() == nintendo::Reply::Rejected)
     throw std::runtime_error("Nintendo command rejected");
-  if (pending.result != nintendo::Reply::Accepted)
+  if (pending.window.result() != nintendo::Reply::Accepted)
     throw std::runtime_error("Nintendo command not acknowledged");
 }
 } // namespace hid
