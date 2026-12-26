@@ -14,6 +14,7 @@
 #include "infrastructure/share/server.hpp"
 #include "interrupt.hpp"
 #include "lab.hpp"
+#include "output.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -135,6 +136,17 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (useGip)
     engine.opened();
   std::atomic<uint8_t> motorPower{v.d.config.motorPower};
+  using Kind = usb::Output::Kind;
+  std::optional<usb::Output> queue;
+  std::atomic<bool> accepting{};
+  auto effect = [&](std::span<const uint8_t> command) {
+    if (command.size() != 13 || !accepting.load())
+      return;
+    const bool active =
+        std::any_of(command.begin() + 6, command.begin() + 10, [](uint8_t value) { return value != 0; });
+    session.stopEndpoint = i.out;
+    queue->push(command, active ? Kind::Effect : Kind::Stop);
+  };
   std::unique_ptr<share::Server> server;
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
@@ -148,12 +160,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
             auto percent = motorPower.load();
             for (size_t index = 6; index <= 9; ++index)
               command[index] = haptics::scale(command[index], percent);
-            session.stopEndpoint = i.out;
-            if (session.output(i.out, command, 100)) {
-              std::fill(command.begin() + 6, command.end(), 0);
-              command[5] = 15;
-              session.output(i.out, command, 100);
-            }
+            effect(command);
           },
           mode == Mode::Share ? authorizedWriter() : 0,
           mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
@@ -173,6 +180,10 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (useGip) {
     session.write(i, engine.start());
     engine.started();
+    if (mode != Mode::Initialize && i.out) {
+      queue.emplace([&](std::span<uint8_t> packet) { return session.output(i.out, packet, 100); });
+      accepting = true;
+    }
   } else if (mode != Mode::Capture)
     session.write(i, a->initialize());
   if (mode == Mode::Share)
@@ -181,6 +192,10 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     std::cout << "Initialization transferred\n";
     return;
   }
+  auto control = [&](const ControllerOutputReport &report) {
+    if (!report.data.empty() && (!queue || !queue->push(report.data, Kind::Control)))
+      throw std::runtime_error("USB output unavailable or saturated");
+  };
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
   Bytes b(i.size);
@@ -190,6 +205,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
     if (stop.stop_requested() || (mode == Mode::Share && server->expired()))
       return;
+    if (queue && !queue->healthy())
+      throw std::runtime_error("USB writer failed");
     int n = 0;
     int r = input.read(n, stop);
     if (stop.stop_requested())
@@ -198,20 +215,21 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       motorPower.store(v.d.config.motorPower);
       if (!v.d.config.motorPower && session.stopEndpoint) {
         uint8_t stopAll[]{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
-        session.output(i.out, stopAll, 100);
+        effect(stopAll);
       }
     }
     if (vibration && (r == 0 || r == LIBUSB_ERROR_TIMEOUT)) {
       if (auto request = publisher.take()) {
         session.stopEndpoint = i.out;
-        session.write(i, engine.rumble(haptics::scale(request->left, v.d.config.motorPower),
-                                       haptics::scale(request->right, v.d.config.motorPower),
-                                       request->duration));
+        effect(engine
+                   .rumble(haptics::scale(request->left, v.d.config.motorPower),
+                           haptics::scale(request->right, v.d.config.motorPower), request->duration)
+                   .data);
       }
     }
     if (r == LIBUSB_ERROR_TIMEOUT) {
       if (useGip)
-        session.write(i, engine.requestIdentity());
+        control(engine.requestIdentity());
       continue;
     }
     check(r);
@@ -219,16 +237,16 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         (mode != Mode::Test || packets++ < 6))
       std::cout << hexBytes(b.data(), n) << std::endl;
     if (useGip) {
-      session.write(i, engine.receive({b.data(), size_t(n)}));
+      control(engine.receive({b.data(), size_t(n)}));
       if (engine.status() == gipusb::Stage::Recovering) {
         if (publisher.active())
           publisher.send({});
         if (mode == Mode::Lab)
           stream.send({}, {});
-        session.write(i, engine.start());
+        control(engine.start());
         engine.started();
       }
-      session.write(i, engine.requestIdentity());
+      control(engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
     if (useGip && !sampling)

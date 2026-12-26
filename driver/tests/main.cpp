@@ -8,6 +8,7 @@ void sonyTests();
 void usbInputTests();
 
 void usbEventTests();
+void usbOutputTests();
 void selectorTests();
 
 void hidStateTests();
@@ -55,6 +56,7 @@ int main(int argc, char **argv) {
   sonyTests();
   usbInputTests();
   usbEventTests();
+  usbOutputTests();
   selectorTests();
   hidStateTests();
   hapticTests();
