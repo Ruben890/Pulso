@@ -31,7 +31,13 @@ class Engine {
   using Clock = std::chrono::steady_clock;
   Clock::time_point deadline{};
   unsigned attempts{};
-  bool announced{};
+  bool announced{}, guide{}, guideChanged{};
+  std::optional<ControllerState> lastInput;
+
+  void clearInput() {
+    lastInput.reset();
+    guide = guideChanged = false;
+  }
 
   uint8_t next() {
     if (++counter == 0)
@@ -55,7 +61,22 @@ public:
     return {{uint8_t(Command::Identify), internal, next(), 0}};
   }
 
+  static constexpr uint16_t guideMask = 1u << 10;
+
+  std::optional<ControllerState> mergeGuide(std::optional<ControllerState> input) {
+    if (stage != Stage::InputActive || (!input && !guideChanged))
+      return {};
+    guideChanged = false;
+    if (input)
+      lastInput = input;
+    auto result = lastInput;
+    if (result && guide)
+      result->buttons |= guideMask;
+    return result;
+  }
+
   void discover() {
+    clearInput();
     announced = false;
     attempts = 0;
     identification.reset();
@@ -77,6 +98,7 @@ public:
   void started() { stage = stage == Stage::Initializing ? Stage::Negotiating : Stage::Failed; }
 
   void lost() {
+    clearInput();
     identification.reset();
     stage = Stage::Disconnected;
   }
@@ -84,6 +106,7 @@ public:
   ControllerOutputReport receive(std::span<const uint8_t> data) {
     if ((stage != Stage::Negotiating && stage != Stage::InputActive) || data.size() < 4)
       return {};
+    guideChanged = false;
     auto cmd = Command(data[0]);
     auto flags = data[1] & ~ackWanted;
     if (cmd == Command::Identify) {
@@ -105,6 +128,7 @@ public:
         return {};
       if (!announced || hasIdentification())
         attempts = 0;
+      clearInput();
       announced = true;
       identification.reset();
       stage = Stage::Recovering;
@@ -115,8 +139,10 @@ public:
       stage = Stage::InputActive;
       break;
     case Command::Guide:
-      if (flags != internal || data[3] != 2)
+      if (flags != internal || data[3] != 2 || data[4] > 1 || data[5] != 0x5b)
         return {};
+      guideChanged = guide != bool(data[4]);
+      guide = bool(data[4]);
       break;
     default:
       return {};
