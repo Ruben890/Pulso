@@ -124,6 +124,12 @@ fuzz: | build
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy
 CHECK_SOURCES = $(wildcard driver/src/domain/*.cpp driver/src/domain/protocol/*.cpp) driver/src/infrastructure/hid/paired.cpp driver/compatibility/usb/client.cpp
+.PHONY: protocol-header-test
+protocol-header-test:
+	@set -e; for header in driver/src/domain/*.hpp driver/src/domain/protocol/*.hpp; do \
+	  $(CXX) $(CXXFLAGS) -x c++-header -fsyntax-only "$$header"; \
+	done
+
 .PHONY: format-check analyze tidy
 format-check:
 	$(CLANG_FORMAT) --dry-run --Werror $$(git ls-files 'driver/*.cpp' 'driver/*.hpp' 'driver/*.mm' 'driver/*.h')

@@ -20,7 +20,7 @@ jobs:
       - run: brew install libusb json-c cmake ninja
       - run: bash driver/tests/repository-policy.sh
       - name: Ejecutar pruebas
-        run: make -j4 test bluetooth-game-test BREW="$(brew --prefix)"
+        run: make -j4 protocol-header-test test bluetooth-game-test BREW="$(brew --prefix)"
       - name: Compilar Pulso
         run: make -j4 pulso BREW="$(brew --prefix)"
       - name: Obtener versión de la app compilada
