@@ -33,8 +33,10 @@ struct Library: View {
                   in: RoundedRectangle(cornerRadius: 9))
             }.buttonStyle(.plain).disabled(hub.saving)
               .contextMenu {
-                Button(localized("Quitar de Mis mandos")) {
-                  forgetting = device
+                if !device.isBluetooth {
+                  Button(localized("Quitar de Mis mandos")) { forgetting = device }
+                } else {
+                  Button(localized("Ajustes de Bluetooth")) { RadioModel.openSettings() }
                 }
                 Button(localized("Eliminar mando"), role: .destructive) {
                   deleting = device
@@ -129,7 +131,7 @@ struct Library: View {
       Text(
         device.title + "\n"
           + localized(
-            "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos."
+            "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando."
           ))
     }
     .frame(minWidth: 780, minHeight: 540)

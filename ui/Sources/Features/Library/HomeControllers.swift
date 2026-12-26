@@ -4,14 +4,17 @@ struct HomeControllers: View {
   @EnvironmentObject private var hub: Hub
   @State private var details: Pad?
 
-  private var rows: [Pad] { hub.available + hub.remembered }
+  private var rows: [Pad] {
+    hub.pads.filter { $0.id != hub.pad.id } + hub.available + hub.remembered
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         Text(localized("Mis mandos")).font(.title2.bold())
-        Text("\(hub.pads.count + rows.count)").font(.callout.monospacedDigit()).foregroundStyle(
-          .secondary)
+        Text("\(hub.detected.count + hub.remembered.count)").font(.callout.monospacedDigit())
+          .foregroundStyle(
+            .secondary)
         Spacer()
         AddControllerButton { hub.addingController = true }
       }
@@ -38,13 +41,11 @@ struct HomeControllers: View {
                 Button(localized("Conectar…")) { RadioModel.openSettings() }
                   .help(localized("Abre Bluetooth en Ajustes del Sistema para conectar el mando."))
               } else {
-                if device.isBluetooth {
-                  Button(localized("Añadir y probar")) {
-                    hub.register(device, name: device.title)
-                    if hub.pad.id == device.id { hub.showLab() }
-                  }.disabled(hub.saving)
+                if hub.membership.contains(device) {
+                  Button(localized("Seleccionar")) { hub.select(device.id) }.disabled(hub.saving)
+                } else {
+                  Button(localized("Añadir")) { hub.register(device, name: device.title) }
                 }
-                Button(localized("Añadir")) { hub.register(device, name: device.title) }
               }
               Button {
                 details = device

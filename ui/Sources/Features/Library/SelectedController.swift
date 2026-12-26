@@ -37,7 +37,9 @@ struct SelectedController: View {
             HelpIcon(.profile)
           }
           if hub.pad.isBluetooth && hub.canEdit {
-            Text(localized("Perfil local · Se aplica en Probar")).font(.caption).foregroundStyle(
+            Text(localized("Botones en juegos SDL compatibles · Calibración en Probar")).font(
+              .caption
+            ).foregroundStyle(
               .secondary)
           }
           if hub.canEdit {

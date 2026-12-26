@@ -386,3 +386,14 @@
 "Comparar entrada" = "Comparar entrada";
 "Naranja · Entrada original     Verde · Salida corregida" = "Naranja · Entrada original     Verde · Salida corregida";
 "Entrada  %ld %%     →     Salida  %ld %%" = "Entrada  %ld %%     →     Salida  %ld %%";
+"Cierra el juego y ábrelo desde Pulso para actualizar los botones Bluetooth." = "Cierra el juego y ábrelo desde Pulso para actualizar los botones Bluetooth.";
+"Los Xbox Bluetooth usan mapas distintos. SDL comparte los botones por modelo. Elige el mismo mapa en ambos o desconecta uno." = "Los Xbox Bluetooth usan mapas distintos. SDL comparte los botones por modelo. Elige el mismo mapa en ambos o desconecta uno.";
+"Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL." = "Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL.";
+"Seleccionar" = "Seleccionar";
+"Botones en juegos SDL compatibles · Calibración en Probar" = "Botones en juegos SDL compatibles · Calibración en Probar";
+"Abre el juego desde Pulso para usar los botones en SDL. La calibración y las curvas se aplican en Probar." = "Abre el juego desde Pulso para usar los botones en SDL. La calibración y las curvas se aplican en Probar.";
+"Conecta un mando para personalizarlo." = "Conecta un mando para personalizarlo.";
+"Guardado automático" = "Guardado automático";
+"Los cambios se guardan solo en este mando." = "Los cambios se guardan solo en este mando.";
+"Recuperar diseño anterior" = "Recuperar diseño anterior";
+"Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando." = "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando.";

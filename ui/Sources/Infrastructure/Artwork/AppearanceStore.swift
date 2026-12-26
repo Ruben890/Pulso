@@ -19,7 +19,7 @@ enum Angle: String, CaseIterable {
 struct AppearanceStore {
   let pad: Pad
   let angle: Angle
-  var prefix: String { "art.\(pad.vid).\(pad.pid)." }
+  var prefix: String { pad.artworkPrefix }
   var factory: ControllerTheme? {
     switch pad.profile?.appearance?.theme {
     case .camoBlue: return .blueCamo

@@ -34,18 +34,11 @@ struct BluetoothPanel: View {
                 }
               }
               Spacer()
-              if hub.membership.contains(pad) {
-                Button(localized("Probar")) {
-                  hub.select(pad.id)
-                  dismiss()
-                  hub.showLab()
-                }
-              } else {
-                Button(localized("Añadir")) {
-                  hub.register(pad, name: pad.title)
-                  if hub.membership.contains(pad) { dismiss() }
-                }.buttonStyle(.borderedProminent)
-              }
+              Button(localized("Probar")) {
+                hub.select(pad.id)
+                dismiss()
+                hub.showLab()
+              }.disabled(hub.saving)
             }
           }
           if radio.active {

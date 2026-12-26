@@ -386,3 +386,14 @@
 "Comparar entrada" = "Compare input";
 "Naranja · Entrada original     Verde · Salida corregida" = "Orange · Original input     Green · Corrected output";
 "Entrada  %ld %%     →     Salida  %ld %%" = "Input  %ld %%     →     Output  %ld %%";
+"Cierra el juego y ábrelo desde Pulso para actualizar los botones Bluetooth." = "Close the game and open it from Pulso to update Bluetooth buttons.";
+"Los Xbox Bluetooth usan mapas distintos. SDL comparte los botones por modelo. Elige el mismo mapa en ambos o desconecta uno." = "These Bluetooth Xbox controllers use different mappings. SDL shares mappings by model. Choose the same mapping on both or disconnect one.";
+"Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL." = "Bluetooth mapping sent to the game. Check the buttons in SDL settings.";
+"Seleccionar" = "Select";
+"Botones en juegos SDL compatibles · Calibración en Probar" = "Buttons in compatible SDL games · Calibration in Test";
+"Abre el juego desde Pulso para usar los botones en SDL. La calibración y las curvas se aplican en Probar." = "Open the game from Pulso to use the button mapping in SDL. Calibration and curves apply in Test.";
+"Conecta un mando para personalizarlo." = "Connect a controller to customize it.";
+"Guardado automático" = "Auto-save";
+"Los cambios se guardan solo en este mando." = "Changes are saved only for this controller.";
+"Recuperar diseño anterior" = "Restore previous design";
+"Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando." = "All profiles, including the primary one, calibration, name, tests and appearance will be deleted for this controller.";

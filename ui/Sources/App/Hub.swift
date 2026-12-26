@@ -123,7 +123,18 @@ import SwiftUI
   }
 
   private func arrived(_ device: Pad) {
-    do { try device.prepareDraft() } catch {
+    device.migrateArtwork()
+    do {
+      if device.isBluetooth {
+        let doc = try ProfileDocument.read(device)
+        if doc.book.primaryName == nil {
+          let linked = try doc.linked(to: device.title, action: .migration)
+          try linked.settings.write(device, profiles: linked.book)
+        }
+      } else {
+        try device.prepareDraft()
+      }
+    } catch {
       self.error = localized("No se pudo crear el borrador del mando.")
     }
     let draft = device.hasDraft
@@ -151,6 +162,12 @@ import SwiftUI
       }
       if self.pad.id != id { self.select(id) }
       self.profileRequest = id
+    }
+    apps.bluetoothProfiles = { [weak self] in
+      guard let self else { return [] }
+      return try self.pads.filter { $0.isBluetooth && $0.editable }.map {
+        try ProfileDocument.read($0).settings
+      }
     }
     apps.prepare = { [weak self] executable in
       guard let self else { return false }
@@ -236,15 +253,26 @@ import SwiftUI
       if let known = await offline, known != remembered { remembered = known }
       if list != detected {
         let old = pad
+        let activeBeforeScan = active
         let arrivals = list.filter { device in
           !detected.contains {
             $0.id == device.id && $0.connection == device.connection && $0.vid == device.vid
               && $0.pid == device.pid
           }
         }
+        for device in arrivals where device.isBluetooth {
+          device.recoverArtworkIfUnique(membership: membership)
+        }
+        for device in arrivals where device.isBluetooth {
+          if !membership.contains(device) { membership.set(device, included: true) }
+        }
         detected = list
         for device in arrivals { arrived(device) }
-        if old != pad || !list.contains(where: { $0.id == selected }) {
+        if let first = arrivals.first(where: { $0.isBluetooth }),
+          !lab.active && !lab.starting && !activeBeforeScan
+        {
+          select(first.id)
+        } else if old.id != pad.id || !list.contains(where: { $0.id == selected }) {
           select(pad.id)
         }
       }

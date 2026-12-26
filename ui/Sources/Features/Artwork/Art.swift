@@ -13,7 +13,7 @@ struct Art: View {
     let location = AppearanceStore(pad: pad, angle: angle)
     store = location
     self.editor = editor
-    let key = "art.\(pad.vid).\(pad.pid)."
+    let key = location.prefix
     _icon = AppStorage(
       wrappedValue: pad.defaultGlyph.rawValue, key + "icon")
   }

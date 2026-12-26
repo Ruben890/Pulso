@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
   }
 
   var prepare: (URL) async -> Bool = { _ in false }
+  var bluetoothProfiles: () throws -> [Settings] = { [] }
   var allowed: () -> Bool = { false }
 
   func add(_ url: URL) {
@@ -48,13 +49,30 @@ import UniformTypeIdentifiers
     if let app = NSWorkspace.shared.runningApplications.first(where: {
       $0.executableURL == executable
     }) {
-      inspect(app, libs: libs)
+      if let profiles = try? bluetoothProfiles(), !profiles.isEmpty {
+        message = localized(
+          "Cierra el juego y ábrelo desde Pulso para actualizar los botones Bluetooth.")
+      } else {
+        inspect(app, libs: libs)
+      }
       return
     }
     busy = true
     message = localized("Abriendo ") + url.deletingPathExtension().lastPathComponent
     Task {
       defer { busy = false }
+      let mapping: String?
+      do {
+        mapping = try BluetoothGameMap.mapping(for: bluetoothProfiles())
+      } catch BluetoothGameMap.Failure.conflictingProfiles {
+        message = localized(
+          "Los Xbox Bluetooth usan mapas distintos. SDL comparte los botones por modelo. Elige el mismo mapa en ambos o desconecta uno."
+        )
+        return
+      } catch {
+        message = localized("Error al leer el perfil")
+        return
+      }
       guard await prepare(executable) else {
         message =
           localized(
@@ -67,11 +85,18 @@ import UniformTypeIdentifiers
         return
       }
       let config = NSWorkspace.OpenConfiguration()
-      config.environment = ["DYLD_FALLBACK_LIBRARY_PATH": libs.path, "PULSO_SHARE": "1"]
+      var environment = ["DYLD_FALLBACK_LIBRARY_PATH": libs.path, "PULSO_SHARE": "1"]
+      environment[BluetoothGameMap.environmentKey] = mapping
+      config.environment = environment
       do {
         let app = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
         try await Task.sleep(for: .seconds(3))
-        inspect(app, libs: libs)
+        if mapping != nil {
+          message = localized(
+            "Mapa Bluetooth enviado al juego. Comprueba los botones en los ajustes de SDL.")
+        } else {
+          inspect(app, libs: libs)
+        }
       } catch { message = error.localizedDescription }
     }
   }

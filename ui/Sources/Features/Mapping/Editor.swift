@@ -51,7 +51,7 @@ struct Editor: View {
               Text(
                 localized(
                   hub.pad.isBluetooth
-                    ? "Los ajustes se aplican en Probar al iniciar la lectura. Los juegos reciben la entrada nativa de macOS."
+                    ? "Abre el juego desde Pulso para usar los botones en SDL. La calibración y las curvas se aplican en Probar."
                     : "El servicio HID lee el perfil de cada mando y aplica sus ajustes al recibir datos."
                 )
               )

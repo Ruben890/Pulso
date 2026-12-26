@@ -3,6 +3,8 @@ import Foundation
 @main struct Runner {
   static func main() throws {
     try bluetoothTests()
+    try bluetoothGameMapTests()
+    try controllerArtworkTests()
     try calibrationTests()
     try profileTests()
     try namedProfileTests()
