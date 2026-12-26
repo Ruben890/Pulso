@@ -4,6 +4,7 @@ struct Library: View {
   @EnvironmentObject var hub: Hub
   @AppStorage("language") private var language = AppLanguage.system
   @State private var forgetting: Pad?
+  @State private var deleting: Pad?
   @State private var preferences = false
   var body: some View {
     HStack(spacing: 0) {
@@ -31,8 +32,11 @@ struct Library: View {
                   in: RoundedRectangle(cornerRadius: 9))
             }.buttonStyle(.plain).disabled(hub.saving)
               .contextMenu {
-                Button(localized("Quitar de Mis mandos"), role: .destructive) {
+                Button(localized("Quitar de Mis mandos")) {
                   forgetting = device
+                }
+                Button(localized("Eliminar mando"), role: .destructive) {
+                  deleting = device
                 }
               }
           }
@@ -67,7 +71,7 @@ struct Library: View {
                 HelpIcon(.hid)
               }
               if hub.active {
-                SelectedController().id(hub.pad.id + language.rawValue)
+                SelectedController { deleting = $0 }.id(hub.pad.id + language.rawValue)
               } else {
                 AddControllerButton { hub.addingController = true }
               }
@@ -89,9 +93,27 @@ struct Library: View {
       .alert(item: $forgetting) { device in
         Alert(
           title: Text(localized("¿Quitar el mando de Inicio?")),
-          message: Text(localized("Conservarás los perfiles y la calibración.")),
-          primaryButton: .destructive(Text(localized("Quitar"))) { hub.forget(device) },
+          message: Text(
+            device.title + "\n" + localized("Conservarás los perfiles y la calibración.")),
+          primaryButton: .destructive(Text("OK")) {
+            if hub.pads.contains(device) { hub.forget(device) }
+          },
           secondaryButton: .cancel(Text(localized("Cancelar"))))
+      }
+      .alert(
+        localized("¿Eliminar el mando y todos sus perfiles?"),
+        isPresented: Binding(
+          get: { deleting != nil }, set: { if !$0 { deleting = nil } }
+        ), presenting: deleting
+      ) { device in
+        Button(localized("Cancelar"), role: .cancel) {}
+        Button(localized("Eliminar mando"), role: .destructive) { hub.deleteController(device) }
+      } message: { device in
+        Text(
+          device.title + "\n"
+            + localized(
+              "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos."
+            ))
       }
       .frame(minWidth: 780, minHeight: 540)
   }

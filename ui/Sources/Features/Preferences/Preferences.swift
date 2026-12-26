@@ -6,6 +6,7 @@ struct Preferences: View {
   var body: some View {
     Form {
       Section {
+        LoginSettings(item: hub.loginItem)
         Picker(localized("Idioma"), selection: $language) {
           Text(localized("Sistema")).tag(AppLanguage.system)
           Text("Español").tag(AppLanguage.spanish)
@@ -42,12 +43,20 @@ struct Preferences: View {
                 "https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device"
             )!)
         }
-        Button(localized("Volver a comprobar")) {
-          Task {
-            await hub.verify()
-            await hub.refresh()
+        HStack {
+          Button(localized("Volver a comprobar")) {
+            Task { await hub.verify() }
+          }.disabled(hub.checkingSignature)
+          Spacer()
+          if hub.checkingSignature {
+            ProgressView().controlSize(.small)
+            Text(localized(AuthorizationState.checking.rawValue))
+          } else if let date = hub.signatureCheckedAt {
+            Text(localized("Última comprobación"))
+            Text(date, format: .dateTime.hour().minute().second()).monospacedDigit()
           }
-        }.disabled(hub.authorization == .checking)
+        }.foregroundStyle(.secondary)
+
       }
       Section(localized("Compatibilidad")) {
         HStack {

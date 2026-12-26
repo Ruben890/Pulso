@@ -20,6 +20,12 @@ func namedProfileTests() throws {
   let restored = try JSONDecoder().decode(ProfileDocument.self, from: bytes)
   let driver = try JSONDecoder().decode(Settings.self, from: bytes)
   precondition(restored.book.entries["Carrera"] == edited && driver == edited)
+  book.add("Otro", settings: edited)
   book.remove("Carrera")
-  precondition(book.activeName == nil && book.names.isEmpty)
+  precondition(book.activeName == "Otro" && book.names == ["Otro"])
+  book.remove("Otro")
+  let remaining = ProfileDocument(settings: edited, book: book)
+  let saved = try JSONDecoder().decode(ProfileDocument.self, from: JSONEncoder().encode(remaining))
+  precondition(
+    saved.book.names == ["Otro"] && saved.settings == edited && saved.book.activeName == "Otro")
 }

@@ -5,26 +5,12 @@ struct ProfileManager: View {
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
   @State private var creating = false
-  @State private var removing: String?
 
   private func create() {
     var book = hub.profiles
     book.add(name, settings: hub.settings)
     hub.save(hub.settings, profiles: book)
     if hub.profiles == book { name = "" }
-  }
-
-  private func apply(_ name: String) {
-    var book = hub.profiles
-    book.activeName = name
-    guard let value = book.entries[name] else { return }
-    hub.save(value, profiles: book)
-  }
-
-  private func remove(_ name: String) {
-    var book = hub.profiles
-    book.remove(name)
-    hub.save(hub.settings, profiles: book)
   }
 
   var body: some View {
@@ -71,25 +57,33 @@ struct ProfileManager: View {
           VStack(spacing: 10) {
             ForEach(hub.profiles.names, id: \.self) { entry in
               HStack {
-                Label(entry, systemImage: "gamecontroller").lineLimit(1)
-                Spacer()
-                if hub.profiles.activeName == entry {
-                  Label(localized("Activo"), systemImage: "checkmark.circle.fill").foregroundStyle(
-                    .green)
-                } else {
-                  Button(localized("Usar")) { apply(entry) }
-                }
                 Button {
-                  removing = entry
+                  if hub.profiles.activeName != entry { hub.activateProfile(entry) }
+                  if hub.profiles.activeName == entry { dismiss() }
                 } label: {
-                  Image(systemName: "trash")
-                }.help(localized("Eliminar perfil ") + entry)
+                  HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                      Text(entry).lineLimit(2).multilineTextAlignment(.leading).help(entry)
+                      if entry == hub.profiles.primaryName {
+                        Text(localized("Principal")).font(.caption).foregroundStyle(.secondary)
+                      }
+                    }
+                    Spacer()
+                    if hub.profiles.activeName == entry {
+                      Label(localized("Activo"), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green).fixedSize()
+                    } else {
+                      Text(localized("Usar")).foregroundStyle(Color.accentColor).fixedSize()
+                    }
+                  }.contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(hub.saving)
+                DeleteProfileButton(name: entry)
               }.padding(10).background(
                 .quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
             }
           }
         }.frame(height: 140)
-        Text(localized("Eliminar un perfil conserva los ajustes que ya usa el mando.")).font(
+        Text(localized("El perfil principal se puede editar, pero siempre se conserva.")).font(
           .caption
         )
         .foregroundStyle(.secondary)
@@ -105,16 +99,6 @@ struct ProfileManager: View {
         Button(localized("Cancelar"), role: .cancel) {}
       } message: {
         Text(name + localized(" se guardará en este Mac y quedará activo."))
-      }
-      .alert(
-        localized("¿Eliminar el perfil?"),
-        isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-        presenting: removing
-      ) { entry in
-        Button(localized("Eliminar"), role: .destructive) { remove(entry) }
-        Button(localized("Cancelar"), role: .cancel) {}
-      } message: { entry in
-        Text(entry + localized(" se eliminará de este Mac. Los demás perfiles se conservan."))
       }
   }
 }

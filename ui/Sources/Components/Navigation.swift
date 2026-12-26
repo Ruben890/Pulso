@@ -5,10 +5,12 @@ struct Route: View {
   let screen: Screen
   let title: String
   let glyph: String
+  var open: ((Screen) -> Void)?
+
   var body: some View {
     Button {
       NSApp.activate(ignoringOtherApps: true)
-      show(id: screen.rawValue)
+      if let open { open(screen) } else { show(id: screen.rawValue) }
     } label: {
       Label(title, systemImage: glyph).frame(maxWidth: .infinity)
     }

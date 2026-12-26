@@ -11,17 +11,20 @@ enum SurfaceRenderer {
   }
 
   private static func camo(_ x: Double, _ y: Double) -> Int {
-    // Smooth thresholds in continuous UV coordinates, independent of display scale.
-    let u = x + 8 * sin(y * 0.073) + 3 * sin((x - y) * 0.15)
-    let v = y + 9 * sin(x * 0.046) + 4 * cos((x + y) * 0.102)
-    let wave =
-      sin(0.054 * u + 0.108 * v) + 0.83 * cos(0.109 * v - 0.031 * u) + 0.41
-      * sin(0.15 * u + 0.17 * v) + 0.23 * cos(0.24 * v - 0.13 * u)
-    func band(_ level: Double) -> Double {
-      let t = max(0, min(1, 0.5 + (wave - level) * 4.1))
+    // Warp two independent fields so islands wrap around the grips without repeating stripes.
+    let u = x + 6 * sin(y * 0.13 + x * 0.05) + 4 * cos(y * 0.18 - x * 0.08)
+    let v = y + 7 * cos(x * 0.115) + 3 * sin(y * 0.21 + x * 0.14)
+    let shadow =
+      sin(u * 0.08 + v * 0.115) + cos(u * 0.052 - v * 0.14) + 0.5 * sin(u * 0.17 + v * 0.03)
+    let light =
+      cos(u * 0.095 + v * 0.09) + sin(v * 0.166 - u * 0.039) + 0.45 * cos(u * 0.17 - v * 0.11)
+    func edge(_ value: Double) -> Double {
+      let t = max(0, min(1, 0.5 + value * 5))
       return t * t * (3 - 2 * t)
     }
-    return Int(-134 + 73 * band(-0.91) + 61 * band(-0.1) + 143 * band(1.05))
+    let dark = edge(shadow - 0.42)
+    let bright = edge(light - 1.04)
+    return Int(224 * bright - (1 - bright) * (153 * dark + 37 * edge(shadow + 0.48)))
   }
 
   static func draw(_ image: CGImage, mask: CGImage, theme: ControllerTheme, protectFace: Bool)

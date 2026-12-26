@@ -1,6 +1,7 @@
 import SwiftUI
 
 @MainActor final class Hub: ObservableObject {
+  let loginItem = LoginItem()
   let apps = AppLauncher()
   private let sharedReader = SharedReader()
   @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
@@ -25,21 +26,45 @@ import SwiftUI
 
   func register(_ device: Pad, name: String) {
     guard let current = available.first(where: { $0 == device }) else { return }
-    rename(current, name: name)
+    guard link(current, name: name, action: .registration) else { return }
     membership.set(current, included: true)
     select(current.id)
     addingController = false
   }
 
   func rename(_ current: Pad, name: String) {
-    guard detected.contains(current) else { return }
+    guard current == pad, active, !invalid, !saving, link(current, name: name, action: .rename)
+    else { return }
+    select(current.id)
+  }
+
+  private func link(_ current: Pad, name: String, action: ControllerLinkAction) -> Bool {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let title = trimmed.isEmpty ? current.detectedTitle : trimmed
+    do {
+      let document = try ProfileDocument.read(current).linked(to: title, action: action)
+      try document.settings.write(current, profiles: document.book)
+    } catch ProfileBook.LinkError.duplicate {
+      error = localized("Ese nombre ya está en uso.")
+      return false
+    } catch {
+      self.error = localized("No se pudo guardar el perfil.")
+      return false
+    }
     objectWillChange.send()
-    let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    if clean.isEmpty || clean == current.detectedTitle {
+    if title == current.detectedTitle {
       UserDefaults.standard.removeObject(forKey: current.aliasKey)
     } else {
-      UserDefaults.standard.set(clean, forKey: current.aliasKey)
+      UserDefaults.standard.set(title, forKey: current.aliasKey)
     }
+    return true
+  }
+
+  func activateProfile(_ name: String) {
+    guard let value = profiles.entries[name], profiles.activeName != name else { return }
+    var book = profiles
+    book.activeName = name
+    save(value, profiles: book)
   }
 
   func forget(_ device: Pad) {
@@ -61,6 +86,8 @@ import SwiftUI
   }
   @Published var invalid = false
   @Published var authorization = AuthorizationState.checking
+  @Published var checkingSignature = false
+  @Published var signatureCheckedAt: Date?
   @Published var service: Process?
   @Published var enabled = UserDefaults.standard.object(forKey: "scan") as? Bool ?? true {
     didSet {
@@ -113,6 +140,7 @@ import SwiftUI
   var canEdit: Bool { active && pad.editable && !invalid && !saving }
   var calibrated: Bool { settings.measured || (pad.leftYToRightXPermille ?? 0) != 0 }
   init() {
+    loginItem.configureOnce()
     listen()
     alerts.select = { [weak self] id in
       guard let self, !self.saving, self.detected.contains(where: { $0.id == id }) else { return }
@@ -162,6 +190,15 @@ import SwiftUI
       let doc = try ProfileDocument.read(pad)
       settings = doc.settings
       profiles = doc.book
+      if profiles.primaryName.flatMap({ profiles.entries[$0] }) == nil || profiles.activeName == nil
+      {
+        do {
+          let linked = try doc.linked(to: pad.title, action: .migration)
+          try linked.settings.write(pad, profiles: linked.book)
+          profiles = linked.book
+          settings = linked.settings
+        } catch { self.error = localized("No se pudo guardar el perfil.") }
+      }
     } catch {
       profiles = ProfileBook()
       invalid = true

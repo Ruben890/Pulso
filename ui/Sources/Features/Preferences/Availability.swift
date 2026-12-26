@@ -35,7 +35,12 @@ extension Hub {
   }
 
   func verify() async {
-    authorization = .checking
+    guard !checkingSignature else { return }
+    checkingSignature = true
+    defer {
+      checkingSignature = false
+      signatureCheckedAt = Date()
+    }
     do {
       _ = try await Bridge.run(["--check"], tool: Bridge.adapter)
       authorization = .allowed

@@ -41,6 +41,7 @@ extension Glyph {
       colored = SurfaceRenderer.draw(
         colored, mask: section, theme: theme, protectFace: self == .one && angle == .front)
     }
+    if self == .series && angle == .front { colored = SeriesLegends.draw(on: colored) }
     let result = NSImage(cgImage: colored, size: .zero)
     Self.references.setObject(result, forKey: key, cost: width * height * 4)
     return result

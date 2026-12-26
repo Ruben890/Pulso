@@ -2,6 +2,7 @@ import Foundation
 
 struct ProfileBook: Codable, Equatable {
   var activeName: String?
+  var primaryName: String?
   var entries: [String: Settings] = [:]
 
   var names: [String] {
@@ -21,9 +22,14 @@ struct ProfileBook: Codable, Equatable {
     entries[clean] = settings
   }
 
+  func canRemove(_ name: String) -> Bool {
+    entries.count > 1 && name != primaryName && entries[name] != nil
+  }
+
   mutating func remove(_ name: String) {
+    guard canRemove(name) else { return }
     entries.removeValue(forKey: name)
-    if activeName == name { activeName = nil }
+    if activeName == name { activeName = primaryName ?? names.first }
   }
 }
 

@@ -48,8 +48,8 @@ struct ControllerTheme: Codable, Hashable {
       version: 1, name: "Cristal violeta", pattern: .glass, shell: "#8944DE", grip: "#D684FF",
       accent: "#FFCFFF", opacity: 62),
     .init(
-      version: 1, name: "Soldado", pattern: .camo, shell: "#779153", grip: "#353F33",
-      accent: "#B9A67A", opacity: 100),
+      version: 1, name: "Soldado", pattern: .camo, shell: "#0076FA", grip: "#0742B6",
+      accent: "#40CFFF", opacity: 100),
     .init(
       version: 1, name: "Halo · Orbital", pattern: .armor, shell: "#687942", grip: "#272E26",
       accent: "#FBB447", opacity: 100),
@@ -65,6 +65,9 @@ struct ControllerTheme: Codable, Hashable {
     .init(
       version: 1, name: "Ártico", pattern: .camo, shell: "#D3E2F1", grip: "#415674",
       accent: "#7F97A6", opacity: 95),
+    .init(
+      version: 1, name: "Soldado verde", pattern: .camo, shell: "#779153", grip: "#353F33",
+      accent: "#B9A67A", opacity: 100),
   ]
 }
 

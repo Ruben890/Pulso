@@ -23,5 +23,5 @@ pulso: usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
 .PHONY: ui-test
 ui-test: build/ui-tests
 	build/ui-tests
-build/ui-tests: $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift | build
+build/ui-tests: $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@

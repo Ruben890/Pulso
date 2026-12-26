@@ -96,3 +96,9 @@ $(USB_LIBRARY): driver/build.mk $(USB_SOURCE)/.configured $(USB_ADAPTER_SRC) $(H
 
 build/corehid: driver/probes/corehid.swift | build
 	swiftc -module-cache-path build/swift-cache $< -o $@
+
+.PHONY: virtual-test
+virtual-test: build/virtual-test
+	$<
+build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -o $@

@@ -58,6 +58,7 @@ struct AddController: View {
           }.padding(.vertical, 4)
         }.scrollClipDisabled().frame(height: min(204, CGFloat(hub.available.count) * 68))
       }
+      Notice()
       Divider()
       Text(localized("Diseño sin conexión")).font(.headline)
       Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 12) {

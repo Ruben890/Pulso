@@ -3,6 +3,8 @@ import SwiftUI
 struct SelectedController: View {
   @EnvironmentObject var hub: Hub
 
+  let onDelete: (Pad) -> Void
+
   @State private var renaming = false
   @State private var showProfiles = false
 
@@ -21,14 +23,17 @@ struct SelectedController: View {
             }.buttonStyle(.borderless).help(localized("Cambiar nombre")).accessibilityLabel(
               localized("Cambiar nombre"))
           }.sheet(isPresented: $renaming) {
-            RenameController(device: hub.pad) { hub.rename(hub.pad, name: $0) }
+            RenameController(
+              device: hub.pad,
+              reserved: hub.profiles.names.filter { $0 != hub.profiles.primaryName }
+            ) { hub.rename(hub.pad, name: $0) }
           }
           HStack {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)
           }
           HStack(spacing: 4) {
-            Text(hub.profileStatus)
+            Text(hub.profileStatus).lineLimit(1).truncationMode(.middle).help(hub.profileStatus)
             HelpIcon(.profile)
           }
           if hub.canEdit {
@@ -71,6 +76,12 @@ struct SelectedController: View {
           }
         }
         .sheet(isPresented: $showProfiles) { ProfileManager().environmentObject(hub) }
+        Button(role: .destructive) {
+          onDelete(hub.pad)
+        } label: {
+          Label(localized("Eliminar mando"), systemImage: "trash")
+        }.disabled(hub.saving)
+
       }
     }.padding(16).background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
   }
