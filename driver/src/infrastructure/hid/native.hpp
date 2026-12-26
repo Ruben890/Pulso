@@ -29,4 +29,4 @@ public:
 };
 
 int identify(ControllerIdentity &, uint64_t);
-void observe(IOHIDDeviceRef, bool);
+void observe(IOHIDDeviceRef, bool, int vid = 0, int pid = 0, bool bluetooth = false);

@@ -81,7 +81,7 @@ int execute(const Args &args) {
     for (auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        observe(pad.handle, args[1] == "test");
+        observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
         return 0;
       }
     }

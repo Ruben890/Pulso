@@ -27,3 +27,12 @@ controllerctl native status expone registryID como texto. Ejecutar controllerctl
 Xbox 360 cableado cuenta con codificadores de vibración y LED probados por bytes. No se activan automáticamente ni se aplican a receptores. Se excluyen endpoints de dirección incorrecta o ambiguos. Los descriptores HID se rechazan si dejan rangos locales abiertos o sitúan una salida fuera de colección.
 
 Tras Announce válido y reinicio, la sesión solicita Identify con hasta dos reintentos a los 2 y 6 segundos. Termina los reintentos cuando recibe identificación válida o se desconecta. Las tablas de capacidades entrantes y salientes se delimitan por desplazamiento y cantidad. No habilitan por sí mismas comandos de salida. El modo de captura sigue siendo pasivo.
+
+## Diagnóstico de mandos Sony
+
+Con DualShock 4, DualSense o DualSense Edge, usa `build/controllerctl native status` y luego
+`build/controllerctl native monitor ID` con el identificador temporal. Prueba USB y Bluetooth por separado.
+En reportes completos, gira cada eje y toca dos puntos del panel. Comprueba gyroRaw, accelerationRaw,
+coordenadas y la desaparición de contactos al levantar los dedos. Compara batteryEstimate con el sistema.
+Es una estimación por intervalos de carga. Los reportes Bluetooth básicos solo contienen controles.
+Los valores de movimiento están en unidades del dispositivo. No compartas la captura sin depurarla.
