@@ -3,6 +3,7 @@ import Foundation
 
 final class SensorPreview: ObservableObject {
   private let handle = pulso_preview_create()
+  private(set) var pose = ControllerPose()
   private var previous: UInt64?
   private(set) var physical = false
   private(set) var reading: LabSensors?
@@ -14,6 +15,7 @@ final class SensorPreview: ObservableObject {
 
   func reset() {
     pulso_preview_center(handle)
+    pose = ControllerPose()
     previous = nil
     reading = nil
     pitch = 0
@@ -21,11 +23,22 @@ final class SensorPreview: ObservableObject {
     trace = MotionTrace()
   }
 
-  func update(_ sample: LabSample, route: MotionRoute, automatic: Bool) {
-    let useSensor = automatic && sample.sensors?.hasMotion == true
+  func gesture(_ gesture: MotionGesture, route: MotionRoute) {
+    var profile = route.bridgeProfile
+    profile.gesture = gesture.rawValue
+    pulso_preview_gesture(handle, profile)
+  }
+
+  func update(_ sample: LabSample, route: MotionRoute) {
+    let useSensor =
+      (route.source == .automatic || route.source == .physical) && sample.sensors?.hasMotion == true
     if physical != useSensor {
       reset()
       physical = useSensor
+    }
+    if route.source == .physical && !useSensor {
+      if reading != nil { reset() }
+      return
     }
     let now = DispatchTime.now().uptimeNanoseconds
     let elapsed = Double(now - (previous ?? now)) / 1e9
@@ -35,13 +48,22 @@ final class SensorPreview: ObservableObject {
       pitch = sample.pitch
       roll = sample.roll
     } else {
-      guard handle != nil, sample.axes.count >= 4 else { return }
+      guard handle != nil, sample.raw.count >= 4 else { return }
       var input = PulsoInput()
-      input.lx = Int16(clamping: sample.axes[0])
-      input.ly = Int16(clamping: sample.axes[1])
-      input.rx = Int16(clamping: sample.axes[2])
-      input.ry = Int16(clamping: sample.axes[3])
+      input.lx = Int16(clamping: sample.raw[0])
+      input.ly = Int16(clamping: sample.raw[1])
+      input.rx = Int16(clamping: sample.raw[2])
+      input.ry = Int16(clamping: sample.raw[3])
       input.buttons = UInt64(bitPattern: Int64(sample.buttons))
+      if route.source == .hybrid, let sensor = sample.sensors, sensor.hasMotion {
+        input.physical = 1
+        input.gx = sensor.gyro.x
+        input.gy = sensor.gyro.y
+        input.gz = sensor.gyro.z
+        input.ax = sensor.acceleration.x
+        input.ay = sensor.acceleration.y
+        input.az = sensor.acceleration.z
+      }
       let output = pulso_preview_step(handle, route.bridgeProfile, input, elapsed)
       let gravity = SIMD3(output.ax, output.ay, output.az)
       reading = LabSensors(gyro: SIMD3(output.gx, output.gy, output.gz), acceleration: gravity)
@@ -49,6 +71,7 @@ final class SensorPreview: ObservableObject {
       roll = atan2(gravity.x, gravity.y) * 180 / .pi
     }
     if let reading {
+      pose.advance(rate: reading.gyro, elapsed: elapsed, tilt: physical ? SIMD2(pitch, roll) : nil)
       trace.append(
         .init(milliseconds: now / 1_000_000, gyro: reading.gyro, acceleration: reading.acceleration)
       )

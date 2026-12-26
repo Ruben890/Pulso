@@ -612,3 +612,14 @@
 "Giroscopio virtual" = "Virtual gyroscope";
 "Mueve el stick para girar. La aceleración representa la gravedad virtual." = "Move the stick to rotate. Acceleration represents virtual gravity.";
 "Inicia la prueba y mueve el mando o el stick." = "Start the test and move the controller or stick.";
+"Prueba de movimiento" = "Motion test";
+"Prueba de gestos" = "Gesture test";
+"Físico" = "Physical";
+"Virtual" = "Virtual";
+"DSU activo" = "DSU active";
+"DSU inactivo" = "DSU inactive";
+"Ambos" = "Both";
+"Inclinar" = "Tilt";
+"Exportar CSV" = "Export CSV";
+"No se pudo guardar el CSV." = "Could not save the CSV.";
+"Sin lectura física. Prueba Automática o activa la IMU." = "No sensor data. Try Automatic or enable the IMU.";

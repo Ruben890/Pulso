@@ -2,6 +2,7 @@ import SwiftUI
 
 @MainActor final class LabSession: ObservableObject {
   @Published var sample: LabSample?
+  var motionSample: LabSample? { pending ?? sample }
   @Published var coverage = LabCoverage()
   @Published private(set) var active = false
   @Published private(set) var starting = false
