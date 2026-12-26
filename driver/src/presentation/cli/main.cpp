@@ -80,12 +80,16 @@ int execute(const Args &args) {
     }
     throw std::runtime_error("Physical HID registry ID not found");
   }
-  if (args.size() == 3 && args[0] == "native" && (args[1] == "test" || args[1] == "monitor")) {
+  if (args.size() == 3 && args[0] == "native" &&
+      (args[1] == "test" || args[1] == "monitor" || args[1] == "lab")) {
     Native inventory;
     for (auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
+        if (args[1] == "lab")
+          hid::capture(pad, args[2], hid::Capture::Lab);
+        else
+          observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
         return 0;
       }
     }

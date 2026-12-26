@@ -15,6 +15,7 @@ struct Session {
   StateReader reader;
   Capture mode;
   sony::Family family;
+  sony::Link link;
   nintendo::Model switchModel;
   ControllerConfiguration config{};
   LabStream stream{};
@@ -41,14 +42,36 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       report = {session.prefixed.data(), report.size() + 1};
     }
     std::optional<ControllerState> state;
+    std::optional<motion::Reading> sensors;
     if (session.switchModel != nintendo::Model::Other && id == 0x30 && report.size() == 49) {
-      if (auto reading = nintendo::decode(session.switchModel, report))
+      if (auto reading = nintendo::decode(session.switchModel, report)) {
         state = reading->input;
+        const auto &sample = reading->motion.back();
+        auto layout =
+            session.switchModel == nintendo::Model::Right ? motion::Layout::Right : motion::Layout::Rotated;
+        sensors = motion::normalize(sample.rotation, sample.acceleration, layout);
+        if (reading->battery)
+          sensors->battery = int(*reading->battery);
+      }
     } else if (session.family != sony::Family::Other &&
-               (id == 17 || id == 49 || (id == 1 && report.size() == 10))) {
+               (id == 17 || id == 49 ||
+                (id == 1 && (report.size() == 10 || session.link == sony::Link::USB)))) {
       if (report.empty() || report.front() != id)
         return;
-      state = sony::bluetooth(session.family, report);
+      if (auto reading = sony::decode(session.family, session.link, report)) {
+        state = reading->input;
+        if (reading->extended) {
+          sensors = motion::normalize(reading->gyro, reading->acceleration, motion::Layout::Standard);
+          if (reading->battery)
+            sensors->battery = int(*reading->battery);
+          for (const auto &contact : reading->contacts) {
+            if (!contact.active)
+              continue;
+            sensors->touch = {contact.x, contact.y};
+            break;
+          }
+        }
+      }
     } else {
       state = session.reader.decode(session.layout, id, report, session.mode != Capture::Lab);
     }
@@ -56,7 +79,7 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       return;
     ++session.samples;
     if (session.mode == Capture::Lab) {
-      session.stream.send(*state, calibrated(*state, session.config));
+      session.stream.send(*state, calibrated(*state, session.config), sensors);
     } else {
       for (auto axis : state->axes)
         std::cout << axis << ' ';
@@ -79,12 +102,15 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   if (!layout)
     throw std::runtime_error("Unsupported HID layout");
-  Session session{*layout, StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13), mode,
-                  pad.bluetooth ? sony::family(pad.vid, pad.pid) : sony::Family::Other,
+  Session session{*layout,
+                  StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13),
+                  mode,
+                  sony::family(pad.vid, pad.pid),
+                  pad.bluetooth ? sony::Link::Bluetooth : sony::Link::USB,
                   nintendo::model(pad.vid, pad.pid)};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
   if (mode == Capture::Lab)
-    loadPreferences(identity, session.config, true);
+    loadPreferences(identity, session.config, pad.bluetooth);
   Bytes buffer(65536);
   if (IOHIDDeviceOpen(device, 0))
     throw std::runtime_error("HID open failed: check access or busy device");

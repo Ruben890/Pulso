@@ -3,6 +3,7 @@ import Foundation
 @main struct Runner {
   static func main() throws {
     accessoryPowerTests()
+    motionTests()
     try diagnosticReportTests()
     try sdlIdentityTests()
     try bluetoothTests()

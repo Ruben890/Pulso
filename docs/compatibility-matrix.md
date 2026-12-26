@@ -74,3 +74,17 @@ en reportes diferentes. La línea de laboratorio conserva sus 15 campos original
 `2 máscaraAltaOriginal máscaraAltaCalibrada` cuando hay botones superiores al 16 activos. Las máscaras
 altas contienen hasta 48 bits. Los perfiles conservan su formato y el IPC v3 y el dispositivo virtual
 siguen enviando los 16 bits inferiores.
+
+## Sensores en el laboratorio
+
+| Familia              | Reporte                                 | Lecturas                                                                      |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
+| DualShock 4          | USB 1 de 64 bytes, Bluetooth 17 con CRC | Giroscopio, aceleración, contacto activo y batería                            |
+| DualSense y Edge     | USB 1 de 64 bytes, Bluetooth 49 con CRC | Giroscopio, aceleración, contacto activo y batería                            |
+| Switch Pro y Joy-Con | Bluetooth 48 en decimal                 | Última muestra del grupo de tres y batería. Orientación vertical para Joy-Con |
+
+En **Probar**, abre **Sensores** cuando haya reportes extendidos. Las unidades son grados por segundo
+y múltiplos de la gravedad. La inclinación combina la velocidad angular y la gravedad con un filtro
+complementario. Una pausa superior a 100 ms reinicia la referencia. Se usan escalas nominales y
+corrección lenta del sesgo en reposo. Un reporte Nintendo puede contener ceros con la IMU apagada.
+La recepción de reportes no confirma que el sensor esté activo. Pendiente de validación física.

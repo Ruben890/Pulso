@@ -32,6 +32,7 @@ import SwiftUI
   private var recorded = false
   private var scheduled: Task<Void, Never>?
   private var visible = true
+  private var attitude = Attitude()
   private var pending: LabSample?
   private var progress = LabCoverage()
 
@@ -83,6 +84,7 @@ import SwiftUI
   func reset() {
     stop()
     current = nil
+    attitude = Attitude()
     sample = nil
     failure = nil
     message = ""
@@ -121,7 +123,15 @@ import SwiftUI
     }
     last = Date()
     let previous = pending ?? sample
-    pending = value
+    var measured = value
+    if let reading = value.sensors {
+      attitude.update(reading, micros: value.micros)
+      measured.pitch = attitude.pitch
+      measured.roll = attitude.roll
+    } else {
+      attitude = Attitude()
+    }
+    pending = measured
     let complete = progress.complete(pad.buttonCount)
     progress.record(value)
     if visible || debug.enabled {
@@ -148,6 +158,7 @@ import SwiftUI
     progress = LabCoverage()
     current = pad
     coverage = LabCoverage()
+    attitude = Attitude()
     sample = nil
     failure = nil
     message = ""
@@ -168,11 +179,7 @@ import SwiftUI
     let process = Process()
     let pipe = Pipe()
     process.executableURL = Bridge.bin.appendingPathComponent("controllerctl")
-    if pad.isBluetooth {
-      process.arguments = pad.arguments(for: .lab)
-    } else {
-      process.arguments = [native ? "test" : "lab", "--device", pad.id]
-    }
+    process.arguments = pad.arguments(for: .lab)
     process.standardOutput = pipe
     process.standardError = pipe
     do { try process.run() } catch {

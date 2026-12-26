@@ -422,3 +422,9 @@
 "Motor derecho" = "Right motor";
 "Duración" = "Duration";
 "Vibración no disponible" = "Vibration unavailable";
+"Sensores" = "Sensors";
+"Giroscopio" = "Gyroscope";
+"Aceleración" = "Acceleration";
+"Inclinación" = "Tilt";
+"Contacto" = "Touch";
+"Escala nominal · Sin calibración de fábrica" = "Nominal scale · No factory calibration";

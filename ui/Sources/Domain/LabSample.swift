@@ -2,17 +2,20 @@ import Foundation
 
 struct LabSample {
   let count, micros, buttons, mapped, hat: Int
+  var pitch = 0.0, roll = 0.0
+  var sensors: LabSensors?
   let raw, axes, triggers: [Int]
 
   func sameInput(as other: LabSample) -> Bool {
     buttons == other.buttons && mapped == other.mapped && hat == other.hat
       && raw == other.raw && axes == other.axes && triggers == other.triggers
+      && sensors == other.sensors && pitch == other.pitch && roll == other.roll
   }
 
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
-    guard parts.count == v.count, v.count == 15 || v.count == 18, v[0] > 0,
+    guard parts.count == v.count, [15, 18, 27].contains(v.count), v[0] > 0,
       UInt32(exactly: v[0]) != nil,
       UInt32(exactly: v[1]) != nil, UInt16(exactly: v[6]) != nil, UInt16(exactly: v[11]) != nil,
       (0...8).contains(v[12]), v[13...14].allSatisfy({ (0...1023).contains($0) }),
@@ -20,10 +23,14 @@ struct LabSample {
     else { return nil }
     var inputHigh = 0
     var outputHigh = 0
-    if v.count == 18 {
+    if v.count >= 18 {
       guard v[15] == 2, v[16...17].allSatisfy({ (0..<(1 << 48)).contains($0) }) else { return nil }
       inputHigh = v[16] << 16
       outputHigh = v[17] << 16
+    }
+    if v.count == 27 {
+      guard let reading = LabSensors(v[18...26]) else { return nil }
+      sensors = reading
     }
     count = v[0]
     micros = v[1]

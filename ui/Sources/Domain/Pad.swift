@@ -56,6 +56,10 @@ struct Pad: Identifiable, Decodable, Equatable {
 
   func arguments(for reading: Reading) -> [String] {
     if isBluetooth, let connection { return ["bluetooth", reading.rawValue, connection] }
+    if reading == .lab, nativeHID == 1, let hapticRegistry, hid?.extendedLab == 1 {
+      return ["native", "lab", hapticRegistry]
+    }
+    if reading == .lab, nativeHID == 1 { return ["test", "--device", id] }
     return [reading.rawValue, "--device", id]
   }
 

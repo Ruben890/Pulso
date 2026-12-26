@@ -4,6 +4,7 @@ struct Laboratory: View {
   @EnvironmentObject var hub: Hub
   @ObservedObject var lab: LabSession
   let pad: Pad
+  @State private var showMotion = false
   @State private var showTriggers = false
   @State private var compare = false
   @AppStorage var icon: String
@@ -101,6 +102,11 @@ struct Laboratory: View {
           localized(
             "Recorrido · %ld/8 extremos   ·   %ld/2 gatillos", c.travel.count, c.triggers.count))
         Spacer()
+        if let reading = value?.sensors, let value {
+          Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
+            MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+          }
+        }
         HelpIcon(.coverage)
         Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
         Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
