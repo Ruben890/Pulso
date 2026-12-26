@@ -17,7 +17,7 @@ Para hardware registrar modelo, transporte, versión de macOS, descriptor, ruta 
 
 ## Varios mandos
 
-Instala SDL3 con `brew install sdl3` y ejecuta `make virtual-test`. La prueba conecta 1, 2, 4, 6 y 8 mandos mediante la API de joysticks virtuales de SDL3. Para cada grupo verifica botones, gatillos y ejes por canal, retira un mando y comprueba que los demás mantienen su estado. Los dispositivos solo existen en el proceso de prueba.
+Instala SDL3 con `brew install sdl3` y ejecuta `make virtual-test`. La prueba conecta 1, 2, 4, 6, 8 y 16 mandos mediante la API de joysticks virtuales de SDL3. Para cada grupo verifica botones, gatillos y ejes por canal, retira un mando y comprueba que los demás mantienen su estado. Los dispositivos solo existen en el proceso de prueba.
 
 Con CMake y Ninja instalados, `make bluetooth-games` genera la biblioteca SDL3 de Pulso. Ejecuta `make bluetooth-game-test` para comprobar dos perfiles independientes, rutas desconocidas y reportes truncados con AddressSanitizer y UndefinedBehaviorSanitizer.
 
@@ -52,3 +52,12 @@ con `clang++ -std=c++20 -fsanitize=address -O1 -g -c Fuzzer*.cpp` y
 `ar rcs libFuzzer.a Fuzzer*.o`. Usa el mismo compilador y arquitectura para Pulso.
 El objetivo instrumenta los parsers con cobertura, ASan y UBSan. Los casos que causen
 un fallo se conservan en build para reproducirlos antes de añadir una prueba de regresión.
+
+### Presupuesto de rendimiento SDL
+
+Ejecuta `make benchmark > build/benchmark.log` y `awk -f driver/tests/benchmark.awk build/benchmark.log`.
+CI guarda las 24 combinaciones de 125, 250, 500 y 1000 Hz con 500 lotes por combinación. El umbral inicial
+detecta regresiones graves en máquinas compartidas. Exige al menos el 65 % del caudal objetivo, p95
+hasta 5 ms, p99 hasta 20 ms y un pico de memoria de hasta 256 MiB. También comprueba que los descriptores
+abiertos permanezcan estables durante 100 ciclos. Compara las medianas en el mismo equipo sin otras cargas.
+Estos tiempos corresponden al procesamiento de un lote local, no a la latencia física en juegos.

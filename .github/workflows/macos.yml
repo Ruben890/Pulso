@@ -57,6 +57,19 @@ jobs:
       - run: brew install libusb sdl3
       - run: make virtual-test BREW="$(brew --prefix)"
       - run: make fuzz BREW="$(brew --prefix)"
+      - name: Medir latencia y verificar aislamiento
+        run: |
+          set -o pipefail
+          make benchmark BREW="$(brew --prefix)" | tee build/benchmark.log
+          awk -f driver/tests/benchmark.awk build/benchmark.log
+          make soak SOAK_CYCLES=100 BREW="$(brew --prefix)" | tee build/soak.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdl-metrics
+          path: |
+            build/benchmark.log
+            build/soak.log
   quality:
     runs-on: macos-26
     timeout-minutes: 15

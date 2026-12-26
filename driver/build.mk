@@ -136,7 +136,9 @@ tidy:
 
 .PHONY: coverage architecture-test
 architecture-test:
-	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/*.hpp driver/src/domain/*.cpp driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -REn '^[[:space:]]*#[[:space:]]*include.*presentation/' driver/src/features driver/src/infrastructure; then echo "Presentation dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -REn '^import (SwiftUI|AppKit|IOKit|CoreBluetooth)' ui/Sources/Domain; then echo "UI domain dependency violation"; exit 1; else test $$? -eq 1; fi
 
 coverage: architecture-test | build
 	mkdir -p build/coverage
