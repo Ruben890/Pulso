@@ -5,6 +5,7 @@
 #include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
+#include "infrastructure/hid/switch_command.hpp"
 #include "infrastructure/usb/context.hpp"
 #include "infrastructure/usb/session.hpp"
 #include "signature.hpp"
@@ -48,12 +49,21 @@ int execute(const Args &args) {
     static const std::map<std::string, hid::Capture> captures{
         {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
 
+    using Command = nintendo::Command;
+    static const std::map<std::string, std::pair<Command, uint8_t>> switchCommands{
+        {"switch-full", {Command::Full, 0x30}},    {"switch-simple", {Command::Full, 0x3f}},
+        {"motion-on", {Command::Motion, 1}},       {"motion-off", {Command::Motion, 0}},
+        {"player-1", {Command::Lights, 1}},        {"player-2", {Command::Lights, 3}},
+        {"player-3", {Command::Lights, 7}},        {"player-4", {Command::Lights, 15}},
+        {"vibration-on", {Command::Vibration, 1}}, {"vibration-off", {Command::Vibration, 0}}};
     Native inventory;
     for (const auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
         if (args[1] == "pulse")
           testBluetoothPulse(pad);
+        else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
+          hid::requestSwitch(pad, op->second.first, op->second.second);
         else
           hid::capture(pad, args[2], captures.at(args[1]));
         return 0;
