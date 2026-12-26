@@ -136,6 +136,8 @@ make -j4 pulso test BREW="$(brew --prefix)"
 open build/preview.noindex/Pulso.app
 ```
 
+Para usar un mando sin sensores en emuladores compatibles, consulta [Movimiento por DSU](docs/motion-dsu.md).
+
 Para probar los protocolos y el movimiento sin compilar la app, ejecuta `make portable-test CXX=clang++`.
 Por ahora, el [flujo automático](.github/workflows/tests.yml) solo ejecuta estas pruebas en los PR y en la rama principal.
 
