@@ -1,4 +1,5 @@
 #pragma once
+#include "capacity.hpp"
 #include "events.hpp"
 #include <algorithm>
 #include <condition_variable>
@@ -19,6 +20,7 @@ struct TransferOperations {
 
 class InterruptInput {
   struct State {
+    TransferCapacity capacity;
     std::shared_ptr<void> lease;
     std::shared_ptr<UsbEvents> events;
     std::vector<uint8_t> storage;
@@ -27,19 +29,12 @@ class InterruptInput {
     std::condition_variable signal;
     std::mutex mutex;
     bool completed{}, retired{};
-    inline static std::atomic<unsigned> active{};
 
-    State(std::shared_ptr<void> owner, std::shared_ptr<UsbEvents> pump, size_t size)
-        : lease(std::move(owner)), events(std::move(pump)), storage(size) {
+    State(std::shared_ptr<void> owner, std::shared_ptr<UsbEvents> pump, size_t size, uint64_t device)
+        : capacity(device), lease(std::move(owner)), events(std::move(pump)), storage(size) {
       if (!transfer)
         throw std::bad_alloc();
-      if (active.fetch_add(1) >= 128) {
-        --active;
-        throw std::runtime_error("USB transfer capacity exhausted");
-      }
     }
-
-    ~State() { --active; }
   };
 
   std::unique_ptr<State> state;
@@ -69,7 +64,8 @@ public:
     if (!pump || !operations.submit || !operations.cancel || buffer.empty() || buffer.size() > 65535 ||
         (handle && !lease) || !timeout || timeout > 1000)
       throw std::invalid_argument("Invalid USB transfer configuration");
-    state = std::make_unique<State>(std::move(lease), std::move(pump), bytes.size());
+    state = std::make_unique<State>(std::move(lease), std::move(pump), bytes.size(),
+                                    handle ? libusb_get_session_data(libusb_get_device(handle)) : 0);
     libusb_fill_interrupt_transfer(state->transfer.get(), handle, endpoint, state->storage.data(),
                                    int(buffer.size()), finish, state.get(), timeout);
   }
@@ -79,7 +75,7 @@ public:
     length = 0;
     if (stop.stop_requested())
       return LIBUSB_ERROR_INTERRUPTED;
-    if (!state || state->events->error() < 0)
+    if (!state || !state->capacity.available() || state->events->error() < 0)
       return LIBUSB_ERROR_IO;
     auto &s = *state;
     auto t = s.transfer.get();
@@ -99,6 +95,7 @@ public:
         lock.lock();
         if (!s.signal.wait_for(lock, milliseconds(150), [&] { return s.completed; })) {
           // Only finish may dispose this state. No caller memory is referenced.
+          s.capacity.retire();
           s.retired = true;
           state.release();
         }
