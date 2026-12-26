@@ -66,11 +66,13 @@ jobs:
       - run: make format-check
       - run: make analyze BREW="$(brew --prefix)"
       - run: make tidy BREW="$(brew --prefix)"
-      - run: make coverage BREW="$(brew --prefix)"
+      - run: make coverage swift-coverage BREW="$(brew --prefix)"
       - uses: actions/upload-artifact@v4
         with:
           name: core-coverage
           path: |
             build/coverage/report.txt
             build/coverage/html
+            build/swift-coverage/report.txt
+            build/swift-coverage/html
           if-no-files-found: error

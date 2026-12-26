@@ -40,7 +40,8 @@ pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter bui
 .PHONY: ui-test
 ui-test: build/ui-tests
 	build/ui-tests
-build/ui-tests: $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift | build
+SWIFT_TEST_SOURCES = $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
+build/ui-tests: $(SWIFT_TEST_SOURCES) | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
 
 build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
@@ -48,3 +49,13 @@ build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h
 
 build/ControllerLink.o: driver/bluetooth/ControllerLink.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
 	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
+
+.PHONY: swift-coverage
+swift-coverage: | build
+	mkdir -p build/swift-coverage
+	swiftc -module-cache-path build/swift-cache -parse-as-library -profile-generate -profile-coverage-mapping $(SWIFT_TEST_SOURCES) -o build/swift-coverage/tests
+	LLVM_PROFILE_FILE=build/swift-coverage/tests.profraw build/swift-coverage/tests
+	xcrun llvm-profdata merge -sparse build/swift-coverage/tests.profraw -o build/swift-coverage/tests.profdata
+	xcrun llvm-cov report build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata ui/Sources > build/swift-coverage/report.txt
+	xcrun llvm-cov show build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata -format=html -output-dir=build/swift-coverage/html ui/Sources
+	cat build/swift-coverage/report.txt
