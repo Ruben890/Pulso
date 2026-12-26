@@ -16,6 +16,7 @@ struct ButtonLegend: Equatable {
 extension Pad {
   var defaultGlyph: Glyph {
     if let visualModel { return visualModel }
+    if isBluetooth && vid == 0x045e && pid == 0x0b13 { return .series }
     if let name = profile?.appearance?.model, let selection = Glyph(rawValue: name) {
       return selection
     }

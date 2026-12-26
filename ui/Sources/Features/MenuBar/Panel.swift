@@ -15,10 +15,10 @@ struct Panel: View {
         }
         Spacer()
         Button {
-          hub.showingBluetooth = true
+          hub.addingController = true
           open(.library)
         } label: {
-          Label("Bluetooth", systemImage: "antenna.radiowaves.left.and.right")
+          Label(localized("Añadir mando"), systemImage: "plus")
         }.buttonStyle(.plain)
 
         Button {

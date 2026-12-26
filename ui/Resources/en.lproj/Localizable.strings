@@ -366,3 +366,14 @@
 "Pendiente de enlace" = "Not paired";
 "%ld botones" = "%ld buttons";
 "%ld ejes" = "%ld axes";
+"Mis mandos" = "My controllers";
+"Sin conexión" = "Disconnected";
+"Conectado" = "Connected";
+"Conectar…" = "Connect…";
+"Abre Bluetooth en Ajustes del Sistema para conectar el mando." = "Open Bluetooth in System Settings to connect the controller.";
+"Información del mando" = "Controller information";
+"Conecta un mando USB o busca uno por Bluetooth." = "Connect a USB controller or find one via Bluetooth.";
+"Enlazado con este Mac · Sin conexión" = "Paired with this Mac · Disconnected";
+"Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo." = "Turn on the controller. If it does not connect, choose it in Bluetooth settings. To unpair, select Forget This Device.";
+"Buscar por Bluetooth" = "Find via Bluetooth";
+"Mandos conectados" = "Connected controllers";

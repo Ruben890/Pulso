@@ -52,6 +52,13 @@ import Combine
     }
   }
 
+  static func openSettings() {
+    guard let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") else {
+      return
+    }
+    NSWorkspace.shared.open(url)
+  }
+
   func settings() {
     let destination =
       state == .denied

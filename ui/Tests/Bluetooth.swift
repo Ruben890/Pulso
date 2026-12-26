@@ -15,4 +15,10 @@ func bluetoothTests() throws {
   let invalid = input.replacingOccurrences(of: "74", with: "255")
   let unknown = try JSONDecoder().decode(Pad.self, from: Data(invalid.utf8))
   precondition(unknown.batteryLevel == nil)
+  let paired = """
+    {"id":"paired-1","medium":"bluetooth","vid":1118,"pid":2835,"product":"Xbox Wireless Controller",
+    "protocol":"Paired","offline":1,"approved":0}
+    """
+  let saved = try JSONDecoder().decode(Pad.self, from: Data(paired.utf8))
+  precondition(saved.isOffline && saved.isBluetooth && !saved.editable && saved.batteryLevel == nil)
 }

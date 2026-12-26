@@ -15,13 +15,9 @@ struct Library: View {
         } label: {
           Label(localized("Inicio"), systemImage: "house").font(.headline)
         }
-        Button {
-          hub.showingBluetooth = true
-        } label: {
-          Label("Bluetooth", systemImage: "antenna.radiowaves.left.and.right")
-        }
-        Text(localized("MANDOS · %ld", hub.pads.count)).font(.caption.bold()).foregroundStyle(
-          .secondary)
+        Text(localized("MANDOS · %ld", hub.pads.count + hub.remembered.count + hub.available.count))
+          .font(.caption.bold()).foregroundStyle(
+            .secondary)
         ScrollView {
           ForEach(Array(hub.pads.enumerated()), id: \.element.id) { index, device in
             Button {
@@ -44,6 +40,20 @@ struct Library: View {
                   deleting = device
                 }
               }
+          }
+          ForEach(hub.available + hub.remembered) { device in
+            Button {
+              preferences = false
+              if device.isOffline { RadioModel.openSettings() } else { hub.addingController = true }
+            } label: {
+              Label(
+                hub.listTitle(device),
+                systemImage: device.isOffline ? "circle.dashed" : "gamecontroller"
+              )
+              .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+              .foregroundStyle(device.isOffline ? Color.secondary : .primary)
+            }.buttonStyle(.plain).help(
+              device.isOffline ? localized("Sin conexión") : localized("Añadir mando"))
           }
           SavedControllers()
         }
@@ -75,10 +85,9 @@ struct Library: View {
                 .foregroundStyle(.secondary)
                 HelpIcon(.hid)
               }
+              HomeControllers()
               if hub.active {
                 SelectedController { deleting = $0 }.id(hub.pad.id + language.rawValue)
-              } else {
-                AddControllerButton { hub.addingController = true }
               }
               if !hub.virtualActive {
                 Divider()
@@ -93,34 +102,36 @@ struct Library: View {
         }
         Notice()
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    }.sheet(isPresented: $hub.showingBluetooth) { BluetoothPanel() }
-      .onChange(of: hub.profileRequest) { if hub.profileRequest != nil { preferences = false } }
-      .onChange(of: hub.addingController) { if hub.addingController { preferences = false } }
-      .alert(item: $forgetting) { device in
-        Alert(
-          title: Text(localized("¿Quitar el mando de Inicio?")),
-          message: Text(
-            device.title + "\n" + localized("Conservarás los perfiles y la calibración.")),
-          primaryButton: .destructive(Text("OK")) {
-            if hub.pads.contains(device) { hub.forget(device) }
-          },
-          secondaryButton: .cancel(Text(localized("Cancelar"))))
-      }
-      .alert(
-        localized("¿Eliminar el mando y todos sus perfiles?"),
-        isPresented: Binding(
-          get: { deleting != nil }, set: { if !$0 { deleting = nil } }
-        ), presenting: deleting
-      ) { device in
-        Button(localized("Cancelar"), role: .cancel) {}
-        Button(localized("Eliminar mando"), role: .destructive) { hub.deleteController(device) }
-      } message: { device in
-        Text(
-          device.title + "\n"
-            + localized(
-              "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos."
-            ))
-      }
-      .frame(minWidth: 780, minHeight: 540)
+    }.onReceive(
+      NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+    ) { _ in Task { await hub.refresh() } }
+    .onChange(of: hub.profileRequest) { if hub.profileRequest != nil { preferences = false } }
+    .onChange(of: hub.addingController) { if hub.addingController { preferences = false } }
+    .alert(item: $forgetting) { device in
+      Alert(
+        title: Text(localized("¿Quitar el mando de Inicio?")),
+        message: Text(
+          device.title + "\n" + localized("Conservarás los perfiles y la calibración.")),
+        primaryButton: .destructive(Text("OK")) {
+          if hub.pads.contains(device) { hub.forget(device) }
+        },
+        secondaryButton: .cancel(Text(localized("Cancelar"))))
+    }
+    .alert(
+      localized("¿Eliminar el mando y todos sus perfiles?"),
+      isPresented: Binding(
+        get: { deleting != nil }, set: { if !$0 { deleting = nil } }
+      ), presenting: deleting
+    ) { device in
+      Button(localized("Cancelar"), role: .cancel) {}
+      Button(localized("Eliminar mando"), role: .destructive) { hub.deleteController(device) }
+    } message: { device in
+      Text(
+        device.title + "\n"
+          + localized(
+            "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos."
+          ))
+    }
+    .frame(minWidth: 780, minHeight: 540)
   }
 }

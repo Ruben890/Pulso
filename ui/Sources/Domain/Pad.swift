@@ -1,6 +1,7 @@
 import Foundation
 
 enum Transport: String, Decodable {
+  case paired = "Paired"
   case gip = "GIP"
   case xbox = "Xbox360"
   case gamepad = "HID Gamepad"
@@ -16,6 +17,8 @@ struct Pad: Identifiable, Decodable, Equatable {
   let id: String
   var connection: String? = nil
   var hid: NativeCapabilities? = nil
+  var offline: Int? = nil
+  var isOffline: Bool { offline == 1 }
   var medium: ConnectionMedium? = nil
   var isBluetooth: Bool { medium == .bluetooth }
   let vid, pid, approved: Int

@@ -20,7 +20,7 @@ import SwiftUI
 
   @Published var detected = [Pad]()
   @Published var membership = ControllerMembership.load()
-  @Published var showingBluetooth = false
+  @Published private(set) var remembered = [Pad]()
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
   var available: [Pad] { detected.filter { !membership.contains($0) } }
@@ -145,8 +145,8 @@ import SwiftUI
     listen()
     alerts.select = { [weak self] id in
       guard let self, !self.saving, self.detected.contains(where: { $0.id == id }) else { return }
-      if let device = self.available.first(where: { $0.id == id }) {
-        if device.isBluetooth { self.showingBluetooth = true } else { self.addingController = true }
+      if self.available.contains(where: { $0.id == id }) {
+        self.addingController = true
         return
       }
       if self.pad.id != id { self.select(id) }
@@ -208,6 +208,15 @@ import SwiftUI
     }
   }
 
+  func listTitle(_ device: Pad) -> String {
+    guard device.isOffline else { return device.title }
+    let matches = remembered.filter { $0.title == device.title }.sorted { $0.id < $1.id }
+    guard matches.count > 1, let index = matches.firstIndex(where: { $0.id == device.id }) else {
+      return device.title
+    }
+    return device.title + " · " + String(index + 1)
+  }
+
   func refresh() async {
     guard !scanning && !saving else {
       rescan = true
@@ -222,7 +231,9 @@ import SwiftUI
       }
     }
     do {
+      async let offline = Bridge.remembered()
       let list = try await Bridge.scan()
+      if let known = await offline, known != remembered { remembered = known }
       if list != detected {
         let old = pad
         let arrivals = list.filter { device in

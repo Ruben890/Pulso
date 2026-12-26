@@ -366,3 +366,14 @@
 "Pendiente de enlace" = "Pendiente de enlace";
 "%ld botones" = "%ld botones";
 "%ld ejes" = "%ld ejes";
+"Mis mandos" = "Mis mandos";
+"Sin conexión" = "Sin conexión";
+"Conectado" = "Conectado";
+"Conectar…" = "Conectar…";
+"Abre Bluetooth en Ajustes del Sistema para conectar el mando." = "Abre Bluetooth en Ajustes del Sistema para conectar el mando.";
+"Información del mando" = "Información del mando";
+"Conecta un mando USB o busca uno por Bluetooth." = "Conecta un mando USB o busca uno por Bluetooth.";
+"Enlazado con este Mac · Sin conexión" = "Enlazado con este Mac · Sin conexión";
+"Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo." = "Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo.";
+"Buscar por Bluetooth" = "Buscar por Bluetooth";
+"Mandos conectados" = "Mandos conectados";

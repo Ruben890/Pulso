@@ -1,5 +1,6 @@
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
+#include "infrastructure/hid/paired.hpp"
 #include "infrastructure/usb/session.hpp"
 #include <iostream>
 int compatibility();
@@ -7,6 +8,10 @@ using Args = std::vector<std::string>;
 
 namespace {
 int execute(const Args &args) {
+  if (args == Args{"paired", "--json"}) {
+    std::cout << dump(bluetooth::systemInventory()) << std::endl;
+    return 0;
+  }
   Profiles profiles;
   if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
       args == Args{"profiles", "validate"}) {

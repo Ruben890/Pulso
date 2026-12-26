@@ -6,7 +6,7 @@ Pulso te permite configurar mandos USB en macOS y usarlos con aplicaciones compa
 
 ## Primeros pasos
 
-1. Conecta el mando y abre **Inicio → Añadir mando → Detectados por USB**.
+1. Conecta el mando y abre **Inicio → Añadir mando → Mandos conectados**.
 2. Pulsa **Añadir**. Pulso crea el perfil principal del mando.
 3. En **Probar**, mueve los sticks, aprieta los gatillos y comprueba los botones. Si necesitas ajustar la respuesta, abre **Configurar**.
 4. Para compartir la lectura, [abre el juego desde Pulso](#compartir-con-otras-aplicaciones).
@@ -17,7 +17,7 @@ En **Ajustes** puedes elegir español, inglés o el idioma del sistema. Pulso so
 
 ## Conectar un mando Bluetooth
 
-Abre **Inicio → Bluetooth** o pulsa **Bluetooth** en la barra de menús. Si el mando ya está conectado al Mac, pulsa **Añadir** junto a su nombre. Para encontrar otro, activa Bluetooth, pon el mando en modo de emparejamiento y pulsa **Buscar**.
+En **Inicio → Mis mandos** verás también los mandos enlazados que macOS identifica como **Sin conexión**. Para buscar uno nuevo abre **Añadir mando → Buscar por Bluetooth**. Si el mando ya está conectado al Mac, pulsa **Añadir** junto a su nombre. Para encontrar otro, activa Bluetooth, pon el mando en modo de emparejamiento y pulsa **Buscar**.
 
 Consulta [cómo conectar, desconectar y desvincular mandos Bluetooth](docs/bluetooth.md).
 
@@ -29,7 +29,7 @@ Consulta [cómo conectar, desconectar y desvincular mandos Bluetooth](docs/bluet
 
 Pulso revisa los dispositivos al abrirse. Si activas la detección USB, también reconoce nuevas conexiones mientras está en la barra de menús. Permite las notificaciones de macOS si quieres recibir avisos.
 
-En **Detectados por USB**, la marca aparece encima del nombre. Puedes ponerle un nombre al añadirlo o cambiarlo después con el lápiz de Inicio. Deja el campo vacío para recuperar el original. Pulso recuerda tu elección cuando vuelves a conectar el mando.
+En **Mandos conectados**, la marca aparece encima del nombre. Puedes ponerle un nombre al añadirlo o cambiarlo después con el lápiz de Inicio. Deja el campo vacío para recuperar el original. Pulso recuerda tu elección cuando vuelves a conectar el mando.
 
 ### Guardar un diseño sin conectar el mando
 
