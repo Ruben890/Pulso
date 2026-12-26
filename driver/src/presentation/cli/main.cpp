@@ -1,3 +1,4 @@
+#include "benchmark.hpp"
 #include "diagnostics.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
@@ -5,6 +6,7 @@
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
 #include "infrastructure/usb/session.hpp"
+#include "signature.hpp"
 #include <iostream>
 #include <map>
 int compatibility();
@@ -20,7 +22,24 @@ int execute(const Args &args) {
     std::cout << dump(diagnostics::permissions()) << std::endl;
     return 0;
   }
+  if (args == Args{"signing", "status"}) {
+    std::cout << dump(diagnostics::signature()) << std::endl;
+    return 0;
+  }
+  if (args == Args{"benchmark"}) {
+    std::cout << dump(diagnostics::benchmark()) << std::endl;
+    return 0;
+  }
   Profiles profiles;
+  if (args == Args{"transport"} || args == Args{"protocol"}) {
+    auto result = diagnostics::summary(profiles, Inventory(profiles));
+    auto rows = json_object_object_get(result.get(), "observedInterfaces");
+    for (size_t n = 0; n < json_object_array_length(rows); ++n)
+      json_object_object_del(json_object_array_get_idx(rows, n),
+                             args.front() == "transport" ? "protocol" : "transport");
+    std::cout << dump(result) << std::endl;
+    return 0;
+  }
   if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
     std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
     return 0;
@@ -156,7 +175,8 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl joycon-lab LEFT_ID RIGHT_ID | doctor | permissions | export-diagnostics | "
+      "Usage: controllerctl benchmark | signing status | transport | protocol | joycon-lab LEFT_ID RIGHT_ID "
+      "| doctor | permissions | export-diagnostics | "
       "devices [--all] [--json --identified "
       "--bluetooth] | "
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
