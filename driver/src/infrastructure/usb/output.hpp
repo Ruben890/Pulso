@@ -38,6 +38,7 @@ private:
   std::jthread worker;
 
   void run() noexcept {
+    Clock::time_point nextEffect{};
     for (;;) {
       Packet packet;
       {
@@ -53,10 +54,15 @@ private:
           head = (head + 1) % fifo.size();
           --count;
         } else {
+          if (Clock::now() < nextEffect) {
+            ready.wait_until(lock, nextEffect, [&] { return closing || count || stop; });
+            continue;
+          }
           packet = *effect;
           effect.reset();
           if (Clock::now() > packet.deadline)
             continue;
+          nextEffect = Clock::now() + std::chrono::milliseconds(8);
         }
       }
       try {

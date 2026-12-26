@@ -137,6 +137,8 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     engine.opened();
   std::atomic<uint8_t> motorPower{v.d.config.motorPower};
   using Kind = usb::Output::Kind;
+  std::array<uint8_t, 64> outputBuffer{};
+  std::optional<InterruptInput> writer;
   std::optional<usb::Output> queue;
   std::atomic<bool> accepting{};
   auto effect = [&](std::span<const uint8_t> command) {
@@ -181,8 +183,18 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     session.write(i, engine.start());
     engine.started();
     if (mode != Mode::Initialize && i.out) {
-      queue.emplace([&](std::span<uint8_t> packet) { return session.output(i.out, packet, 100); });
-      accepting = false;
+      writer.emplace(session.lease->h, i.out, outputBuffer, session.events, TransferOperations{},
+                     session.lease, 100);
+      queue.emplace([&](std::span<uint8_t> packet) -> int {
+        if (packet.empty() || packet.size() > outputBuffer.size())
+          return LIBUSB_ERROR_INVALID_PARAM;
+        std::copy(packet.begin(), packet.end(), outputBuffer.begin());
+        int sent = 0;
+        const auto status = writer->read(sent, {}, packet.size());
+        if (status)
+          return status;
+        return sent == int(packet.size()) ? 0 : LIBUSB_ERROR_IO;
+      });
     }
   } else if (mode != Mode::Capture)
     session.write(i, a->initialize());

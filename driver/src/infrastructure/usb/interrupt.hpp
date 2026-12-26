@@ -70,7 +70,7 @@ public:
                                    int(buffer.size()), finish, state.get(), timeout);
   }
 
-  int read(int &length, std::stop_token stop) {
+  int read(int &length, std::stop_token stop, size_t outgoing = 0) {
     using namespace std::chrono;
     length = 0;
     if (stop.stop_requested())
@@ -79,8 +79,12 @@ public:
       return LIBUSB_ERROR_IO;
     auto &s = *state;
     auto t = s.transfer.get();
-    if (!(t->endpoint & LIBUSB_ENDPOINT_IN))
-      std::copy(buffer.begin(), buffer.end(), s.storage.begin());
+    if (outgoing > buffer.size() || (outgoing && (t->endpoint & LIBUSB_ENDPOINT_IN)))
+      return LIBUSB_ERROR_INVALID_PARAM;
+    if (!(t->endpoint & LIBUSB_ENDPOINT_IN)) {
+      t->length = int(outgoing ? outgoing : buffer.size());
+      std::copy_n(buffer.begin(), t->length, s.storage.begin());
+    }
     s.completed = false;
     int result = operations.submit(t);
     if (result < 0)
