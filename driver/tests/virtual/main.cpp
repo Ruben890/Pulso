@@ -1,3 +1,4 @@
+#include "reentry.hpp"
 #include "virtual_pad.hpp"
 #include <algorithm>
 #include <chrono>
@@ -40,7 +41,7 @@ template <int players> void simulate() {
   assert(getrusage(RUSAGE_SELF, &usage) == 0);
   std::sort(elapsed.begin(), elapsed.end());
   std::cout << "SDL3 batch " << players << " (us) median " << elapsed[rounds / 2] << " p95 "
-            << elapsed[rounds * 95 / 100] << " jitter_p95_p50_us "
+            << elapsed[rounds * 95 / 100] << " p99 " << elapsed[rounds * 99 / 100] << " jitter_p95_p50_us "
             << elapsed[rounds * 95 / 100] - elapsed[rounds / 2] << " reports_s " << players * rounds / seconds
             << " CPU_percent " << 100 * cpuSeconds / seconds << " peak_RSS_bytes " << usage.ru_maxrss << '\n';
   pads[0].reset();
@@ -56,6 +57,7 @@ int main() {
   using namespace simulation;
   SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
   assert(SDL_Init(SDL_INIT_GAMEPAD));
+  reentryTest();
   simulate<1>();
   simulate<2>();
   simulate<4>();
