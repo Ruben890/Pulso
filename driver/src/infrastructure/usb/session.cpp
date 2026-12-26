@@ -5,6 +5,7 @@
 #include "infrastructure/hid/bridge.hpp"
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
+#include "interrupt.hpp"
 #include "lab.hpp"
 #include <charconv>
 #include <chrono>
@@ -119,13 +120,16 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
   Bytes b(i.size);
+  InterruptInput input(session.h, i.in, b);
   int packets = 0;
   LabStream stream;
   while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
     if (stop.stop_requested() || (mode == Mode::Share && server->expired()))
       return;
     int n = 0;
-    int r = libusb_interrupt_transfer(session.h, i.in, b.data(), b.size(), &n, 250);
+    int r = input.read(n, stop);
+    if (stop.stop_requested())
+      return;
     if (r == LIBUSB_ERROR_TIMEOUT)
       continue;
     check(r);

@@ -50,7 +50,8 @@ inline bool serverProcess(int fd) {
     return true;
   char path[PROC_PIDPATHINFO_MAXSIZE]{};
   return pid > 0 && proc_pidpath(pid, path, sizeof(path)) > 0 &&
-         std::string_view(path).ends_with("/controllerctl");
+         (std::string_view(path).ends_with("/controllerctl") ||
+          std::string_view(path).ends_with("/controller-adapter"));
 }
 
 inline int join(uint64_t session, Access *granted = nullptr) {
