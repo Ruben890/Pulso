@@ -6,6 +6,7 @@ struct NativeCapabilities: Decodable, Equatable {
   let hat: Int?
   let transport: String?
   let batteryPercent: Int?
+  var pulseAvailable: Int? = nil
 }
 
 extension Pad {

@@ -1,6 +1,7 @@
 #include "native.hpp"
 #include "domain/bluetooth.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
+#include "domain/protocol/xbox_ble.hpp"
 #include <IOKit/IOKitLib.h>
 #include <iostream>
 
@@ -104,6 +105,9 @@ Native::Native() {
       if (CFDataGetLength(b) <= 65535)
         put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), int(CFDataGetLength(b))));
       if (auto layout = hid::parse({CFDataGetBytePtr(b), size_t(CFDataGetLength(b))})) {
+        if (xboxble::supportsPulse(pad.vid, pad.pid, pad.bluetooth, pad.published,
+                                   layout->outputBits[xboxble::reportId]))
+          put(j, "pulseAvailable", 1);
         auto c = layout->capabilities;
         put(j, "descriptorButtons", c.buttons);
         put(j, "descriptorAxes", c.axes);

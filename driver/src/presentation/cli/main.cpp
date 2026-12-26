@@ -47,12 +47,15 @@ int execute(const Args &args) {
   if (args.size() == 3 && args[0] == "bluetooth") {
     static const std::map<std::string, hid::Capture> captures{
         {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
-    const auto mode = captures.at(args[1]);
+
     Native inventory;
     for (const auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        hid::capture(pad, args[2], mode);
+        if (args[1] == "pulse")
+          testBluetoothPulse(pad);
+        else
+          hid::capture(pad, args[2], captures.at(args[1]));
         return 0;
       }
     }
@@ -177,7 +180,8 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl benchmark | signing status | transport | protocol | joycon-lab LEFT_ID RIGHT_ID "
+      "Usage: controllerctl bluetooth pulse REGISTRY_ID | benchmark | signing status | transport | protocol "
+      "| joycon-lab LEFT_ID RIGHT_ID "
       "| doctor | permissions | export-diagnostics | "
       "devices [--all] [--json --identified "
       "--bluetooth] | "

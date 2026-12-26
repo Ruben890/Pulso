@@ -33,6 +33,11 @@ struct Laboratory: View {
             : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
         )
         .monospacedDigit()
+        if pad.isBluetooth, !pad.isOffline, pad.hid?.pulseAvailable == 1,
+          let connection = pad.connection
+        {
+          PulseButton(connection: connection).id(connection).disabled(!hub.active)
+        }
         HelpIcon(.rate)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }

@@ -53,3 +53,15 @@ El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SD
 El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. Los datos inerciales y de batería solo están disponibles en el núcleo. No se envían subcomandos de configuración al mando.
 
 Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
+
+## Probar vibración en Xbox Bluetooth
+
+En **Probar**, el botón **Probar vibración** aparece solo con un Xbox 045E:0B13 físico conectado
+por Bluetooth cuyo descriptor declara 64 bits de salida en el reporte 3. El botón solicita un pulso
+breve de intensidad baja en los dos motores principales y envía la orden de parada incluso si la primera
+escritura falla. No se activan los motores de los gatillos.
+
+Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
+se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
+usar `build/controllerctl bluetooth pulse ID` con el identificador temporal de `native status`.
+Una escritura aceptada por macOS requiere confirmación física. Esta prueba no activa la vibración de juegos.
