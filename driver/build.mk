@@ -143,3 +143,17 @@ coverage: architecture-test | build
 	xcrun llvm-cov report build/tests-coverage -instr-profile="$$data/core.profdata" driver/src > build/coverage/report.txt; \
 	xcrun llvm-cov show build/tests-coverage -instr-profile="$$data/core.profdata" -format=html -output-dir=build/coverage/html driver/src; \
 	cat build/coverage/report.txt
+
+.PHONY: benchmark stress
+benchmark: build/virtual-test
+	sw_vers
+	uname -m
+	$(CXX) --version
+	@echo "$(CXXFLAGS)"
+	build/virtual-test --paced
+
+STRESS_RUNS ?= 10
+stress: build/virtual-test
+	@set -e; test "$(STRESS_RUNS)" -gt 0; i=0; while [ $$i -lt "$(STRESS_RUNS)" ]; do \
+	  build/virtual-test; i=$$((i + 1)); \
+	done

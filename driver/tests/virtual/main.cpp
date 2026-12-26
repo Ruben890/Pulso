@@ -4,10 +4,12 @@
 #include <chrono>
 #include <ctime>
 #include <iostream>
+#include <string_view>
 #include <sys/resource.h>
+#include <thread>
 
 namespace simulation {
-template <int players> void simulate() {
+template <int players> void simulate(int hz) {
   std::array<std::unique_ptr<VirtualPad>, players> pads;
   std::array<ControllerState, players> states{};
   for (int i = 0; i < players; i++)
@@ -17,6 +19,8 @@ template <int players> void simulate() {
   auto startTime = Clock::now();
   auto cpu = std::clock();
   for (int tick = 0; tick < rounds; tick++) {
+    if (hz)
+      std::this_thread::sleep_until(startTime + std::chrono::microseconds(1000000LL * tick / hz));
     const auto start = Clock::now();
     for (int i = 0; i < players; i++) {
       auto &s = states[i];
@@ -40,7 +44,8 @@ template <int players> void simulate() {
   rusage usage{};
   assert(getrusage(RUSAGE_SELF, &usage) == 0);
   std::sort(elapsed.begin(), elapsed.end());
-  std::cout << "SDL3 batch " << players << " (us) median " << elapsed[rounds / 2] << " p95 "
+  std::cout << "SDL3 batch " << players << " hz_target " << hz << " samples " << rounds << " max_us "
+            << elapsed.back() << " (us) median " << elapsed[rounds / 2] << " p95 "
             << elapsed[rounds * 95 / 100] << " p99 " << elapsed[rounds * 99 / 100] << " jitter_p95_p50_us "
             << elapsed[rounds * 95 / 100] - elapsed[rounds / 2] << " reports_s " << players * rounds / seconds
             << " CPU_percent " << 100 * cpuSeconds / seconds << " peak_RSS_bytes " << usage.ru_maxrss << '\n';
@@ -53,16 +58,26 @@ template <int players> void simulate() {
 }
 } // namespace simulation
 
-int main() {
+int main(int argc, char **argv) {
   using namespace simulation;
   SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
   assert(SDL_Init(SDL_INIT_GAMEPAD));
   reentryTest();
-  simulate<1>();
-  simulate<2>();
-  simulate<4>();
-  simulate<6>();
-  simulate<8>();
+  bool paced = argc == 2 && std::string_view(argv[1]) == "--paced";
+  if (argc > 1 && !paced) {
+    SDL_Quit();
+    return 2;
+  }
+  for (int hz : {0, 125, 250, 500, 1000}) {
+    if (paced != (hz != 0))
+      continue;
+    simulate<1>(hz);
+    simulate<2>(hz);
+    simulate<4>(hz);
+    simulate<6>(hz);
+    simulate<8>(hz);
+  }
   SDL_Quit();
-  std::cout << "1/2/4/6/8 virtual pads, " << rounds * 21 << " reports, isolation and disconnect passed\n";
+  std::cout << "1/2/4/6/8 virtual pads, " << rounds * 21 * (paced ? 4 : 1)
+            << " reports, isolation and disconnect passed\n";
 }
