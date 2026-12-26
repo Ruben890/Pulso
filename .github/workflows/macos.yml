@@ -35,6 +35,8 @@ jobs:
       - run: make tidy
       - name: Ejecutar pruebas de protocolos, núcleo, interfaz y Bluetooth
         run: make -j4 protocol-header-test test bluetooth-game-test dsu-test
+      - name: Compilar Pulso
+        run: make -j4 pulso
       - name: Ejecutar ASan y UBSan
         run: make sanitize SANITIZER=address,undefined
       - name: Ejecutar TSan
@@ -65,8 +67,6 @@ jobs:
           path: |
             build/benchmark.log
             build/soak.log
-      - name: Compilar Pulso
-        run: make -j4 pulso
       - name: Obtener versión de la app compilada
         id: version
         run: |
