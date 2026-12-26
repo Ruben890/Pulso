@@ -2,6 +2,7 @@ import Foundation
 
 @main struct Runner {
   static func main() throws {
+    auxiliaryControlTests()
     accessoryPowerTests()
     transportTests()
     try shortcutTests()
