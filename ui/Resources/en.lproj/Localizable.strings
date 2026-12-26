@@ -408,3 +408,5 @@
 "El mando seguirá vinculado y conservará sus perfiles." = "The controller will stay paired and keep its profiles.";
 "Desconecta el mando en Ajustes de Bluetooth." = "Disconnect the controller in Bluetooth Settings.";
 "Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego." = "Launch the game from Pulso to use your profile. Relaunch after switching profiles.";
+
+"Se requiere permiso para publicar el mando" = "Permission required to publish the controller";

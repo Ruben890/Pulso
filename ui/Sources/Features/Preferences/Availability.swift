@@ -10,7 +10,7 @@ enum AuthorizationState: String {
 extension Hub {
   var authorized: Bool { authorization == .allowed }
   var status: String {
-    guard active else { return localized("Sin conexión") }
+    guard active, !pad.isOffline else { return localized("Sin conexión") }
     return pad.isBluetooth ? localized("Bluetooth conectado") : localized("USB conectado")
   }
 
@@ -23,11 +23,19 @@ extension Hub {
   }
 
   var output: String {
-    guard active else { return localized("Sin mando USB") }
+    guard active else { return localized("Sin dispositivo") }
+    if pad.isOffline { return localized("Enlazado con este Mac · Sin conexión") }
     if pad.nativeHID == 1 { return localized("Disponible mediante HID nativo") }
     if pad.published == 1 { return localized("Disponible mediante Pulso") }
     if pad.approved != 1 { return localized("Protocolo sin validar") }
-    guard authorized else { return localized("Solo USB · HID no disponible") }
+    switch authorization {
+    case .checking, .failure:
+      return localized(authorization.rawValue)
+    case .missing:
+      return localized("Se requiere permiso para publicar el mando")
+    case .allowed:
+      break
+    }
     if service == nil { return localized("Servicio detenido") }
     return localized("Esperando al dispositivo HID")
   }
