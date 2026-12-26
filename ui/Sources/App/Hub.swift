@@ -185,6 +185,15 @@ import SwiftUI
       if self.pad.id != id { self.select(id) }
       self.profileRequest = id
     }
+    apps.motorProfiles = { [weak self] in
+      guard let self else { return [] }
+      return try self.pads.compactMap { device in
+        guard let registry = GameMotorPower.registry(device) else { return nil }
+        let power = try ProfileDocument.read(device).settings.motorPower
+        guard power != 100 else { return nil }
+        return GameMotorPower(connection: registry, percent: power)
+      }
+    }
     apps.bluetoothProfiles = { [weak self] in
       guard let self else { return [] }
       return try self.pads.filter { $0.isBluetooth && $0.editable }.map {

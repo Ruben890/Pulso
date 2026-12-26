@@ -44,10 +44,11 @@ struct ControllerConfiguration {
 
   ControllerCalibration calibration;
   Bytes buttonMap;
+  uint8_t motorPower = 100;
 };
 
 struct ControllerState {
-  uint16_t buttons{};
+  uint64_t buttons{};
   uint8_t hat = 8;
   std::array<int16_t, 4> axes{};
   std::array<uint16_t, 2> triggers{};

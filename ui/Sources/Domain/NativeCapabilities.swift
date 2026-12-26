@@ -6,6 +6,7 @@ struct NativeCapabilities: Decodable, Equatable {
   let hat: Int?
   let transport: String?
   let batteryPercent: Int?
+  var extendedLab: Int? = nil
   var pulseAvailable: Int? = nil
 }
 
@@ -20,5 +21,13 @@ extension Pad {
     if let buttons = hid?.buttons { details.append(localized("%ld botones", buttons)) }
     if let axes = hid?.axes { details.append(localized("%ld ejes", axes)) }
     return details.joined(separator: " · ")
+  }
+}
+
+extension Pad {
+  var menuConnection: String {
+    if isOffline { return localized("Sin conexión") }
+    if isBluetooth { return localized("Bluetooth conectado") }
+    return localized("USB conectado")
   }
 }

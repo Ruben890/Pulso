@@ -15,14 +15,16 @@ public:
 
   explicit UsbEvents(Pump pump = libusb_handle_events_timeout)
       : thread([this, pump](std::stop_token stop) {
+          unsigned failures = 0;
           while (!stop.stop_requested()) {
             timeval timeout{0, 50000};
             int result = pump(nullptr, &timeout);
             if (result < 0 && result != LIBUSB_ERROR_INTERRUPTED) {
               failure.store(result);
               // Keep dispatching callbacks so cancelled transfers can drain.
-              std::this_thread::sleep_for(std::chrono::milliseconds(10));
+              std::this_thread::sleep_for(std::chrono::milliseconds(failures < 5 ? 10u << failures++ : 250u));
             } else if (!result) {
+              failures = 0;
               failure.store(0);
             }
           }
@@ -35,7 +37,7 @@ public:
     static std::weak_ptr<UsbEvents> instance;
     std::lock_guard guard(lock);
     auto events = instance.lock();
-    if (!events) {
+    if (!events || events->error() < 0) {
       events = std::make_shared<UsbEvents>();
       instance = events;
     }

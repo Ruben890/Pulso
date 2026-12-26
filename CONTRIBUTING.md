@@ -36,3 +36,11 @@ del código. No envíes secretos, certificados, direcciones Bluetooth ni datos p
 No ocultes fallos, inventes pruebas físicas ni desactives controles para integrar un cambio.
 
 Consulta la [administración de ramas y entregas](docs/github.md).
+
+### IntelliSense en macOS
+
+Abre la raíz del repositorio en VS Code. La configuración Mac usa Clang de Xcode, C++20 y
+`driver/src` como raíz de cabeceras. La extensión C/C++ usa el archivo `.clang-format`.
+Prettier aplica el formato de JSON, YAML y Markdown. Si el índice conserva errores de otro
+estándar, ejecuta **C/C++: Reset IntelliSense Database** desde la paleta de comandos.
+`make protocol-header-test` comprueba cada cabecera de dominio de manera independiente.

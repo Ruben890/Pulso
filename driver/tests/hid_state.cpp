@@ -2,6 +2,18 @@
 #include <cassert>
 
 void hidStateTests() {
+  hid::Layout wide;
+  wide.bits[1] = wide.bits[2] = 8;
+  wide.fields.push_back({0x90040, 0, 1, 1, 0, 1, 0, 0, false});
+  wide.fields.push_back({0x90011, 0, 1, 2, 0, 1, 0, 0, false});
+  hid::StateReader extended(wide, false);
+  assert(extended.decode(wide, 1, Bytes{1, 1})->buttons == (uint64_t{1} << 63));
+  auto combined = extended.decode(wide, 2, Bytes{2, 1});
+  assert(combined && combined->buttons == ((uint64_t{1} << 63) | 65536));
+  ControllerConfiguration config{};
+  config.buttonMap = {1, 0};
+  assert(calibrated(*combined, config).buttons == combined->buttons);
+  assert(extended.decode(wide, 1, Bytes{1, 0})->buttons == 65536);
   hid::Layout layout;
   layout.bits[1] = 80;
   constexpr std::array<unsigned, 10> usages{0x10030, 0x10031, 0x10032, 0x10035, 0x200c5,

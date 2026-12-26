@@ -1,5 +1,7 @@
 #include "discovery.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "domain/protocol/receiver.hpp"
+#include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/calibration.hpp"
 #include <stdexcept>
 
@@ -60,6 +62,12 @@ void interfaces(Device &dev, int count) {
           } else {
             ambiguous |= i.out != 0;
             i.out = e.bEndpointAddress;
+          }
+        }
+        if (!ambiguous && count == 1) {
+          if (auto slot = xboxreceiver::slot(dev.d.identity, i)) {
+            dev.receiverPorts[*slot] = i;
+            put(j, "receiverSlot", int(*slot + 1));
           }
         }
         if (!i.alt && !ambiguous)
@@ -131,8 +139,18 @@ Inventory::Inventory(const Profiles &profiles) {
       d.state = ControllerConnectionState::Native;
       d.protocol = p.kind;
       put(j, "hid", p.info);
-      if (loc && p.location == loc)
+      if (loc && p.location == loc) {
+        if (dev.native) {
+          dev.native = nullptr;
+          json_object_object_del(j.get(), "hapticRegistry");
+          put(j, "ambiguous", 1);
+          break;
+        }
         dev.native = p.handle;
+        auto id = json_object_object_get(p.info.get(), "registryID");
+        if (id)
+          put(j, "hapticRegistry", std::string(json_object_get_string(id)));
+      }
     }
     if (profiles.allows(d))
       d.profile = profiles.routes.at({i.vid, i.pid});
@@ -149,6 +167,9 @@ Inventory::Inventory(const Profiles &profiles) {
     }
     put(j, "protocol", names[int(d.protocol)]);
     put(j, "approved", d.approved);
+    const auto motors = haptics::usbCapabilities(d);
+    if (motors.rumble && session)
+      put(j, "usbMotors", motors.triggers ? 3 : 1);
     std::string status = "Unknown";
     if (d.state == ControllerConnectionState::Native)
       status = "Native HID detected";

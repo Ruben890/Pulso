@@ -2,6 +2,7 @@ import Foundation
 
 struct BluetoothGameSession {
   let connection: UInt64
+  let registration: String
   let settings: Settings
 
   init(device: Pad, settings: Settings) throws {
@@ -9,6 +10,7 @@ struct BluetoothGameSession {
       let id = UInt64(token), id > 0
     else { throw CocoaError(.fileReadCorruptFile) }
     try settings.validate()
+    self.registration = device.registrationKey
     self.connection = id
     self.settings = settings
   }
@@ -21,11 +23,30 @@ struct BluetoothGameSession {
     return String(connection) + "," + fields.map(String.init).joined(separator: ",") + ";"
   }
 
-  static func environment(_ sessions: [Self], library: URL) throws -> [String: String] {
-    guard !sessions.isEmpty else { return [:] }
+  static func environment(
+    _ sessions: [Self], library: URL, motors: [GameMotorPower] = [], game: String = "",
+    defaults: UserDefaults = .standard
+  ) throws -> [String: String] {
+    guard !sessions.isEmpty || !motors.isEmpty else { return [:] }
     guard sessions.count <= 8, Set(sessions.map(\.connection)).count == sessions.count,
       !library.path.contains(",")
     else { throw CocoaError(.fileReadCorruptFile) }
-    return ["SDL3_DYNAMIC_API": library.path, "PULSO_BLE_V1": sessions.map(\.record).joined()]
+    let power = try GameMotorPower.encode(
+      sessions.map {
+        GameMotorPower(connection: $0.connection, percent: $0.settings.motorPower)
+      } + motors)
+    let motion = sessions.map { session -> String in
+      let key = StickMotion.key(session.registration, game: game)
+      let fallback = StickMotion.key(session.registration, game: "")
+      guard let data = defaults.data(forKey: key) ?? defaults.data(forKey: fallback),
+        let options = try? JSONDecoder().decode(StickMotion.self, from: data)
+      else { return "" }
+      return options.record(connection: session.connection)
+    }.joined()
+    return [
+      "PULSO_STICK_V1": motion,
+      "SDL3_DYNAMIC_API": library.path, "PULSO_BLE_V1": sessions.map(\.record).joined(),
+      "PULSO_HAPTICS_V1": power,
+    ]
   }
 }

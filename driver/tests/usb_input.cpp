@@ -23,6 +23,20 @@ template <libusb_transfer_status status, int bytes = 0> int complete(libusb_tran
   return 0;
 }
 
+libusb_transfer *late{};
+
+int delayed(libusb_transfer *transfer) {
+  late = transfer;
+  return 0;
+}
+
+int stalled(libusb_transfer *) { return LIBUSB_ERROR_NOT_FOUND; }
+
+int sent(libusb_transfer *transfer) {
+  assert(transfer->buffer[0] == 42);
+  return complete<LIBUSB_TRANSFER_COMPLETED, 8>(transfer);
+}
+
 std::atomic<bool> submitted{};
 
 int pending(libusb_transfer *) {
@@ -61,4 +75,24 @@ void usbInputTests() {
   stopper.join();
   submitted = false;
   assert(input.read(length, source.get_token()) == LIBUSB_ERROR_INTERRUPTED && !submitted);
+
+  buffer[0] = 42;
+  InterruptInput output(nullptr, 0x02, buffer, events, {sent, cancel});
+  assert(output.read(length, {}) == 0 && length == 8);
+  std::weak_ptr<int> retained;
+  {
+    auto lease = std::make_shared<int>(42);
+    retained = lease;
+    InterruptInput blocked(nullptr, 0x81, buffer, events, {delayed, stalled}, lease, 1);
+    auto start = std::chrono::steady_clock::now();
+    assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
+    assert(std::chrono::steady_clock::now() - start < std::chrono::seconds(2));
+    assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
+  }
+  assert(!retained.expired() && late->buffer != buffer.data());
+  late->buffer[0] = 11;
+  cancel(late);
+  for (int i = 0; i < 200 && !retained.expired(); ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  assert(retained.expired() && buffer[0] == 42);
 }

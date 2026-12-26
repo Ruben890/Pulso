@@ -18,7 +18,7 @@ $(PULSO_SDL_SOURCE)/.configured: $(PULSO_SDL_SOURCE).tar.gz $(PULSO_SDL)/pulso.p
 	cmake -S $(PULSO_SDL_SOURCE) -B build/sdl-out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DPULSO_ROOT="$(CURDIR)"
 	touch $@
 
-$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/bluetooth.cpp driver/src/domain/configuration.cpp driver/src/domain/model.hpp
+$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/stick_motion.hpp $(PULSO_SDL)/bluetooth.cpp driver/src/domain/configuration.cpp driver/src/domain/model.hpp
 	cmake --build build/sdl-out --target SDL3-shared --parallel 5
 	touch -h $@
 
@@ -29,3 +29,8 @@ bluetooth-games: $(PULSO_SDL_LIBRARY)
 bluetooth-game-test: | build
 	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/test.cpp driver/src/domain/configuration.cpp -o build/bluetooth-game-test
 	build/bluetooth-game-test
+
+build/pulso-haptics: $(PULSO_SDL)/haptics.cpp $(PULSO_SDL)/motor.hpp $(PULSO_SDL_LIBRARY) driver/src/domain/haptics.hpp driver/src/features/haptics/play.hpp driver/src/infrastructure/hid/haptic_session.hpp
+	$(CXX) $(CXXFLAGS) -I$(PULSO_SDL_SOURCE)/include $< $(PULSO_SDL_LIBRARY) -Wl,-headerpad_max_install_names -o $@
+	install_name_tool -change @rpath/libSDL3.0.dylib @executable_path/../Frameworks/PulsoSDL3.dylib $@
+	codesign --force --sign - $@

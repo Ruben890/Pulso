@@ -45,7 +45,7 @@ int execute(const Args &args) {
     hid::joyConLab(args[1], args[2]);
     return 0;
   }
-  if (args.size() == 3 && args[0] == "bluetooth") {
+  if ((args.size() == 3 || (args.size() == 9 && args[1] == "pulse")) && args[0] == "bluetooth") {
     static const std::map<std::string, hid::Capture> captures{
         {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
 
@@ -60,9 +60,18 @@ int execute(const Args &args) {
     for (const auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        if (args[1] == "pulse")
-          testBluetoothPulse(pad);
-        else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
+        if (args[1] == "pulse") {
+          std::optional<haptics::Effect> effect;
+          if (args.size() == 9) {
+            std::array<std::string_view, 6> values{};
+            for (size_t i = 0; i < values.size(); ++i)
+              values[i] = args[3 + i];
+            effect = haptics::parse(values, {true, true});
+            if (!effect)
+              throw std::invalid_argument("Invalid effect");
+          }
+          testBluetoothPulse(pad, args[2], effect ? &*effect : nullptr);
+        } else if (auto op = switchCommands.find(args[1]); op != switchCommands.end())
           hid::requestSwitch(pad, op->second.first, op->second.second);
         else
           hid::capture(pad, args[2], captures.at(args[1]));
@@ -71,12 +80,16 @@ int execute(const Args &args) {
     }
     throw std::runtime_error("Physical HID registry ID not found");
   }
-  if (args.size() == 3 && args[0] == "native" && (args[1] == "test" || args[1] == "monitor")) {
+  if (args.size() == 3 && args[0] == "native" &&
+      (args[1] == "test" || args[1] == "monitor" || args[1] == "lab")) {
     Native inventory;
     for (auto &pad : inventory.pads) {
       auto identifier = json_object_object_get(pad.info.get(), "registryID");
       if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
-        observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
+        if (args[1] == "lab")
+          hid::capture(pad, args[2], hid::Capture::Lab);
+        else
+          observe(pad.handle, args[1] == "test", pad.vid, pad.pid, pad.bluetooth);
         return 0;
       }
     }
@@ -153,6 +166,11 @@ int execute(const Args &args) {
     auto &d = v.d;
     auto &i = d.identity;
     auto cmd = args.front();
+    if (cmd == "receiver-lab" && args.size() == 5 && args[1].size() == 1 && args[1][0] >= '1' &&
+        args[1][0] <= '4') {
+      receiverLab(v, unsigned(args[1][0] - '1'), args[2]);
+      return 0;
+    }
     if (args.size() == 4 && cmd == "profiles" && args[1] == "generate") {
       auto j = object();
       put(j, "vid", i.vid);
@@ -160,6 +178,16 @@ int execute(const Args &args) {
       put(j, "protocol", names[int(d.protocol)]);
       json_object_object_add(j.get(), "enabled", json_object_new_boolean(false));
       std::cout << dump(j) << std::endl;
+      return 0;
+    }
+    if (cmd == "usb-pulse" && args.size() == 10) {
+      std::array<std::string_view, 6> values{};
+      for (size_t n = 0; n < values.size(); ++n)
+        values[n] = args[n + 2];
+      auto effect = haptics::parse(values, {true, true});
+      if (!effect)
+        throw std::invalid_argument("Invalid effect");
+      usbPulse(v, args[1], *effect);
       return 0;
     }
     if (args.size() != 3)

@@ -4,6 +4,8 @@ struct Laboratory: View {
   @EnvironmentObject var hub: Hub
   @ObservedObject var lab: LabSession
   let pad: Pad
+  @State private var previewMotion = false
+  @State private var showMotion = false
   @State private var showTriggers = false
   @State private var compare = false
   @AppStorage var icon: String
@@ -27,16 +29,18 @@ struct Laboratory: View {
           Text(pad.title).foregroundStyle(.secondary)
         }
         Spacer()
-        Text(
-          c.rate == 0 || !lab.active
-            ? localized("Sin actividad reciente")
-            : "\(c.rate) Hz  ·  " + String(format: localized("%.2f ms entre reportes"), c.interval)
-        )
-        .monospacedDigit()
-        if pad.isBluetooth, !pad.isOffline, pad.hid?.pulseAvailable == 1,
-          let connection = pad.connection
-        {
-          PulseButton(connection: connection).id(connection).disabled(!hub.active)
+        VStack(alignment: .trailing, spacing: 3) {
+          Text(
+            c.rate == 0 || !lab.active
+              ? localized("Sin actividad reciente")
+              : "\(c.rate) Hz  ·  "
+                + String(format: localized("%.2f ms entre reportes"), c.interval)
+          )
+          .monospacedDigit()
+          if lab.active, let jitter = c.jitter {
+            Text(String(format: localized("Variación · %.2f ms"), jitter))
+              .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+          }
         }
         HelpIcon(.rate)
         Button(lab.actionTitle) {
@@ -56,29 +60,31 @@ struct Laboratory: View {
           Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
             .font(
               .headline)
-          LazyVGrid(
-            columns: Array(
-              repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
-          ) {
-            ForEach(0..<pad.buttonCount, id: \.self) { i in
-              let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
-              let tested = c.buttons & (1 << i) != 0
-              let mapped = (value?.mapped ?? 0) & (1 << i) != 0
-              HStack(spacing: 3) {
-                if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
-                Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+          ScrollView {
+            LazyVGrid(
+              columns: Array(
+                repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
+            ) {
+              ForEach(0..<pad.buttonCount, id: \.self) { i in
+                let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
+                let tested = c.buttons & (1 << i) != 0
+                let mapped = (value?.mapped ?? 0) & (1 << i) != 0
+                HStack(spacing: 3) {
+                  if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
+                  Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 4)
+                .background(
+                  mapped ? Color.mint : Color.secondary.opacity(0.12),
+                  in: RoundedRectangle(cornerRadius: 7)
+                )
+                .foregroundStyle(mapped ? Color.black : .primary)
+                .overlay(
+                  RoundedRectangle(cornerRadius: 7).stroke(
+                    pressed ? Color.orange : .clear, lineWidth: 2))
               }
-              .frame(maxWidth: .infinity).padding(.vertical, 4)
-              .background(
-                mapped ? Color.mint : Color.secondary.opacity(0.12),
-                in: RoundedRectangle(cornerRadius: 7)
-              )
-              .foregroundStyle(mapped ? Color.black : .primary)
-              .overlay(
-                RoundedRectangle(cornerRadius: 7).stroke(
-                  pressed ? Color.orange : .clear, lineWidth: 2))
             }
-          }
+          }.frame(maxHeight: 180)
           Text(
             localized("Cruceta  ") + ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖", "—"][value?.hat ?? 8]
               + "   ·   \(c.directions.count)/4"
@@ -98,7 +104,24 @@ struct Laboratory: View {
           localized(
             "Recorrido · %ld/8 extremos   ·   %ld/2 gatillos", c.travel.count, c.triggers.count))
         Spacer()
+        if let reading = value?.sensors, let value {
+          Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
+            MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+          }
+        }
+        if value?.sensors == nil {
+          Button {
+            previewMotion = true
+          } label: {
+            Image(systemName: "move.3d")
+          }.help(localized("Movimiento por stick"))
+            .accessibilityLabel(localized("Movimiento por stick"))
+            .popover(isPresented: $previewMotion) {
+              StickMotionPanel(lab: lab, pad: pad, games: hub.apps.favorites)
+            }
+        }
         HelpIcon(.coverage)
+        ProfileVibration()
         Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
         Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
         Button(localized("Reportar fallo")) {

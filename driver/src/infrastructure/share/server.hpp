@@ -10,11 +10,17 @@
 
 namespace share {
 class Server {
-  sockaddr_un addr;
+  sockaddr_un addr, wideAddr;
   const bool expireWhenIdle;
-  int listener = -1;
+  int listener = -1, wideListener = -1;
   std::mutex mutex;
-  std::vector<int> clients;
+
+  struct Endpoint {
+    int fd;
+    Message inputType;
+  };
+
+  std::vector<Endpoint> clients;
   Frame latest;
   uint32_t sequence{};
   InputActivity activity;

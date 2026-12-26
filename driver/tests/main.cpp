@@ -11,10 +11,14 @@ void usbEventTests();
 void selectorTests();
 
 void hidStateTests();
+void hapticTests();
+void motionTests();
 
 void bluetoothTests();
 void pairedTests();
 void peerTests();
+void revocationTests();
+int activeWriter(uint64_t);
 int probePeer(uint64_t, bool);
 void slowClientTests();
 void permissionTests();
@@ -23,6 +27,7 @@ void publisherLifecycleTests();
 void descriptorTests();
 void handshakeTests();
 void wireTests();
+void extendedInputTests();
 void activityTests();
 void sharingTests();
 void stickTests();
@@ -31,13 +36,18 @@ void triggerTests();
 void triggerIsolationTests();
 void compensationTests();
 void gipTests();
+void receiverTests();
 void xboxTests();
 void hidTests();
 void policyTests();
 void usbFilterTests();
 void preferenceTests();
+void portPreferenceTests();
+void profileCatalogTests();
 
 int main(int argc, char **argv) {
+  if (argc == 3 && std::string_view(argv[1]) == "active-writer")
+    return activeWriter(std::stoull(argv[2]));
   if (argc == 3)
     return probePeer(std::stoull(argv[2]), std::string_view(argv[1]) == "grant");
   switchCommandTests();
@@ -47,9 +57,12 @@ int main(int argc, char **argv) {
   usbEventTests();
   selectorTests();
   hidStateTests();
+  hapticTests();
+  motionTests();
   bluetoothTests();
   pairedTests();
   peerTests();
+  revocationTests();
   slowClientTests();
   permissionTests();
   publicationTests();
@@ -57,6 +70,7 @@ int main(int argc, char **argv) {
   descriptorTests();
   handshakeTests();
   wireTests();
+  extendedInputTests();
   activityTests();
   sharingTests();
   stickTests();
@@ -65,10 +79,13 @@ int main(int argc, char **argv) {
   triggerIsolationTests();
   compensationTests();
   gipTests();
+  receiverTests();
   xboxTests();
   hidTests();
   policyTests();
   usbFilterTests();
   preferenceTests();
+  portPreferenceTests();
+  profileCatalogTests();
   std::cout << "GIP, Xbox360, HID and profile checks passed\n";
 }

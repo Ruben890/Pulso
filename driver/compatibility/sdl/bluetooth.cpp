@@ -1,4 +1,5 @@
 #include "domain/model.hpp"
+#include "stick_motion.hpp"
 #include <array>
 #include <charconv>
 #include <cstdlib>
@@ -148,4 +149,74 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
   } catch (...) {
     // Keep native input when the optional configuration cannot be initialized.
   }
+}
+
+extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *second) noexcept {
+  constexpr std::string_view prefix = "DevSrvsID:";
+  if (!path || !first || !second || !std::string_view(path).starts_with(prefix))
+    return;
+  const auto key = number(std::string_view(path).substr(prefix.size()));
+  if (!key || !*key)
+    return;
+  using Table = std::array<std::pair<uint64_t, uint8_t>, 16>;
+  static const auto levels = []() -> Table {
+    Table table{};
+    auto raw = std::getenv("PULSO_HAPTICS_V1");
+    if (!raw)
+      return {};
+    std::string_view input(raw);
+    if (input.size() > 512)
+      return {};
+    for (auto &entry : table) {
+      if (input.empty())
+        break;
+      auto end = input.find(';');
+      auto separator = input.find(',');
+      if (end == input.npos || separator >= end)
+        return {};
+      auto id = number(input.substr(0, separator));
+      auto level = number(input.substr(separator + 1, end - separator - 1));
+      if (!id || !*id || !level || *level > 100)
+        return {};
+      for (auto other : table)
+        if (other.first == *id)
+          return {};
+      entry = {*id, uint8_t(*level)};
+      input.remove_prefix(end + 1);
+    }
+    return input.empty() ? table : Table{};
+  }();
+  for (auto [id, power] : levels) {
+    if (id != *key)
+      continue;
+    auto scale = [power](uint16_t value) { return uint16_t((unsigned(value) * power + 50) / 100); };
+    *first = scale(*first);
+    *second = scale(*second);
+    return;
+  }
+}
+
+extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int size, uint8_t *state,
+                                   float *out) noexcept {
+  constexpr std::string_view prefix = "DevSrvsID:";
+  if (!path || !std::string_view(path).starts_with(prefix))
+    return false;
+  const auto id = number(std::string_view(path).substr(prefix.size()));
+  if (!id || !*id)
+    return false;
+  static const auto bindings = [] {
+    auto env = std::getenv("PULSO_STICK_V1");
+    return stickmotion::parse(env ? env : "");
+  }();
+  for (const auto &binding : bindings) {
+    if (binding.session != *id)
+      continue;
+    if (!data)
+      return true;
+    if (size < 17 || data[0] != 1 || !state || !out)
+      return false;
+    stickmotion::sample(binding, data, *state, out);
+    return true;
+  }
+  return false;
 }

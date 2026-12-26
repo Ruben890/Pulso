@@ -74,7 +74,7 @@ ControllerState calibrated(ControllerState state, const ControllerConfiguration 
   if (!config.buttonMap.empty()) {
     if (config.buttonMap.size() > 16)
       return state;
-    uint16_t mapped = 0;
+    uint64_t mapped = state.buttons & ~uint64_t{0xffff};
     for (size_t i = 0; i < config.buttonMap.size(); i++) {
       if (config.buttonMap[i] >= 16)
         return state;

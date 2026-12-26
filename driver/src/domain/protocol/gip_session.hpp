@@ -152,10 +152,12 @@ public:
     return {{uint8_t(Command::Ack), internal, data[2], 9, 0, data[0], internal, data[3], 0, 0, 0, 0, 0}};
   }
 
-  ControllerOutputReport rumble(uint8_t left, uint8_t right, uint8_t duration) {
-    if (stage != Stage::InputActive || left > 100 || right > 100)
+  ControllerOutputReport rumble(uint8_t left, uint8_t right, uint8_t duration, uint8_t lt = 0, uint8_t rt = 0,
+                                bool all = false) {
+    if (stage != Stage::InputActive || left > 100 || right > 100 || lt > 100 || rt > 100)
       return {};
-    return {{uint8_t(Command::Rumble), 0, next(), 9, 0, 3, 0, 0, left, right, duration, 0, 0}};
+    return {{uint8_t(Command::Rumble), 0, next(), 9, 0, uint8_t(all || lt || rt ? 15 : 3), lt, rt, left,
+             right, duration, 0, 0}};
   }
 };
 } // namespace gipusb

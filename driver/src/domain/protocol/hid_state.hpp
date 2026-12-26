@@ -6,12 +6,12 @@ class StateReader {
   bool rotations;
   bool xbox;
   ControllerState current;
-  std::array<uint16_t, 256> held{};
+  std::array<uint64_t, 256> held{};
   std::vector<uint8_t> reports;
 
   int button(unsigned usage) const {
     if (!xbox)
-      return usage && usage <= 16 ? int(usage) - 1 : -1;
+      return usage && usage <= 64 ? int(usage) - 1 : -1;
     // Xbox BLE uses the HID button numbers with gaps for C and Z.
     constexpr std::array<int, 16> mapping{-1, 0, 1, -1, 2, 3, -1, 4, 5, -1, -1, 9, 8, -1, 6, 7};
     return usage < mapping.size() ? mapping[usage] : -1;
@@ -35,19 +35,19 @@ public:
     auto next = current;
     next.buttons = 0;
     bool changed = false;
-    uint16_t selected = 0;
+    uint64_t selected = 0;
     for (const auto &array : layout.arrays) {
       if (array.first.id != id)
         continue;
-      auto maskFor = [&](uint32_t usage) -> uint16_t {
+      auto maskFor = [&](uint32_t usage) -> uint64_t {
         if ((usage >> 16) != 9)
           return 0;
         auto index = button(usage & 0xffff);
         if (index < 0)
           return 0;
-        return uint16_t(1u << index);
+        return (uint64_t{1} << index);
       };
-      uint16_t mask = 0;
+      uint64_t mask = 0;
       for (auto usage : array.usages)
         mask |= maskFor(usage);
       if (!mask)
@@ -70,7 +70,7 @@ public:
         int index = button(u & 0xffff);
         if (index < 0)
           continue;
-        auto mask = uint16_t(1u << index);
+        auto mask = (uint64_t{1} << index);
         if (*value)
           next.buttons |= mask;
 
@@ -81,7 +81,7 @@ public:
         if (*value)
           next.buttons |= 512;
         else
-          next.buttons &= uint16_t(~512u);
+          next.buttons &= ~uint64_t{512};
       } else {
         if (f.maximum <= f.minimum || *value < f.minimum || *value > f.maximum)
           continue;

@@ -3,11 +3,14 @@ import Foundation
 @main struct Runner {
   static func main() throws {
     accessoryPowerTests()
+    motionTests()
+    try stickMotionTests()
     try diagnosticReportTests()
     try sdlIdentityTests()
     try bluetoothTests()
     faceButtonTests()
     try gameSessionTests()
+    try profileVibrationTests()
     try bluetoothGameMapTests()
     try controllerArtworkTests()
     try calibrationTests()
@@ -18,6 +21,7 @@ import Foundation
     try catalogTests()
     try controllerTests()
     membershipTests()
+    try portProfileTests()
     try controllerRemovalTests()
     legendTests()
     labTests()

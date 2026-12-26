@@ -101,7 +101,7 @@ build/corehid: driver/probes/corehid.swift | build
 .PHONY: virtual-test
 virtual-test: build/virtual-test
 	$<
-build/virtual-test: driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+build/virtual-test: driver/compatibility/sdl/motor.hpp driver/tests/virtual/motors.hpp driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o $@
 
 .PHONY: sanitize fuzz libfuzzer
@@ -114,16 +114,22 @@ FUZZ_RUNS ?= 20000
 FUZZ_ENGINE ?=
 FUZZ_SANITIZER = $(if $(FUZZ_ENGINE),fuzzer-no-link,fuzzer)
 libfuzzer: | build
-	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=$(FUZZ_SANITIZER),address,undefined -fno-sanitize-recover=all driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp $(FUZZ_ENGINE) -o build/fuzz-parsers
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=$(FUZZ_SANITIZER),address,undefined -fno-sanitize-recover=all driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp $(FUZZ_ENGINE) -o build/fuzz-parsers
 	build/fuzz-parsers -artifact_prefix=build/ -runs=$(FUZZ_RUNS) -max_len=2048
 
 fuzz: | build
-	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp -o build/mutate-parsers
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp -o build/mutate-parsers
 	build/mutate-parsers
 
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy
 CHECK_SOURCES = $(wildcard driver/src/domain/*.cpp driver/src/domain/protocol/*.cpp) driver/src/infrastructure/hid/paired.cpp driver/compatibility/usb/client.cpp
+.PHONY: protocol-header-test
+protocol-header-test:
+	@set -e; for header in driver/src/domain/*.hpp driver/src/domain/protocol/*.hpp; do \
+	  $(CXX) $(CXXFLAGS) -x c++-header -fsyntax-only "$$header"; \
+	done
+
 .PHONY: format-check analyze tidy
 format-check:
 	$(CLANG_FORMAT) --dry-run --Werror $$(git ls-files 'driver/*.cpp' 'driver/*.hpp' 'driver/*.mm' 'driver/*.h')
@@ -136,7 +142,9 @@ tidy:
 
 .PHONY: coverage architecture-test
 architecture-test:
-	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/*.hpp driver/src/domain/*.cpp driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -REn '^[[:space:]]*#[[:space:]]*include.*presentation/' driver/src/features driver/src/infrastructure; then echo "Presentation dependency violation"; exit 1; else test $$? -eq 1; fi
+	@if grep -REn '^import (SwiftUI|AppKit|IOKit|CoreBluetooth)' ui/Sources/Domain; then echo "UI domain dependency violation"; exit 1; else test $$? -eq 1; fi
 
 coverage: architecture-test | build
 	mkdir -p build/coverage
@@ -171,3 +179,17 @@ soak: build/virtual-test
 signing-test:
 	zsh driver/tests/signing-policy.zsh
 test: signing-test
+
+.PHONY: game-rumble-test
+game-rumble-test: driver/tests/virtual/game_rumble.cpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp | build
+	$(CXX) $(CXXFLAGS) -DPULSO_SDL2 $^ -L$(BREW)/lib -lSDL2 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-2
+	build/game-rumble-2
+	$(CXX) $(CXXFLAGS) $^ -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-3
+	build/game-rumble-3
+
+PORTABLE_TESTS = gip gip_session xbox receiver sony switch switch_commands motion
+
+.PHONY: portable-test
+portable-test: driver/tests/portable/main.cpp $(addprefix driver/tests/,$(addsuffix .cpp,$(PORTABLE_TESTS))) driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp | build
+	$(CXX) -std=c++20 -Wall -Wextra -Werror -Idriver/src $^ -o build/portable-tests
+	build/portable-tests

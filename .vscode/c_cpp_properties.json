@@ -1,0 +1,12 @@
+{
+  "configurations": [
+    {
+      "name": "Mac",
+      "compilerPath": "/usr/bin/clang++",
+      "cppStandard": "c++20",
+      "cStandard": "c17",
+      "includePath": ["${workspaceFolder}/driver/src", "/opt/homebrew/include", "/usr/local/include"]
+    }
+  ],
+  "version": 4
+}

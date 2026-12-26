@@ -1,6 +1,12 @@
 func labTests() {
   precondition(LabSample("0 0") == nil)
   precondition(LabSample("1 2 0 0 0 0 1 0 0 0 0 1 9 0 0") == nil)
+  let extended = LabSample("1 0 0 0 0 0 1 0 0 0 0 0 8 0 0 2 140737488355328 1")!
+  var many = LabCoverage()
+  many.record(extended)
+  precondition(
+    many.testedButtons(64) == 2 && many.testedButtons(63) == 1 && extended.mapped == 65536)
+  precondition(LabSample("1 0 0 0 0 0 1 0 0 0 0 0 8 0 0 2 281474976710656 0") == nil)
   let idle = LabSample("1 1000 0 0 0 0 0 0 0 0 0 0 8 0 0")!
   let later = LabSample("2 2000 0 0 0 0 0 0 0 0 0 0 8 0 0")!
   let pressed = LabSample("1 1000 0 0 0 0 0 0 0 0 0 0 8 0 1")!
@@ -21,6 +27,14 @@ func labTests() {
     coverage.record(sample)
   }
   precondition(coverage.rate == 1000 && coverage.complete(10) && !coverage.complete(11))
+  precondition(coverage.jitter == nil)
+  var timed = LabCoverage()
+  for interval in [100000, 150000, 100000, 150000] {
+    timed.record(LabSample("1 \(interval) 0 0 0 0 1 0 0 0 0 0 8 0 0")!)
+  }
+  precondition(timed.rate == 8 && timed.jitter == 25)
+  timed.record(LabSample("1 2000000 0 0 0 0 0 0 0 0 0 0 8 0 0")!)
+  precondition(timed.rate == 0 && timed.jitter == nil && timed.buttons == 1)
   coverage.buttons = 0b111_11111110
   precondition(coverage.testedButtons(10) == 9 && !coverage.complete(10))
   coverage.buttons |= 1

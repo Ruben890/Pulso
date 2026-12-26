@@ -1,3 +1,4 @@
+#include "motors.hpp"
 #include "reentry.hpp"
 #include "soak.hpp"
 #include "virtual_pad.hpp"
@@ -64,6 +65,7 @@ int main(int argc, char **argv) {
   SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
   assert(SDL_Init(SDL_INIT_GAMEPAD));
   reentryTest();
+  motorTests();
   if (argc == 3 && std::string_view(argv[1]) == "--soak") {
     int status = soak(argv[2], [] {
       simulate<8>(0);
@@ -85,8 +87,9 @@ int main(int argc, char **argv) {
     simulate<4>(hz);
     simulate<6>(hz);
     simulate<8>(hz);
+    simulate<16>(hz);
   }
   SDL_Quit();
-  std::cout << "1/2/4/6/8 virtual pads, " << rounds * 21 * (paced ? 4 : 1)
+  std::cout << "1/2/4/6/8/16 virtual pads, " << rounds * 37 * (paced ? 4 : 1)
             << " reports, isolation and disconnect passed\n";
 }

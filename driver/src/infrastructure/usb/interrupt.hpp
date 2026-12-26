@@ -1,6 +1,8 @@
 #pragma once
 #include "events.hpp"
+#include <algorithm>
 #include <condition_variable>
+#include <dispatch/dispatch.h>
 #include <libusb-1.0/libusb.h>
 #include <limits>
 #include <memory>
@@ -8,6 +10,7 @@
 #include <stdexcept>
 #include <stop_token>
 #include <utility>
+#include <vector>
 
 struct TransferOperations {
   decltype(&libusb_submit_transfer) submit = libusb_submit_transfer;
@@ -15,60 +18,101 @@ struct TransferOperations {
 };
 
 class InterruptInput {
-  std::unique_ptr<libusb_transfer, decltype(&libusb_free_transfer)> transfer{libusb_alloc_transfer(0),
-                                                                             libusb_free_transfer};
-  std::shared_ptr<UsbEvents> events;
+  struct State {
+    std::shared_ptr<void> lease;
+    std::shared_ptr<UsbEvents> events;
+    std::vector<uint8_t> storage;
+    std::unique_ptr<libusb_transfer, decltype(&libusb_free_transfer)> transfer{libusb_alloc_transfer(0),
+                                                                               libusb_free_transfer};
+    std::condition_variable signal;
+    std::mutex mutex;
+    bool completed{}, retired{};
+    inline static std::atomic<unsigned> active{};
+
+    State(std::shared_ptr<void> owner, std::shared_ptr<UsbEvents> pump, size_t size)
+        : lease(std::move(owner)), events(std::move(pump)), storage(size) {
+      if (!transfer)
+        throw std::bad_alloc();
+      if (active.fetch_add(1) >= 128) {
+        --active;
+        throw std::runtime_error("USB transfer capacity exhausted");
+      }
+    }
+
+    ~State() { --active; }
+  };
+
+  std::unique_ptr<State> state;
   TransferOperations operations;
-  std::condition_variable signal;
-  std::mutex mutex;
-  bool completed{};
+  std::span<uint8_t> buffer;
 
   static void LIBUSB_CALL finish(libusb_transfer *t) noexcept {
-    auto &input = *static_cast<InterruptInput *>(t->user_data);
-    std::lock_guard guard(input.mutex);
-    input.completed = true;
-    input.signal.notify_one();
+    auto *input = static_cast<State *>(t->user_data);
+    {
+      std::lock_guard guard(input->mutex);
+      if (!input->retired) {
+        input->completed = true;
+        input->signal.notify_one();
+        return;
+      }
+    }
+    // The last pump reference must never join its own callback thread.
+    dispatch_async_f(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), input,
+                     [](void *p) { delete static_cast<State *>(p); });
   }
 
 public:
-  InterruptInput(libusb_device_handle *handle, uint8_t endpoint, std::span<uint8_t> buffer,
-                 std::shared_ptr<UsbEvents> pump = UsbEvents::acquire(), TransferOperations ops = {})
-      : events(std::move(pump)), operations(ops) {
-    if (!events || !operations.submit || !operations.cancel || buffer.empty() ||
-        buffer.size() > size_t(std::numeric_limits<int>::max()))
-      throw std::invalid_argument("Invalid USB input configuration");
-    if (!transfer)
-      throw std::bad_alloc();
-    libusb_fill_interrupt_transfer(transfer.get(), handle, endpoint, buffer.data(), int(buffer.size()),
-                                   finish, this, 250);
+  InterruptInput(libusb_device_handle *handle, uint8_t endpoint, std::span<uint8_t> bytes,
+                 std::shared_ptr<UsbEvents> pump = UsbEvents::acquire(), TransferOperations ops = {},
+                 std::shared_ptr<void> lease = {}, unsigned timeout = 250)
+      : operations(ops), buffer(bytes) {
+    if (!pump || !operations.submit || !operations.cancel || buffer.empty() || buffer.size() > 65535 ||
+        (handle && !lease) || !timeout || timeout > 1000)
+      throw std::invalid_argument("Invalid USB transfer configuration");
+    state = std::make_unique<State>(std::move(lease), std::move(pump), bytes.size());
+    libusb_fill_interrupt_transfer(state->transfer.get(), handle, endpoint, state->storage.data(),
+                                   int(buffer.size()), finish, state.get(), timeout);
   }
 
   int read(int &length, std::stop_token stop) {
+    using namespace std::chrono;
     length = 0;
     if (stop.stop_requested())
       return LIBUSB_ERROR_INTERRUPTED;
-    auto t = transfer.get();
-    completed = false;
+    if (!state || state->events->error() < 0)
+      return LIBUSB_ERROR_IO;
+    auto &s = *state;
+    auto t = s.transfer.get();
+    if (!(t->endpoint & LIBUSB_ENDPOINT_IN))
+      std::copy(buffer.begin(), buffer.end(), s.storage.begin());
+    s.completed = false;
     int result = operations.submit(t);
     if (result < 0)
       return result;
-    std::stop_callback cancel(stop, [this, t] { operations.cancel(t); });
-    std::unique_lock lock(mutex);
-    while (!completed) {
-      signal.wait_for(lock, std::chrono::milliseconds(100), [this] { return completed; });
-      if (!completed && !result && (result = events->error()) < 0) {
+    const auto deadline = steady_clock::now() + milliseconds(t->timeout + 100);
+    std::unique_lock lock(s.mutex);
+    while (!s.completed) {
+      if (stop.stop_requested() || s.events->error() < 0 || steady_clock::now() >= deadline) {
+        result = stop.stop_requested() ? LIBUSB_ERROR_INTERRUPTED : LIBUSB_ERROR_IO;
         lock.unlock();
         operations.cancel(t);
         lock.lock();
+        if (!s.signal.wait_for(lock, milliseconds(150), [&] { return s.completed; })) {
+          // Only finish may dispose this state. No caller memory is referenced.
+          s.retired = true;
+          state.release();
+        }
+        return result;
       }
+      s.signal.wait_for(lock, milliseconds(25), [&] { return s.completed; });
     }
-    if (result)
-      return result;
     switch (t->status) {
     case LIBUSB_TRANSFER_COMPLETED:
       if (t->actual_length < 0 || t->actual_length > t->length)
         return LIBUSB_ERROR_OVERFLOW;
       length = t->actual_length;
+      if (t->endpoint & LIBUSB_ENDPOINT_IN)
+        std::copy_n(s.storage.begin(), length, buffer.begin());
       return 0;
     case LIBUSB_TRANSFER_TIMED_OUT:
       return LIBUSB_ERROR_TIMEOUT;

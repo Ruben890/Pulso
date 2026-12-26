@@ -15,3 +15,17 @@ En v3 el cliente de salida comienza en 1 y continúa en orden, de UINT32_MAX a 1
 El lector separa el tamaño esperado de los bytes recibidos. decode comprueba de nuevo cabecera, tipo y longitud, y solo modifica el destino tras validar todos los campos. Al cerrarse la tubería se revocan escritores de juegos registrados. El escritor directo vuelve a comprobar el inicio del proceso. Se limita a una salida cada 10 ms por conexión salvo la primera parada durante vibración.
 
 Para pares internos, Security.framework contrasta la identidad del ejecutable activo con el requisito designado del instalado y exige el mismo equipo de firma que la imagen de Pulso cargada. La firma local sin equipo solo puede coincidir con otra sin equipo. Los juegos registrados se validan por la ruta concedida y su propia firma. Se probó con dos procesos locales, sin certificado de distribución.
+
+El servidor reserva temporalmente la salida al cliente que inició el efecto y envía una parada si ese
+cliente se desconecta mientras el efecto está vigente. La envolvente repetitiva de Xbox One de SDL
+se convierte en un pulso finito de hasta un segundo. Las repeticiones arbitrarias se rechazan. Un efecto
+largo puede acabar antes si el juego no lo renueva. La potencia del perfil escala los cuatro canales.
+
+## Extensión de entrada de 64 botones
+
+El cliente intenta primero el socket `v3-wide` de la sesión. Si no puede abrirlo, intenta `v3`.
+Ambas rutas aplican el mismo control de acceso y comparten los límites de clientes y el propietario
+de vibración. El estado ampliado usa tipo 5 y 21 bytes, con máscara LE64 y los mismos campos de
+cruceta, ejes y gatillos. El socket anterior conserva el tipo 3, la máscara LE16 y los 15 bytes de
+estado. El límite del reporte original sigue siendo 1024 bytes. La extensión no cambia la cantidad
+de botones del protocolo físico del juego.

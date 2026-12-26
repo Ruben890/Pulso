@@ -1,9 +1,14 @@
 #include "session.hpp"
+#include "context.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/receiver.hpp"
+#include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/reload.hpp"
+#include "features/haptics/play.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
+#include "infrastructure/hid/haptic_session.hpp"
 #include "infrastructure/hid/route.hpp"
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
@@ -27,25 +32,48 @@ pid_t authorizedWriter() {
   return result.ec == std::errc{} && result.ptr == end && pid > 0 ? pid : 0;
 }
 
-struct Session {
+struct DeviceLease {
+  UsbContext context;
   libusb_device_handle *h{};
   int claimed = -1;
-  uint8_t stopEndpoint{};
+
+  ~DeviceLease() {
+    if (claimed >= 0)
+      libusb_release_interface(h, claimed);
+    if (h)
+      libusb_close(h);
+  }
+};
+
+struct Session {
+  std::shared_ptr<DeviceLease> lease = std::make_shared<DeviceLease>();
+  std::shared_ptr<UsbEvents> events = UsbEvents::acquire();
+  std::atomic<uint8_t> stopEndpoint{};
+
+  int output(uint8_t endpoint, std::span<uint8_t> bytes, unsigned timeout) noexcept {
+    try {
+      if (!endpoint || (endpoint & LIBUSB_ENDPOINT_IN))
+        return LIBUSB_ERROR_INVALID_PARAM;
+      InterruptInput transfer(lease->h, endpoint, bytes, events, {}, lease, timeout);
+      int sent{};
+      int result = transfer.read(sent, {});
+      if (result)
+        return result;
+      return sent == int(bytes.size()) ? 0 : LIBUSB_ERROR_IO;
+    } catch (...) {
+      return LIBUSB_ERROR_IO;
+    }
+  }
 
   ~Session() {
-    if (h) {
-      if (stopEndpoint) {
-        uint8_t stop[]{9, 0, 1, 9, 0, 3, 0, 0, 0, 0, 0, 0, 0};
-        int sent{};
-        libusb_interrupt_transfer(h, stopEndpoint, stop, sizeof stop, &sent, 100);
-      }
-      if (claimed >= 0)
-        libusb_release_interface(h, claimed);
-      libusb_close(h);
+    if (stopEndpoint) {
+      uint8_t stop[]{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
+      output(stopEndpoint, stop, 100);
     }
   }
 
   void open(Device &v) {
+    auto &h = lease->h;
     auto i = v.d.port;
     check(libusb_open(v.usb, &h));
     int config;
@@ -59,17 +87,14 @@ struct Session {
     if (active == 1)
       throw std::runtime_error("Native driver active");
     check(libusb_claim_interface(h, i.number));
-    claimed = i.number;
+    lease->claimed = i.number;
   }
 
   void write(Interface i, ControllerOutputReport report) {
     auto &b = report.data;
     if (b.empty())
       return;
-    int n;
-    check(libusb_interrupt_transfer(h, i.out, b.data(), b.size(), &n, 1000));
-    if (n != int(b.size()))
-      throw std::runtime_error("Short USB write");
+    check(output(i.out, b, 1000));
   }
 };
 } // namespace
@@ -109,6 +134,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   session.open(v);
   if (useGip)
     engine.opened();
+  std::atomic<uint8_t> motorPower{v.d.config.motorPower};
   std::unique_ptr<share::Server> server;
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
@@ -117,9 +143,17 @@ void run(Device &v, Mode mode, std::stop_token stop) {
           [&](std::span<const uint8_t> bytes) {
             if (mode != Mode::Share || v.d.protocol != Protocol::Gip || !share::rumble(bytes) || !i.out)
               return;
-            int sent = 0;
-            libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
-                                      &sent, 100);
+            std::array<uint8_t, 13> command{};
+            std::copy(bytes.begin(), bytes.end(), command.begin());
+            auto percent = motorPower.load();
+            for (size_t index = 6; index <= 9; ++index)
+              command[index] = haptics::scale(command[index], percent);
+            session.stopEndpoint = i.out;
+            if (session.output(i.out, command, 100)) {
+              std::fill(command.begin() + 6, command.end(), 0);
+              command[5] = 15;
+              session.output(i.out, command, 100);
+            }
           },
           mode == Mode::Share ? authorizedWriter() : 0,
           mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
@@ -150,7 +184,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
   Bytes b(i.size);
-  InterruptInput input(session.h, i.in, b);
+  InterruptInput input(session.lease->h, i.in, b, session.events, {}, session.lease);
   int packets = 0;
   LabStream stream;
   while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
@@ -160,10 +194,19 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     int r = input.read(n, stop);
     if (stop.stop_requested())
       return;
+    if (reload.apply(v.d.config)) {
+      motorPower.store(v.d.config.motorPower);
+      if (!v.d.config.motorPower && session.stopEndpoint) {
+        uint8_t stopAll[]{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
+        session.output(i.out, stopAll, 100);
+      }
+    }
     if (vibration && (r == 0 || r == LIBUSB_ERROR_TIMEOUT)) {
       if (auto request = publisher.take()) {
         session.stopEndpoint = i.out;
-        session.write(i, engine.rumble(request->left, request->right, request->duration));
+        session.write(i, engine.rumble(haptics::scale(request->left, v.d.config.motorPower),
+                                       haptics::scale(request->right, v.d.config.motorPower),
+                                       request->duration));
       }
     }
     if (r == LIBUSB_ERROR_TIMEOUT) {
@@ -188,7 +231,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       session.write(i, engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
-    if (useGip && !sampling && mode != Mode::Share)
+    if (useGip && !sampling)
       s = engine.mergeGuide(s);
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);
@@ -204,7 +247,6 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         return;
       continue;
     }
-    reload.apply(v.d.config);
     auto outputState = calibrated(*s, v.d.config);
     if (useGip && v.d.config.buttonMap.size() <= 10)
       outputState.buttons |= s->buttons & gipusb::Engine::guideMask;
@@ -239,4 +281,113 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (mode == Mode::Center || (mode == Mode::Circle && packets >= 30))
     return;
   throw std::runtime_error("No valid input in 5 seconds");
+}
+
+void usbPulse(Device &device, const std::string &registry, const haptics::Effect &effect) {
+  const auto caps = haptics::usbCapabilities(device.d);
+  if (!effect.valid(caps) || std::to_string(libusb_get_session_data(device.usb)) != registry)
+    throw std::runtime_error("Unsupported or stale USB session");
+  haptics::Session lock(registry);
+  Session session;
+  auto port = device.d.port;
+  const bool gipMode = device.d.protocol == Protocol::Gip;
+  gipusb::Engine engine;
+  session.open(device);
+  if (gipMode) {
+    engine.discover();
+    engine.opened();
+    session.write(port, engine.start());
+    engine.started();
+    Bytes buffer(port.size);
+    InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (engine.status() != gipusb::Stage::InputActive) {
+      if (!haptics::Session::wait(0))
+        return;
+      if (std::chrono::steady_clock::now() >= until)
+        throw std::runtime_error("No GIP input");
+      int bytes{};
+      int result = input.read(bytes, {});
+      if (result == LIBUSB_ERROR_TIMEOUT)
+        continue;
+      check(result);
+      session.write(port, engine.receive({buffer.data(), size_t(bytes)}));
+      if (engine.status() == gipusb::Stage::Recovering) {
+        session.write(port, engine.start());
+        engine.started();
+      }
+    }
+  }
+
+  struct Motor {
+    Session &session;
+    gipusb::Engine &engine;
+    uint8_t endpoint;
+    bool gipMode;
+    haptics::Capabilities caps;
+
+    haptics::Capabilities capabilities() const { return caps; }
+
+    bool start(const haptics::Effect &e) const {
+      auto report =
+          gipMode ? engine.rumble(e.low, e.high, (e.milliseconds + 9) / 10, e.left, e.right, caps.triggers)
+                  : xbox360().rumble(e.low * 255 / 100, e.high * 255 / 100);
+      return !report.data.empty() && !session.output(endpoint, report.data, 100);
+    }
+
+    bool stop() const { return start({}); }
+  } motor{session, engine, port.out, gipMode, caps};
+
+  if (!haptics::play(motor, effect, haptics::Session::wait))
+    throw std::runtime_error("USB pulse rejected");
+}
+
+void receiverLab(Device &device, unsigned slot, const std::string &connection) {
+  using namespace xboxreceiver;
+  if (slot >= device.receiverPorts.size() || device.native ||
+      device.d.state != ControllerConnectionState::Unknown || device.d.protocol != Protocol::Unknown ||
+      !libusb_get_session_data(device.usb) ||
+      std::to_string(libusb_get_session_data(device.usb)) != connection)
+    throw std::runtime_error("Receiver unavailable");
+  const auto port = device.receiverPorts[slot];
+  if (xboxreceiver::slot(device.d.identity, port) != slot)
+    throw std::runtime_error("Receiver interface mismatch");
+  auto selected = device;
+  selected.d.port = port;
+  Session session;
+  session.open(selected);
+  auto send = [&](auto command) { check(session.output(port.out, command, 250)); };
+  std::array<uint8_t, 32> buffer{};
+  InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
+  Slot player;
+  LabStream stream;
+  send(inquiry);
+  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+  bool received = false;
+  while (std::chrono::steady_clock::now() < until) {
+    int length{};
+    int status = input.read(length, {});
+    if (status == LIBUSB_ERROR_TIMEOUT)
+      continue;
+    check(status);
+    switch (player.consume({buffer.data(), size_t(length)})) {
+    case Slot::Event::RequestCapabilities:
+      send(capabilities);
+      break;
+    case Slot::Event::Capabilities:
+      std::cerr << "Receiver slot " << slot + 1 << " rumble " << player.rumble << "\n";
+      break;
+    case Slot::Event::Input:
+      received = true;
+      stream.send(player.state, player.state);
+      break;
+    case Slot::Event::Disconnected:
+      stream.send({}, {});
+      return;
+    default:
+      break;
+    }
+  }
+  if (!received)
+    throw std::runtime_error("No receiver input");
 }

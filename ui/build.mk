@@ -17,7 +17,7 @@ build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructur
 	swiftc -O -module-cache-path build/swift-cache -parse-as-library $^ -o build/generate-camouflage
 	build/generate-camouflage build
 
-pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
+pulso: build/pulso-haptics bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
 	mkdir -p $(PULSO)/MacOS $(PULSO)/Resources/compatibility $(PULSO)/Helpers
 	mkdir -p $(PULSO)/Frameworks
 	cp -L $(PULSO_SDL_LIBRARY) $(PULSO)/Frameworks/PulsoSDL3.dylib
@@ -27,9 +27,9 @@ pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter bui
 	cp $(BREW)/opt/libusb/COPYING $(PULSO)/Resources/libusb-COPYING.txt
 	cp $(BREW)/opt/json-c/COPYING $(PULSO)/Resources/json-c-COPYING.txt
 	cp THIRD_PARTY_NOTICES.md LICENSE $(PULSO)/Resources/
-	zsh driver/tools/sbom.zsh "$(BREW)" "$(PULSO_SDL_REV)" "$(USB_ARCHIVE)" > $(PULSO)/Resources/sbom.cdx.json
+	zsh driver/tools/sbom.zsh "$(BREW)" "$(PULSO_SDL_REV)" "$(USB_ARCHIVE)" "$(PULSO)" > $(PULSO)/Resources/sbom.cdx.json
 	cp ui/Info.plist $(PULSO)/
-	cp build/Pulso build/controllerctl $(PULSO)/MacOS/
+	cp build/Pulso build/controllerctl build/pulso-haptics $(PULSO)/MacOS/
 	cp build/Pulso.icns build/Camouflage.bin ui/Assets/*.png $(THUMBNAILS) $(PULSO)/Resources/
 	ditto ui/Resources $(PULSO)/Resources
 	ditto shared/compatibility $(PULSO)/Resources/compatibility
@@ -40,7 +40,7 @@ pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter bui
 .PHONY: ui-test
 ui-test: build/ui-tests
 	build/ui-tests
-SWIFT_TEST_SOURCES = $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
+SWIFT_TEST_SOURCES = $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Infrastructure/Persistence/ProfileRecovery.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
 build/ui-tests: $(SWIFT_TEST_SOURCES) | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
 

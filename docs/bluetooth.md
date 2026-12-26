@@ -46,7 +46,7 @@ La captura Bluetooth nativa reconoce reportes simples de 10 bytes y extendidos d
 
 Las búsquedas descartan eventos tardíos con el adaptador apagado o de un temporizador anterior. Las filas ya conocidas pueden cambiar de estado incluso con 64 candidatos. Ajustes distingue comprobación, fallo y falta de autorización.
 
-El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. Lee LC_ID_DYLIB sin cargar código del juego, valida el nombre y compara la versión mínima declarada por la biblioteca con la del adaptador. Este filtro no garantiza la presencia de todos los símbolos ni la carga efectiva. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
+El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. Lee LC_ID_DYLIB sin cargar código del juego, valida el nombre y compara la versión mínima declarada por la biblioteca con la del adaptador. Exige SDL_DYNAPI_entry y comprueba que el adaptador incluya los símbolos públicos SDL de sección de la tabla Mach-O original. Una tabla ausente impide la sustitución. Este filtro no garantiza la equivalencia de firmas internas ni la carga efectiva. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
 
 ## Nintendo Switch
 
@@ -54,17 +54,22 @@ El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con 
 
 Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
 
-## Probar vibración en Xbox Bluetooth
+## Probar vibración
 
-En **Probar**, el botón **Probar vibración** aparece solo con un Xbox 045E:0B13 físico conectado
-por Bluetooth cuyo descriptor declara 64 bits de salida en el reporte 3. El botón solicita un pulso
-breve de intensidad baja en los dos motores principales y envía la orden de parada incluso si la primera
-escritura falla. No se activan los motores de los gatillos.
+Abre **Probar → Vibración…** junto a **Gatillos…** o entra desde **Perfiles**. Ajusta la intensidad de los motores izquierdo y derecho, la duración
+(50 a 1000 ms) y la cantidad de pulsos (1 a 3). Para probar un solo motor, deja el otro a cero.
+**Detener**, cerrar el panel o suspender el Mac interrumpe la secuencia. La orden de parada se
+reintenta una vez si falla. Un mando desconectado puede dejar de recibir órdenes. Cada efecto tiene
+duración limitada. Consulta la [matriz de vibración](compatibility-matrix.md#vibración-por-transporte).
+
+El laboratorio comprueba el descriptor en Xbox Bluetooth y consulta las capacidades de SDL3 para
+otros mandos HID con identidad inequívoca. Un dispositivo sin ruta confirmada puede mostrar
+**Vibración no disponible**. La prueba usa únicamente los dos motores principales.
 
 Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
 se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede
 usar `build/controllerctl bluetooth pulse ID` con el identificador temporal de `native status`.
-Una escritura aceptada por macOS requiere confirmación física. Esta prueba no activa la vibración de juegos.
+El propietario confirmó la vibración física del Xbox Bluetooth 045E:0B13 y el PowerA USB 20D6:200C. Firmware desconocido. Esta prueba no activa la vibración de juegos.
 
 ## Comandos de Nintendo por Bluetooth
 
@@ -83,3 +88,50 @@ estado físico antes de volver a intentar.
 
 Las órdenes solo se envían por petición explícita. No se escribe en la memoria de calibración.
 La respuesta física de estos modelos sigue pendiente de prueba.
+
+### Confirmaciones de Nintendo
+
+Pulso permite una sola operación de salida por registro HID entre sus procesos. Descarta respuestas
+en cola durante los primeros 30 ms y acepta únicamente la primera respuesta del subcomando solicitado
+en la ventana activa. El acuse no devuelve el contador de salida. Un acuse tardío del mismo subcomando
+durante una nueva ventana aún puede ser ambiguo. Comprueba el efecto físico tras una desconexión.
+
+### Movimiento por stick
+
+Cuando el laboratorio no recibe sensores físicos, **Movimiento por stick** permite previsualizar
+velocidades angulares. Elige un mando, una aplicación guardada, el stick, la sensibilidad, la zona
+muerta y la inversión de cada eje. **Mantener pulsados** exige todos los botones elegidos. La vista
+previa se activa temporalmente y guarda los ajustes por mando y aplicación.
+
+En Xbox Bluetooth 045E:0B13 puedes activar **Enviar como giroscopio al abrir con SDL3**.
+Al volver a abrir un juego compatible desde Pulso, el mismo mando ofrece velocidad angular derivada
+del stick en radianes por segundo. El juego debe habilitar el giroscopio. El eje vertical controla
+la inclinación y el horizontal el giro. La curva cuadrática suaviza el centro. Al volver al centro
+la velocidad es cero. Una combinación puede alternar la salida con cada pulsación dentro del juego.
+La vista previa usa pulsación mantenida. Los botones y ejes originales siguen activos, así que evita
+combinaciones asignadas a otras acciones. Predeterminado se usa si no hay un ajuste específico.
+Se verificaron la conversión y el aislamiento por sesión con pruebas automatizadas. Falta validar
+la lectura en un juego real.
+
+### Potencia por perfil
+
+Cada perfil conserva el interruptor y la potencia de vibración de su mando. Los perfiles anteriores
+usan 100 %. Desactivar mantiene la potencia elegida para la próxima activación. El adaptador de juegos
+GIP USB vuelve a leer el perfil periódicamente. El adaptador SDL3 aplica la potencia a las solicitudes de vibración de HIDAPI cuando puede asociar el mando registrado con su identificador de sesión USB o Bluetooth al arrancar. Se rechazan identificadores duplicados. Esto requiere que SDL admita el efecto. La ruta de Xbox Bluetooth 045E:0B13 también permite ofrecer al juego un giroscopio derivado del stick si se activa en el perfil del juego. Reinicia el juego desde Pulso
+tras cambiarla. Las rutas de mapeo SDL2 y los juegos que controlan el hardware directamente pueden
+ignorar estos ajustes.
+
+Selecciona **Suave**, **Equilibrado**, **Intenso** o **Doble pulso** y ajusta los canales que quieras.
+La gráfica representa la orden prevista en el tiempo y refleja el porcentaje de potencia elegido.
+**Probar vibración** utiliza el borrador. **Guardar en el perfil** conserva el interruptor, la potencia
+y el patrón. **Cancelar** descarta el borrador. El patrón se usa para pruebas. En los juegos compatibles
+el efecto lo decide el juego y Pulso ajusta su potencia.
+
+### Recuperar un perfil
+
+Para un mando USB GIP admitido sin serie, Pulso utiliza el puerto como identidad. Dos unidades en
+puertos diferentes conservan ajustes independientes. Si intercambias los cables, los ajustes permanecen
+en el puerto. En **Perfiles → Copiar perfil de…** puedes elegir otro puerto del mismo modelo y confirmar
+la copia de su ajuste activo. También puedes recuperar el ajuste de una identidad Bluetooth anterior
+del mismo modelo. La copia recibe un nombre nuevo, queda activa y conserva el original. No se puede
+deducir qué unidad cambió de puerto cuando ambas carecen de serie.

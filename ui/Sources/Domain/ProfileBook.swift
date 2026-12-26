@@ -65,7 +65,9 @@ struct ProfileDocument: Codable {
 
 extension Settings {
   func validate() throws {
-    guard buttons.sorted() == Array(0..<10), percent.count == 2,
+    guard vibrationPattern?.valid != false, (1...100).contains(vibrationStrength ?? 100),
+      buttons.sorted() == Array(0..<10),
+      percent.count == 2,
       percent.allSatisfy({ (0...35).contains($0) })
     else { throw CocoaError(.fileReadCorruptFile) }
     if let travel = travel,

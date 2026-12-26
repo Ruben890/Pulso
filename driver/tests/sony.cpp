@@ -5,6 +5,21 @@ void sonyTests() {
   using namespace sony;
   static_assert(family(0x054c, 0x0df2) == Family::DualSense);
   static_assert(family(1, 0x05c4) == Family::Other);
+  Bytes legacy(49);
+  legacy[0] = 1;
+  legacy[2] = 0x30;
+  legacy[3] = 64;
+  legacy[18] = 255;
+  auto third = decode(family(0x054c, 0x0268), Link::USB, legacy);
+  assert(third && !third->extended && third->input.hat == 1 && third->input.buttons == 1 &&
+         third->input.triggers[0] == 1023);
+  for (size_t i = 0; i < legacy.size(); i++)
+    assert(!dualShock3(std::span(legacy).first(i)));
+  Bytes edge(64);
+  edge[0] = 1;
+  edge[10] = 0xf7;
+  auto buttons = decode(family(0x054c, 0x0df2), Link::USB, edge);
+  assert(buttons && buttons->input.buttons == (127u << 10));
   Bytes ds4{17, 128, 0, 128, 128, 128, 128, 40, 0, 0, 255, 0};
   Bytes ds5{49, 0, 128, 128, 128, 128, 255, 0, 0, 40};
   ds4.resize(74);
