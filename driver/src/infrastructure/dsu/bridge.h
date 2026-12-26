@@ -17,6 +17,12 @@ typedef struct PulsoProfile {
   double pitch, yaw, roll, deadzone, smoothing, duration, intensity, cycles, cooldown;
 } PulsoProfile;
 
+typedef struct PulsoPreview PulsoPreview;
+PulsoPreview *pulso_preview_create(void);
+void pulso_preview_free(PulsoPreview *preview);
+void pulso_preview_center(PulsoPreview *preview);
+PulsoInput pulso_preview_step(PulsoPreview *preview, PulsoProfile profile, PulsoInput input, double seconds);
+
 typedef struct PulsoServer PulsoServer;
 PulsoServer *pulso_start(uint16_t port, uint16_t frequency);
 void pulso_end(PulsoServer *server);

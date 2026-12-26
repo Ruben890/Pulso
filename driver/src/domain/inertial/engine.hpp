@@ -2,7 +2,7 @@
 #include "gesture.hpp"
 
 namespace inertial {
-enum class Source : uint8_t { Stick, Physical, Hybrid };
+enum class Source : uint8_t { Stick, Physical, Hybrid, Automatic };
 enum class Plane : uint8_t { PitchYaw, PitchRoll, YawRoll };
 
 struct Profile {
@@ -46,6 +46,15 @@ public:
     if (!(dt > 0 && dt <= 0.1)) {
       center();
       return {};
+    }
+    if (profile.source == Source::Automatic && input.valid) {
+      center();
+      auto measured = input.physical;
+      for (auto &axis : measured.gyro)
+        axis = safe(axis, 2000);
+      for (auto &axis : measured.acceleration)
+        axis = safe(axis, 8);
+      return measured;
     }
     Sample output{};
     const bool physical = profile.source != Source::Stick && input.valid;
