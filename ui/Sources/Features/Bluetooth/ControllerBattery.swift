@@ -12,6 +12,12 @@ struct ControllerBattery: View {
 
   private var level: Int? { hub.batteryLevel(for: pad) }
 
+  private var powerHint: String {
+    if hub.charging.contains(pad.id) { return localized("Cargando") }
+    if !pad.isBluetooth { return localized("Alimentación USB") }
+    return level == nil ? localized("Batería no disponible") : localized("Batería")
+  }
+
   private var symbol: String {
     guard let level else { return "battery.0percent" }
     switch level {
@@ -25,16 +31,22 @@ struct ControllerBattery: View {
 
   var body: some View {
     HStack(spacing: 4) {
+      if hub.charging.contains(pad.id) {
+        Image(systemName: "battery.100percent.bolt").foregroundStyle(.green)
+          .accessibilityLabel(localized("Cargando"))
+      } else if !pad.isBluetooth {
+        Image(systemName: "bolt.fill").accessibilityLabel(localized("Alimentación USB"))
+      }
       if let level {
-        Image(systemName: symbol)
+        if pad.isBluetooth && !hub.charging.contains(pad.id) { Image(systemName: symbol) }
         Text("\(level)%").monospacedDigit()
-      } else if compact {
+      } else if compact && pad.isBluetooth && !hub.charging.contains(pad.id) {
         Image(systemName: "battery.0percent")
         Text("—")
-      } else {
+      } else if !compact && pad.isBluetooth {
         Text(localized("Batería no disponible")).font(.caption)
       }
     }.foregroundStyle(tint)
-      .help(level == nil ? localized("Batería no disponible") : localized("Batería"))
+      .help(powerHint)
   }
 }

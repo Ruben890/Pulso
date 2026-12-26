@@ -29,10 +29,11 @@ struct ControllerGrid: View {
   private func row(_ device: Pad, selected: Bool, number: Int?) -> some View {
     let status = device.menuConnection
     let level = hub.batteryLevel(for: device)
-    let showBattery = !device.isOffline && (device.isBluetooth || level != nil)
+    let showBattery = !device.isOffline
     let charge =
       level.map { localized("Batería") + " \($0)%" } ?? localized("Batería no disponible")
-    let spokenStatus = showBattery ? status + " · " + charge : status
+    let spokenStatus =
+      showBattery && (device.isBluetooth || level != nil) ? status + " · " + charge : status
     let name = device.title + (number.map { " · \($0)" } ?? "")
     return Button {
       if !selected { hub.select(device.id) }

@@ -20,13 +20,37 @@ import SwiftUI
 
   @Published var detected = [Pad]() {
     didSet {
-      power.update(detected) { [weak self] levels in
-        guard let self, self.batteryLevels != levels else { return }
-        self.batteryLevels = levels
+      power.update(detected) { [weak self] levels, charging in
+        guard let self else { return }
+        if self.batteryLevels != levels { self.batteryLevels = levels }
+        if self.charging != charging { self.charging = charging }
+        self.checkChargeReminders()
       }
     }
   }
   @Published private var batteryLevels = [String: Int]()
+  @Published private(set) var charging = Set<String>()
+  private var reminded = Set<String>()
+
+  private func checkChargeReminders() {
+    var reached = Set<String>()
+    for pad in pads where !pad.isOffline {
+      guard let value = batteryLevel(for: pad),
+        !pad.isBluetooth || charging.contains(pad.id) || value == 100
+      else { continue }
+      let profile =
+        pad.id == selected ? profiles.activeName : (try? ProfileDocument.read(pad).book.activeName)
+      let key = ChargeReminder.key(pad, profile: profile)
+      guard let limit = ChargeReminder(rawValue: UserDefaults.standard.integer(forKey: key)),
+        limit.reached(value)
+      else { continue }
+      let token = key + "." + String(limit.rawValue)
+      reached.insert(token)
+      if !reminded.contains(token) { Task { await alerts.charged(pad, value: value) } }
+    }
+    reminded = reached
+  }
+
   private let power = ControllerPowerMonitor()
 
   func batteryLevel(for pad: Pad) -> Int? {
@@ -34,6 +58,9 @@ import SwiftUI
   }
 
   @Published var membership = ControllerMembership.load()
+  private var handoff = TransportSelection()
+  private var resumeLab = false
+  private var switching: Task<Void, Never>?
   @Published private(set) var remembered = [Pad]()
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
@@ -183,7 +210,7 @@ import SwiftUI
         guard let registry = GameMotorPower.registry(device) else { return nil }
         let power = try ProfileDocument.read(device).settings.motorPower
         return GameMotorPower(
-          connection: registry, percent: power, registration: device.registrationKey)
+          connection: registry, percent: power, registration: device.sharedKey)
       }
     }
     apps.bluetoothProfiles = { [weak self] in
@@ -199,6 +226,7 @@ import SwiftUI
       }
       return true
     }
+    lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in
       guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
@@ -218,7 +246,11 @@ import SwiftUI
     }
   }
 
-  func select(_ id: String) {
+  func select(_ id: String, automatic: Bool = false) {
+    if !automatic {
+      handoff = TransportSelection()
+      resumeLab = false
+    }
     lab.reset()
     selected = id
     invalid = false
@@ -272,8 +304,13 @@ import SwiftUI
     }
     do {
       async let offline = Bridge.remembered()
-      let list = try await Bridge.scan()
-      if let known = await offline, known != remembered { remembered = known }
+      let scanned = try await Bridge.scan()
+      let linked = Set(scanned.compactMap { $0.linkedKey() })
+      let list = scanned.filter { !$0.isBluetooth || !linked.contains($0.registrationKey) }
+      if let known = await offline {
+        let visible = known.filter { !linked.contains($0.registrationKey) }
+        if visible != remembered { remembered = visible }
+      }
       if list != detected {
         let old = pad
         let activeBeforeScan = active
@@ -286,17 +323,34 @@ import SwiftUI
         for device in arrivals where device.isBluetooth {
           device.recoverArtworkIfUnique(membership: membership)
         }
-        for device in arrivals where device.isBluetooth {
+        for device in arrivals where device.isBluetooth || device.needsGameController {
           if !membership.contains(device) { membership.set(device, included: true) }
+        }
+        if old.supportsLink && !list.contains(where: { $0.id == old.id }) {
+          resumeLab = old.linkedKey() != nil && (lab.active || lab.starting)
+          switching?.cancel()
+          switching = Task { [weak self] in
+            for _ in 0..<15 {
+              do { try await Task.sleep(for: .seconds(2)) } catch { return }
+              guard let self, self.enabled else { return }
+              await self.refresh()
+            }
+          }
         }
         detected = list
         for device in arrivals { arrived(device) }
-        if let first = arrivals.first(where: { $0.isBluetooth }),
+        if let next = handoff.replacement(previous: old, devices: pads) {
+          let resume = resumeLab || lab.active || lab.starting
+          switching?.cancel()
+          resumeLab = false
+          select(next.id, automatic: true)
+          if resume { lab.start(next) }
+        } else if let first = arrivals.first(where: { $0.isBluetooth }),
           !lab.active && !lab.starting && !activeBeforeScan
         {
-          select(first.id)
+          select(first.id, automatic: true)
         } else if old.id != pad.id || !list.contains(where: { $0.id == selected }) {
-          select(pad.id)
+          select(pad.id, automatic: true)
         }
       }
     } catch {

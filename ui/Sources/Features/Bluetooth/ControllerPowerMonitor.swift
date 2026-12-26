@@ -6,9 +6,10 @@ final class ControllerPowerMonitor {
   private var task: Task<Void, Never>?
   private var readers = [String: BatteryService]()
   private var power = AccessoryPower()
+  private var charging = Set<String>()
   private var readings = ControllerPowerReadings()
 
-  func update(_ devices: [Pad], publish: @escaping ([String: Int]) -> Void) {
+  func update(_ devices: [Pad], publish: @escaping ([String: Int], Set<String>) -> Void) {
     let active = devices.filter { !$0.isOffline }.sorted { $0.id < $1.id }
     guard
       !inventory.elementsEqual(
@@ -23,9 +24,10 @@ final class ControllerPowerMonitor {
     for reader in readers.values { reader.stop() }
     readers.removeAll()
     readings = ControllerPowerReadings()
-    publish([:])
+    charging = []
+    publish([:], [])
     let pads = active.filter(\.isBluetooth)
-    guard !pads.isEmpty else {
+    guard !active.isEmpty else {
       power = AccessoryPower()
       return
     }
@@ -34,13 +36,13 @@ final class ControllerPowerMonitor {
       reader.onLevel = { [weak self] value in
         guard let self else { return }
         self.readings.record(value, for: pad.id)
-        publish(self.readings.levels)
+        publish(self.readings.levels, self.charging)
       }
       readers[pad.id] = reader
     }
     task = Task { [weak self] in
       while !Task.isCancelled {
-        let output = await AccessoryPower.read()
+        let output = pads.isEmpty ? nil : await AccessoryPower.read()
         guard !Task.isCancelled, self != nil else { return }
         self?.refresh(output, pads: pads, publish: publish)
         try? await Task.sleep(for: .seconds(10))
@@ -48,18 +50,20 @@ final class ControllerPowerMonitor {
     }
   }
 
-  private func refresh(_ output: String?, pads: [Pad], publish: ([String: Int]) -> Void) {
+  private func refresh(
+    _ output: String?, pads: [Pad], publish: ([String: Int], Set<String>) -> Void
+  ) {
     var system = power.levels(output ?? "", devices: pads)
-    let controllers = GCController.controllers()
-    if inventory.count == 1, controllers.count == 1, let controller = controllers.first,
-      controller.vendorName == pads.first?.product, let battery = controller.battery,
-      battery.batteryState != .unknown, let value = BatteryReading.percent(battery.batteryLevel),
-      let pad = pads.first, system[pad.id] == nil
-    {
-      system[pad.id] = value
+    charging = []
+    for pad in inventory {
+      guard let battery = NativeGamepadReader.match(pad, devices: inventory)?.battery,
+        battery.batteryState != .unknown
+      else { continue }
+      if battery.batteryState == .charging { charging.insert(pad.id) }
+      if system[pad.id] == nil { system[pad.id] = BatteryReading.percent(battery.batteryLevel) }
     }
     readings.refresh(system)
-    publish(readings.levels)
+    publish(readings.levels, charging)
     for pad in pads {
       readers[pad.id]?.read(pad, unique: pads.filter { $0.product == pad.product }.count == 1)
     }

@@ -45,9 +45,10 @@ struct Pad: Identifiable, Decodable, Equatable {
     return detectedTitle
   }
 
-  var aliasKey: String { "controllerName." + registrationKey }
+  var aliasKey: String { "controllerName." + sharedKey }
 
   var detectedTitle: String {
+    if wiredSeries { return "Xbox Series X|S" }
     let text = product.trimmingCharacters(in: .whitespacesAndNewlines)
     if !text.isEmpty { return text }
     return profile?.appearance?.name ?? brand

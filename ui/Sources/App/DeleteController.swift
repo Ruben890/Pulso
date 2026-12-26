@@ -6,6 +6,11 @@ extension Hub {
       error = localized("El mando cambió o comparte sus perfiles con otro mando.")
       return
     }
+    if device.linkedKey() != nil {
+      UserDefaults.standard.removeObject(forKey: device.transportLinkKey)
+      forget(device)
+      return
+    }
     do {
       try ControllerRemoval(device: device, folder: Pad.folder).removeFiles()
       let defaults = UserDefaults.standard

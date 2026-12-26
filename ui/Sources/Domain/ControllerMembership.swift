@@ -8,6 +8,10 @@ struct ControllerMembership {
     Self(keys: Set(defaults.stringArray(forKey: storageKey) ?? []))
   }
 
+  func wirelessKeys(for pad: Pad) -> [String] {
+    keys.filter(pad.acceptsWirelessKey).sorted()
+  }
+
   func contains(_ device: Pad) -> Bool {
     keys.contains(device.registrationKey)
   }

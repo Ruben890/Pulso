@@ -21,7 +21,7 @@ struct StickMotionPanel: View {
         }
         Toggle(localized("Activar vista previa"), isOn: $enabled)
         StickOptions(lab: lab, pad: pad, game: game, enabled: enabled).id(
-          StickMotion.key(pad.registrationKey, game: game))
+          StickMotion.key(pad.sharedKey, game: game))
       }.padding().frame(width: 360)
     }.frame(width: 360, height: 480)
   }
@@ -42,7 +42,7 @@ private struct StickOptions: View {
     count = min(10, pad.buttonCount)
     canConsume = pad.isBluetooth && pad.editable
     canSend = (pad.isBluetooth && pad.editable) || GameMotorPower.registry(pad) != nil
-    let key = StickMotion.key(pad.registrationKey, game: game)
+    let key = StickMotion.key(pad.sharedKey, game: game)
     _saved = AppStorage(wrappedValue: Data(), key)
   }
 

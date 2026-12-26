@@ -472,3 +472,15 @@
 "Elige una combinación que no interfiera con el juego." = "Choose a shortcut that does not interfere with the game.";
 "Suavizar movimiento en el juego" = "Smooth motion in game";
 "Reservar el stick para el giroscopio activo" = "Reserve the stick while the gyro is active";
+"No se pudo identificar un mando único en macOS." = "Unable to identify a unique controller in macOS.";
+"Entrada de macOS" = "macOS input";
+"Cargando" = "Charging";
+"Alimentación USB" = "USB power";
+"Aviso de carga" = "Charge reminder";
+"Desactivado" = "Off";
+"Si el mando informa la carga, Pulso te avisa para desconectar el cable. El mando controla la carga." = "When the controller reports its charge, Pulso reminds you to unplug it. The controller manages charging.";
+"Has alcanzado el nivel elegido. Puedes desconectar el cable." = "Target charge reached. You can unplug the cable.";
+"Perfil Bluetooth por USB" = "Bluetooth profile over USB";
+"Usar perfil USB independiente" = "Use separate USB profile";
+"Enlazar en Bluetooth…" = "Pair in Bluetooth…";
+"Elige el mismo mando. Sin número de serie, la asociación se guarda para este puerto USB." = "Choose the same controller. If no serial number is available, the link applies to this USB port.";

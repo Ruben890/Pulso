@@ -472,3 +472,15 @@
 "Elige una combinación que no interfiera con el juego." = "Elige una combinación que no interfiera con el juego.";
 "Suavizar movimiento en el juego" = "Suavizar movimiento en el juego";
 "Reservar el stick para el giroscopio activo" = "Reservar el stick para el giroscopio activo";
+"No se pudo identificar un mando único en macOS." = "No se pudo identificar un mando único en macOS.";
+"Entrada de macOS" = "Entrada de macOS";
+"Cargando" = "Cargando";
+"Alimentación USB" = "Alimentación USB";
+"Aviso de carga" = "Aviso de carga";
+"Desactivado" = "Desactivado";
+"Si el mando informa la carga, Pulso te avisa para desconectar el cable. El mando controla la carga." = "Si el mando informa la carga, Pulso te avisa para desconectar el cable. El mando controla la carga.";
+"Has alcanzado el nivel elegido. Puedes desconectar el cable." = "Has alcanzado el nivel elegido. Puedes desconectar el cable.";
+"Perfil Bluetooth por USB" = "Perfil Bluetooth por USB";
+"Usar perfil USB independiente" = "Usar perfil USB independiente";
+"Enlazar en Bluetooth…" = "Enlazar en Bluetooth…";
+"Elige el mismo mando. Sin número de serie, la asociación se guarda para este puerto USB." = "Elige el mismo mando. Sin número de serie, la asociación se guarda para este puerto USB.";
