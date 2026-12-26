@@ -1,6 +1,6 @@
 # Apple y DriverKit
 
-El target de ControllerAdapter.yml y el pbxproj usan local.udc.controlleradapter y driver/signing/controllerctl.entitlements. El Makefile compila directamente y no provisiona la capacidad. Ejecutar zsh driver/tools/check-signing.zsh con la ruta del bundle ControllerAdapter.app. Comprueba firma, presencia de perfil, identificador esperado y declaración HID. Muestra expiración para revisión. No certifica notarización ni estado del portal.
+El target de ControllerAdapter.yml y el pbxproj usan local.udc.controlleradapter y driver/signing/controllerctl.entitlements. El Makefile compila directamente y no provisiona la capacidad. Ejecutar zsh driver/tools/check-signing.zsh con la ruta del bundle ControllerAdapter.app. Comprueba firma, presencia de perfil, identificador esperado y declaración HID. Rechaza perfiles vencidos (4) e identidades, equipos o permisos inconsistentes (3). La ausencia del perfil devuelve 2. No certifica notarización ni estado del portal.
 
 En este Mac la app instalada devolvió firma ad hoc sin TeamIdentifier, sin perfil y sin permiso en controller-adapter --check. El portal requirió sesión. La aprobación en cuenta queda sin confirmar.
 
