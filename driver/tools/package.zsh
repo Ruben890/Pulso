@@ -30,7 +30,7 @@ esac
 for binary in "$app"/Contents/**/*(.); do
   if [[ $(file -b "$binary") == *Mach-O* ]]; then
     for cpu in ${=architectures}; do
-      lipo -verify_arch "$cpu" "$binary"
+      lipo "$binary" -verify_arch "$cpu"
     done
     deps=$(otool -L "$binary")
     if print -r -- "$deps" | grep -E '^[[:space:]]+/(opt/|usr/local/|Users/|private/)'; then
