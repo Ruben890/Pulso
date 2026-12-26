@@ -22,7 +22,11 @@ void switchCommandTests() {
   assert(reply(Command::Vibration, data) == Reply::Waiting);
   ResponseWindow session(Command::Motion);
   assert(!session.receive(data));
+  data[1] = 254;
+  assert(!session.receive(data));
   session.arm();
+  assert(!session.receive(data));
+  data[1] = 0;
   assert(!session.receive(data) && session.result() == Reply::Waiting);
   data[1] = 1;
   data[14] = 0x48;
