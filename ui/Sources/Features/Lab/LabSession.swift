@@ -33,6 +33,45 @@ import SwiftUI
   private var scheduled: Task<Void, Never>?
   private var visible = true
   private var attitude = Attitude()
+  private var gyroBias = SIMD3<Double>.zero
+  @Published private(set) var gyroStatus = ""
+  private var calibration: GyroCalibration?
+
+  func calibrateGyro() {
+    guard active, sample?.sensors != nil else { return }
+    calibration = GyroCalibration()
+    gyroStatus = localized("Deja el mando quieto durante dos segundos.")
+  }
+
+  func resetGyro() {
+    guard let current else { return }
+    calibration = nil
+    gyroBias = .zero
+    attitude = Attitude()
+    UserDefaults.standard.removeObject(forKey: GyroCalibration.key(current.registrationKey))
+    gyroStatus = localized("Compensación eliminada")
+  }
+
+  private func corrected(_ raw: LabSensors, micros: Int, pad: Pad) -> LabSensors {
+    if let result = calibration?.record(raw, micros: micros) {
+      switch result {
+      case .collecting: break
+      case .rejected:
+        calibration = nil
+        gyroStatus = localized("Medición inestable. Vuelve a intentarlo.")
+      case .measured(let bias):
+        calibration = nil
+        gyroBias = bias
+        attitude = Attitude()
+        UserDefaults.standard.set(
+          [bias.x, bias.y, bias.z], forKey: GyroCalibration.key(pad.registrationKey))
+        gyroStatus = localized("Compensación guardada en este mando")
+      }
+    }
+    var reading = raw
+    reading.gyro -= gyroBias
+    return reading
+  }
   private var pending: LabSample?
   private var progress = LabCoverage()
 
@@ -58,6 +97,8 @@ import SwiftUI
   }
 
   func stop() {
+    calibration = nil
+    gyroStatus = ""
     connection?.cancel()
     connection = nil
     scheduled?.cancel()
@@ -124,7 +165,9 @@ import SwiftUI
     last = Date()
     let previous = pending ?? sample
     var measured = value
-    if let reading = value.sensors {
+    if let raw = value.sensors {
+      let reading = corrected(raw, micros: value.micros, pad: pad)
+      measured.sensors = reading
       attitude.update(reading, micros: value.micros)
       measured.pitch = attitude.pitch
       measured.roll = attitude.roll
@@ -157,6 +200,7 @@ import SwiftUI
     recorded = false
     progress = LabCoverage()
     current = pad
+    gyroBias = GyroCalibration.load(pad.registrationKey)
     coverage = LabCoverage()
     attitude = Attitude()
     sample = nil

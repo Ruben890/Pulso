@@ -462,3 +462,9 @@
 "Copiar y activar" = "Copy and activate";
 "USB sin serie · Puerto" = "USB without serial · Port";
 "Variación · %.2f ms" = "Jitter · %.2f ms";
+"Calibrar giroscopio" = "Calibrate gyroscope";
+"Deja el mando quieto durante dos segundos." = "Keep the controller still for two seconds.";
+"Compensación eliminada" = "Compensation removed";
+"Medición inestable. Vuelve a intentarlo." = "Unstable reading. Try again.";
+"Compensación guardada en este mando" = "Compensation saved for this controller";
+"Restablecer" = "Reset";

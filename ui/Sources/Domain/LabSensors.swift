@@ -1,7 +1,8 @@
 import Foundation
 
 struct LabSensors: Equatable {
-  let gyro, acceleration: SIMD3<Double>
+  var gyro: SIMD3<Double>
+  let acceleration: SIMD3<Double>
   let touch: SIMD2<Int>?
   let secondTouch: SIMD2<Int>?
   let battery: Int?

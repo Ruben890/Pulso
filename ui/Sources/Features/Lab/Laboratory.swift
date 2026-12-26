@@ -106,7 +106,14 @@ struct Laboratory: View {
         Spacer()
         if let reading = value?.sensors, let value {
           Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
-            MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+            VStack {
+              MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+              HStack {
+                Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(!lab.active)
+                Button(localized("Restablecer")) { lab.resetGyro() }
+              }
+              if !lab.gyroStatus.isEmpty { Text(lab.gyroStatus).font(.caption) }
+            }.padding(.bottom)
           }
         }
         if value?.sensors == nil {
