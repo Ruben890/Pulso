@@ -70,6 +70,8 @@ public:
                                    int(buffer.size()), finish, state.get(), timeout);
   }
 
+  bool retired() const noexcept { return !state; }
+
   int read(int &length, std::stop_token stop, size_t outgoing = 0) {
     using namespace std::chrono;
     length = 0;

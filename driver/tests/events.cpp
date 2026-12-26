@@ -1,5 +1,6 @@
 #include "infrastructure/usb/events.hpp"
 #include "infrastructure/usb/capacity.hpp"
+#include "infrastructure/usb/share_watchdog.hpp"
 #include <cassert>
 
 namespace {
@@ -35,6 +36,13 @@ void capacityTests() {
 
 void usbEventTests() {
   capacityTests();
+  unsigned missed = 0;
+  for (int n = 0; n < 31; ++n)
+    assert(!usb::ShareWatchdog::expired(3, 3, missed));
+  assert(!usb::ShareWatchdog::expired(3, 4, missed) && missed == 0);
+  for (int n = 0; n < 31; ++n)
+    assert(!usb::ShareWatchdog::expired(4, 4, missed));
+  assert(usb::ShareWatchdog::expired(4, 4, missed));
   {
     UsbEvents failed([](libusb_context *, timeval *) -> int { return LIBUSB_ERROR_IO; });
     for (int n = 0; n < 100 && failed.failuresObserved() < 3; ++n)

@@ -15,6 +15,7 @@
 #include "interrupt.hpp"
 #include "lab.hpp"
 #include "output.hpp"
+#include "share_watchdog.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -127,6 +128,11 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       return;
     }
   }
+  const auto expected = std::getenv("PULSO_USB_SESSION");
+  const bool supervised = mode == Mode::Share && expected && std::getenv("PULSO_LAUNCH_PIPE");
+  if (supervised && std::to_string(libusb_get_session_data(v.usb)) != expected)
+    throw std::runtime_error("USB session changed before launch");
+  usb::ShareWatchdog watchdog(supervised);
   Session session;
   gipusb::Engine engine;
   bool useGip = v.d.protocol == Protocol::Gip && mode != Mode::Capture;
@@ -221,6 +227,9 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       throw std::runtime_error("USB writer failed");
     int n = 0;
     int r = input.read(n, stop);
+    watchdog.tick();
+    if (supervised && r == LIBUSB_ERROR_IO && (input.retired() || session.events->error() < 0))
+      std::_Exit(EX_TEMPFAIL);
     if (stop.stop_requested())
       return;
     if (reload.apply(v.d.config)) {

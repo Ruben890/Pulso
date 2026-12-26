@@ -94,6 +94,7 @@ void usbInputTests() {
     InterruptInput blocked(nullptr, 0x81, buffer, events, {delayed, stalled}, lease, 1);
     auto start = std::chrono::steady_clock::now();
     assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
+    assert(blocked.retired());
     assert(std::chrono::steady_clock::now() - start < std::chrono::seconds(2));
     assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
   }
