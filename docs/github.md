@@ -10,30 +10,25 @@ Al añadir colaboradores, actualiza las reglas en GitHub y el JSON para exigir o
 
 ## Verificaciones de Pulso CI
 
-El [workflow de macOS](../.github/workflows/macos.yml) solicita una máquina ARM64 por ejecución.
-El trabajo `build` comparte la instalación de dependencias y ejecuta en orden los controles de calidad,
-las pruebas, ASan con UBSan, TSan, la cobertura, la simulación SDL, el fuzzing y las mediciones.
-Las mediciones terminan antes de compilar y empaquetar la app para evitar competir por CPU.
-En **Artifacts** encontrarás la cobertura, las métricas SDL y el paquete si se completó cada etapa.
+Temporalmente, [Pulso CI](../.github/workflows/tests.yml) ejecuta solo las pruebas portátiles de C++20
+en Ubuntu para cada PR y cada envío a `main` o `master`. Puedes reproducirlas con
+`make portable-test CXX=clang++`. Cubren GIP, Xbox 360, receptores, Sony, Nintendo y movimiento.
+Un resultado verde no acredita la compilación de SwiftUI ni la respuesta de mandos físicos.
 
-**Pulso CI** solo pasa si `build` finaliza con éxito. Un commit nuevo en el mismo PR cancela la ejecución
-anterior. Los envíos a `main` y las ejecuciones manuales conservan su propia ejecución.
-
-- Si el trabajo se cancela sin ejecutar pasos, revisa **Annotations**. Si GitHub no consiguió asignar una
-  máquina, espera a que termine el flujo y usa **Re-run jobs → Re-run failed jobs**.
-- Si falla un paso, abre su registro y reproduce el comando con la [guía de pruebas](testing.md).
-  El reintento de `build` repite todas las verificaciones de macOS.
+Para ejecutar la validación completa, abre **Actions → Pulso para macOS → Run workflow** y selecciona
+una rama de trabajo. El [flujo manual](../.github/workflows/macos.yml) conserva las pruebas de macOS,
+el análisis estático, los sanitizers, la cobertura, la simulación SDL, las mediciones y el empaquetado.
+Seleccionar `main` también habilita la publicación tras una compilación satisfactoria.
 
 ## Entregas de desarrollo
 
-Actualiza la versión comercial y la compilación en `ui/Info.plist` mediante PR para cada nueva entrega.
-Los PR generan y comprueban el DMG y ZIP. Tras integrar en main y superar todas las pruebas, Actions crea
-la etiqueta vX.Y.Z en el commit verificado y publica un prelanzamiento con ambos archivos y sus sumas SHA-256.
-La versión 1.2.15 genera v1.2.15. Abrir el DMG y arrastrar Pulso a Aplicaciones.
+El merge a `main` ya no publica automáticamente. Para una entrega autorizada, actualiza la versión y la
+compilación en `ui/Info.plist` mediante PR. Tras integrar, ejecuta **Pulso para macOS** sobre `main`.
+Si se superan los controles, Actions crea la etiqueta `vX.Y.Z` y publica el ZIP, el DMG y sus sumas SHA-256.
 
 Si la release ya existe, se conserva. Una etiqueta de otra revisión detiene el proceso. Si falla la publicación,
 comprueba los borradores y los archivos adjuntos en Releases antes de reintentar la misma ejecución.
-También puedes ejecutar el workflow manualmente sobre main. Las ramas de trabajo no publican.
+Las ramas de trabajo no publican.
 No muevas etiquetas existentes. Los cambios de CI requieren revisión humana antes de integrar.
 
 La firma ad hoc solo sirve para desarrollo. La distribución estable requiere el [proceso de firma](driverkit.md),

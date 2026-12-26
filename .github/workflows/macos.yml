@@ -1,14 +1,8 @@
 name: Pulso para macOS
 on:
-  push:
-    branches: [main, master]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: pulso-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: macos-26
@@ -85,25 +79,9 @@ jobs:
           name: pulso-development
           path: build/packages/run.*/Pulso-*-development.*
           if-no-files-found: error
-  gate:
-    name: Pulso CI
-    if: always()
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Exigir todas las verificaciones
-        env:
-          BUILD_RESULT: ${{ needs.build.result }}
-        run: test "$BUILD_RESULT" = success
-      - name: Avisar de PR extensos
-        if: github.event_name == 'pull_request'
-        run: |
-          if jq -e '(.pull_request.additions + .pull_request.deletions) > 400' "$GITHUB_EVENT_PATH" >/dev/null; then
-            echo "::warning::Divide el PR o justifica el tamaño e indica el orden de revisión."
-          fi
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [gate, build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
