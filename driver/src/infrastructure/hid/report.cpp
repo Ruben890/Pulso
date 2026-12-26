@@ -15,11 +15,12 @@ Bytes descriptor(ControllerCapabilities c) {
   return b;
 }
 
-Bytes encode(ControllerState s) {
-  Bytes b{1, uint8_t(s.buttons), uint8_t(s.buttons >> 8), s.hat};
+HidInput encode(ControllerState s) {
+  HidInput b{1, uint8_t(s.buttons), uint8_t(s.buttons >> 8), s.hat};
+  size_t offset = 4;
   auto push = [&](uint16_t v) {
-    b.push_back(v);
-    b.push_back(v >> 8);
+    b[offset++] = v;
+    b[offset++] = v >> 8;
   };
   for (int i = 0; i < 4; i++) {
     int v = s.axes[i];

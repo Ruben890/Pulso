@@ -3,7 +3,9 @@
 #include <memory>
 #include <stdexcept>
 
-Publisher::~Publisher() {
+Publisher::~Publisher() { stop(); }
+
+void Publisher::stop() noexcept {
   if (device) {
     try {
       send({});
@@ -12,6 +14,7 @@ Publisher::~Publisher() {
     }
     IOHIDUserDeviceCancel(device);
     CFRelease(device);
+    device = nullptr;
   }
 }
 
@@ -50,6 +53,8 @@ void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c) {
 }
 
 void Publisher::send(ControllerState s) {
+  if (!device)
+    throw std::logic_error("Inactive HID publisher");
   auto b = encode(s);
   auto r = IOHIDUserDeviceHandleReportWithTimeStamp(device, mach_absolute_time(), b.data(), b.size());
   if (r)

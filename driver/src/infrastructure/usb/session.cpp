@@ -189,7 +189,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       continue;
     }
     if (mode == Mode::Serve) {
-      if (!publisher.device)
+      if (!publisher.active())
         publisher.start(v.d.identity, a->capabilities());
       publisher.send(*s);
       if (server)

@@ -1,7 +1,21 @@
+#include "infrastructure/hid/bridge.hpp"
 #include "infrastructure/hid/route.hpp"
 #include <cassert>
+#include <stdexcept>
+#include <type_traits>
 
 void publicationTests() {
+  static_assert(!std::is_copy_assignable_v<Publisher>);
+  Publisher publisher;
+  publisher.stop();
+  publisher.stop();
+  assert(!publisher.active());
+  try {
+    publisher.send({});
+    assert(false);
+  } catch (const std::logic_error &) {
+    assert(!publisher.active());
+  }
   ControllerDescriptor d;
   d.approved = true;
   assert(selectHidRoute(d, VirtualProfile::Automatic, false) == HidRoute::Permission);
