@@ -19,6 +19,28 @@ import SwiftUI
   }
 
   @Published var detected = [Pad]()
+  @Published private(set) var batteryLevels = [String: Int]()
+  private var power = AccessoryPower()
+
+  func monitorPower() async {
+    guard detected.contains(where: \.isBluetooth) else {
+      power = AccessoryPower()
+      batteryLevels = [:]
+      return
+    }
+    while !Task.isCancelled {
+      let output = await AccessoryPower.read()
+      guard !Task.isCancelled else { return }
+      if let output {
+        let levels = power.levels(output, devices: detected)
+        if levels != batteryLevels { batteryLevels = levels }
+      } else {
+        batteryLevels = [:]
+      }
+      try? await Task.sleep(for: .seconds(30))
+    }
+  }
+
   @Published var membership = ControllerMembership.load()
   @Published private(set) var remembered = [Pad]()
   @Published var addingController = false

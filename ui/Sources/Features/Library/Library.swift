@@ -134,6 +134,7 @@ struct Library: View {
             "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando."
           ))
     }
+    .task(id: hub.detected.map(\.id).sorted()) { await hub.monitorPower() }
     .frame(minWidth: 780, minHeight: 540)
   }
 }

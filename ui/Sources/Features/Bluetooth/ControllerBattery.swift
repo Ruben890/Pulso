@@ -7,7 +7,9 @@ struct ControllerBattery: View {
   @State private var systemLevel: Int?
   let pad: Pad
 
-  private var level: Int? { pad.batteryLevel ?? systemLevel ?? reader.percent }
+  private var level: Int? {
+    pad.batteryLevel ?? hub.batteryLevels[pad.id] ?? systemLevel ?? reader.percent
+  }
 
   private var symbol: String {
     guard let level else { return "battery.0percent" }
@@ -42,7 +44,7 @@ struct ControllerBattery: View {
           } else {
             systemLevel = nil
           }
-          if pad.batteryLevel == nil && systemLevel == nil {
+          if pad.batteryLevel == nil && hub.batteryLevels[pad.id] == nil && systemLevel == nil {
             reader.read(
               pad,
               unique: hub.detected.filter { $0.isBluetooth && $0.product == pad.product }.count == 1

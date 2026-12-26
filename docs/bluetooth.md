@@ -8,7 +8,7 @@ Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos
 
 **Enlazados y cercanos** permite localizar dispositivos Classic por clase y candidatos LE que anuncian el servicio HID y el nombre exacto de un modelo reconocido. Una marca o un servicio HID por sí solos no bastan. Estos últimos requieren confirmación por macOS. Los dispositivos que no anuncian su nombre o usan un protocolo propio pueden no aparecer en la búsqueda. Abre **Ajustes de Bluetooth** para completar el emparejamiento.
 
-En la ficha del mando seleccionado, Pulso consulta el nivel de batería que expone macOS. Si ya tiene permiso de Bluetooth, también puede leer el servicio de batería de un mando conectado. Cuando hay varios mandos iguales, solo usa el dato si puede identificar el dispositivo. **Batería no disponible** indica que no hay una lectura fiable.
+En la ficha del mando seleccionado, Pulso consulta el nivel de batería que expone macOS. Mientras Inicio está abierto, Pulso consulta cada 30 segundos la energía de los accesorios con `pmset -g accps`. Si ya tiene permiso de Bluetooth, también puede leer el servicio de batería de un mando conectado. Cuando hay varios mandos iguales, solo usa el dato si puede identificar el dispositivo. **Batería no disponible** indica que no hay una lectura fiable.
 
 Para cortar la conexión desde Inicio, pulsa **Desconectar** en el mando correspondiente y confirma. Pulso comprueba el resultado. Si macOS mantiene la conexión, abre **Ajustes de Bluetooth** desde el aviso y desconecta el mando allí. La desconexión conserva los perfiles y el vínculo. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Los detalles técnicos de conexión se consultan en **Ajustes → Adaptador**.
 
@@ -18,7 +18,7 @@ Enciende el Xbox Wireless Controller 045E:0B13, selecciónalo en Inicio y pulsa 
 
 **Configurar** permite ajustar el mapa de botones, las zonas muertas y el recorrido. Guarda los cambios y reinicia la lectura para cargar el perfil. En **Gatillos** ajusta las curvas. **Personalizar** cambia el aspecto del mando en Pulso. Si el mando está apagado, enciéndelo antes de probar o calibrar.
 
-La CLI admite `build/controllerctl bluetooth lab ID`, `bluetooth center ID` y `bluetooth circle ID` con el identificador de registro de la conexión activa. La captura de centro dura hasta cinco segundos y la de recorrido, ocho. Si el mando deja de emitir reportes en reposo, la calibración puede requerir otro intento.
+La CLI admite `build/controllerctl bluetooth lab ID`, `bluetooth center ID` y `bluetooth circle ID` con el identificador de registro de la conexión activa. La captura de centro dura hasta cinco segundos y la de recorrido, ocho. En el Xbox 045E:0B13, Pulso consulta los cuatro ejes cada 50 ms durante la medición del centro. Si macOS aún no tiene valores válidos, mueve y suelta los sticks y repite la medición. Completar el recorrido en Probar y guardar la calibración del centro son pasos independientes.
 
 ## Juegos SDL
 

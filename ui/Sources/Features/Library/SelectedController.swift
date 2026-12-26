@@ -32,6 +32,7 @@ struct SelectedController: View {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)
             if hub.pad.isBluetooth {
+              Text("·").foregroundStyle(.secondary)
               ControllerBattery(pad: hub.pad)
             }
           }
@@ -39,6 +40,7 @@ struct SelectedController: View {
             Text(hub.profileStatus).lineLimit(1).truncationMode(.middle).help(hub.profileStatus)
             HelpIcon(.profile)
           }
+          if hub.pad.isBluetooth { DisconnectButton(pad: hub.pad).controlSize(.small) }
           if hub.canEdit {
             HStack(spacing: 4) {
               Text(
@@ -63,7 +65,6 @@ struct SelectedController: View {
       }.controlSize(.large)
       HStack {
         TestSummary(pad: hub.pad)
-        if hub.pad.isBluetooth { DisconnectButton(pad: hub.pad) }
         Spacer()
         Button {
           showProfiles = true
