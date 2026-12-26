@@ -32,6 +32,10 @@ int main(int argc, char **argv) try {
       return 1;
     match = id;
   }
+  if (!match && argc == 2 && ids) {
+    std::cout << 0;
+    return 0;
+  }
   if (!match)
     return 1;
   std::unique_ptr<SDL_Joystick, decltype(&SDL_CloseJoystick)> stick(SDL_OpenJoystick(match),
