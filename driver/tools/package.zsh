@@ -9,6 +9,7 @@ version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
 build=$(plutil -extract CFBundleVersion raw -o - "$plist")
 [[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' && "$build" =~ '^[0-9]+$' ]]
 codesign --verify --strict --deep "$app"
+[[ -s "$app/Contents/Resources/sbom.cdx.json" ]]
 case "$mode" in
   development) ;;
   distribution)

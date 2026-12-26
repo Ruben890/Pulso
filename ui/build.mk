@@ -27,6 +27,7 @@ pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter bui
 	cp $(BREW)/opt/libusb/COPYING $(PULSO)/Resources/libusb-COPYING.txt
 	cp $(BREW)/opt/json-c/COPYING $(PULSO)/Resources/json-c-COPYING.txt
 	cp THIRD_PARTY_NOTICES.md LICENSE $(PULSO)/Resources/
+	zsh driver/tools/sbom.zsh "$(BREW)" "$(PULSO_SDL_REV)" "$(USB_ARCHIVE)" > $(PULSO)/Resources/sbom.cdx.json
 	cp ui/Info.plist $(PULSO)/
 	cp build/Pulso build/controllerctl $(PULSO)/MacOS/
 	cp build/Pulso.icns build/Camouflage.bin ui/Assets/*.png $(THUMBNAILS) $(PULSO)/Resources/
