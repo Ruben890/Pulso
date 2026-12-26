@@ -4,7 +4,7 @@ enable_language(CXX)
 target_sources(SDL3-shared PRIVATE
   "${PULSO_ROOT}/driver/compatibility/sdl/bluetooth.cpp"
   "${PULSO_ROOT}/driver/src/domain/configuration.cpp")
-target_include_directories(SDL3-shared PRIVATE "${PULSO_ROOT}/driver/src")
+target_include_directories(SDL3-shared PRIVATE "${PULSO_ROOT}/driver/src" "${PULSO_ROOT}/driver/compatibility/sdl")
 target_compile_features(SDL3-shared PRIVATE cxx_std_20)
 set_target_properties(SDL3-shared PROPERTIES CXX_VISIBILITY_PRESET hidden)
 

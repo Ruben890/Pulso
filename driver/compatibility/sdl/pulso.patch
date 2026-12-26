@@ -1,20 +1,26 @@
 --- a/src/joystick/hidapi/SDL_hidapi_xboxone.c
 +++ b/src/joystick/hidapi/SDL_hidapi_xboxone.c
+@@ -21,3 +21,4 @@
+ #include "SDL_internal.h"
++#include "pulso_motion_state.h"
+-
++
+ #ifdef SDL_JOYSTICK_HIDAPI
 @@ -155,5 +155,9 @@
      Uint8 *chunk_buffer;
      Uint32 chunk_length;
-+    Uint8 pulso_state;
++    PulsoMotionState pulso_state;
 +    bool pulso_gyro;
  } SDL_DriverXboxOne_Context;
 +
-+extern bool pulso_stick_sensor(const char *, const Uint8 *, int, Uint8 *, float *);
++extern bool pulso_stick_sensor(const char *, Uint8 *, int, PulsoMotionState *, float *);
 -
 +
  static bool ControllerHasColorLED(Uint16 vendor_id, Uint16 product_id)
 @@ -585,4 +589,10 @@
      joystick->naxes = SDL_GAMEPAD_AXIS_COUNT;
      joystick->nhats = 1;
-+    ctx->pulso_state = 0;
++    SDL_zero(ctx->pulso_state);
 +    ctx->pulso_gyro = false;
 +    if (device->is_bluetooth && device->vendor_id == 0x045e && device->product_id == 0x0b13 &&
 +        pulso_stick_sensor(device->path, NULL, 0, NULL, NULL)) {
@@ -36,9 +42,9 @@
      Uint64 timestamp = SDL_GetTicksNS();
 +    if (ctx->device->vendor_id == 0x045e && ctx->device->product_id == 0x0b13) {
 +        if (ctx->pulso_gyro) {
-+            float velocity[3];
-+            if (pulso_stick_sensor(ctx->device->path, data, size, &ctx->pulso_state, velocity))
-+                SDL_SendJoystickSensor(timestamp, joystick, SDL_SENSOR_GYRO, timestamp, velocity, 3);
++            float velocity[3] = {0};
++            pulso_stick_sensor(ctx->device->path, data, size, &ctx->pulso_state, velocity);
++            SDL_SendJoystickSensor(timestamp, joystick, SDL_SENSOR_GYRO, timestamp, velocity, 3);
 +        }
 +        pulso_xbox_ble(ctx->device->path, data, size);
 +    }
@@ -53,7 +59,7 @@
 +{
 +    SDL_DriverXboxOne_Context *ctx = (SDL_DriverXboxOne_Context *)device->context;
 +    (void)joystick;
-+    ctx->pulso_state = 0;
++    SDL_zero(ctx->pulso_state);
 +    ctx->pulso_gyro = enabled;
 +    return true;
 +}
@@ -68,15 +74,21 @@
      .FreeDevice = HIDAPI_DriverXboxOne_FreeDevice,
 --- a/src/joystick/hidapi/SDL_hidapijoystick.c
 +++ b/src/joystick/hidapi/SDL_hidapijoystick.c
+@@ -21,3 +21,4 @@
+ #include "SDL_internal.h"
++#include "pulso_motion_state.h"
+-
++
+ #ifdef SDL_JOYSTICK_HIDAPI
 @@ -39,5 +39,10 @@
  {
      SDL_HIDAPI_Device *device;
 +    bool pulso_motion;
 +    bool pulso_enabled;
-+    Uint8 pulso_state;
++    PulsoMotionState pulso_state;
  };
 +
-+extern bool pulso_axes_sensor(const char *, const Sint16 *, unsigned, Uint8 *, float *);
++extern bool pulso_axes_sensor(const char *, const Sint16 *, unsigned, PulsoMotionState *, float *);
 -
 +
  static SDL_HIDAPI_DeviceDriver *SDL_HIDAPI_drivers[] = {
@@ -117,7 +129,7 @@
 +
      if (HIDAPI_GetJoystickDevice(joystick, &device)) {
 +        if (joystick->hwdata->pulso_motion) {
-+            joystick->hwdata->pulso_state = 0;
++            SDL_zero(joystick->hwdata->pulso_state);
 +            joystick->hwdata->pulso_enabled = enabled;
 +            return true;
 +        }

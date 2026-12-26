@@ -469,3 +469,6 @@
 "Compensación guardada en este mando" = "Compensation saved for this controller";
 "Restablecer" = "Reset";
 "Intercambiar botones detectados" = "Swap detected buttons";
+"Elige una combinación que no interfiera con el juego." = "Choose a shortcut that does not interfere with the game.";
+"Suavizar movimiento en el juego" = "Smooth motion in game";
+"Reservar el stick para el giroscopio activo" = "Reserve the stick while the gyro is active";

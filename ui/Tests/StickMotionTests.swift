@@ -20,6 +20,9 @@ func stickMotionTests() throws {
   profile.verticalSensitivity = 721
   precondition(profile.record(connection: 41).isEmpty)
   profile.verticalSensitivity = 90
+  profile.smoothOutput = true
+  profile.consumeStick = true
+  precondition(profile.record(connection: 41) == "41,0,180,12,113,5,90;")
   let restored = try JSONDecoder().decode(StickMotion.self, from: JSONEncoder().encode(profile))
   precondition(restored == profile)
 }

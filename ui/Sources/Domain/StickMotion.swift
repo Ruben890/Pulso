@@ -13,6 +13,8 @@ struct StickMotion: Codable, Equatable {
   var gameOutput: Bool?
   var quadratic: Bool?
   var toggle: Bool?
+  var smoothOutput: Bool?
+  var consumeStick: Bool?
 
   static func key(_ registration: String, game: String) -> String {
     "stickMotion." + registration + "." + Data(game.utf8).base64EncodedString()
@@ -32,6 +34,8 @@ struct StickMotion: Codable, Equatable {
     if quadratic == true { flags |= 4 }
     if toggle == true { flags |= 8 }
     if verticalSensitivity != nil { flags |= 16 }
+    if smoothOutput == true { flags |= 32 }
+    if consumeStick == true { flags |= 64 }
     var fields = [
       stick.rawValue, Int(sensitivity.rounded()), Int((deadzone * 100).rounded()), flags,
       activation,

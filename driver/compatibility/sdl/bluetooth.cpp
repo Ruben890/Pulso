@@ -250,7 +250,7 @@ extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *s
   }
 }
 
-extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int size, uint8_t *state,
+extern "C" bool pulso_stick_sensor(const char *path, uint8_t *data, int size, PulsoMotionState *state,
                                    float *out) noexcept {
   constexpr std::string_view prefix = "DevSrvsID:";
   if (!path || !std::string_view(path).starts_with(prefix))
@@ -274,11 +274,13 @@ extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int si
     stickmotion::sample(binding, data, *state, out);
     return true;
   }
+  if (state)
+    *state = {};
   return false;
 }
 
-extern "C" bool pulso_axes_sensor(const char *path, const int16_t *axes, unsigned buttons, uint8_t *state,
-                                  float *out) noexcept {
+extern "C" bool pulso_axes_sensor(const char *path, const int16_t *axes, unsigned buttons,
+                                  PulsoMotionState *state, float *out) noexcept {
   constexpr std::string_view prefix = "DevSrvsID:";
   if (!path || !std::string_view(path).starts_with(prefix))
     return false;
@@ -299,6 +301,6 @@ extern "C" bool pulso_axes_sensor(const char *path, const int16_t *axes, unsigne
     return true;
   }
   if (state)
-    *state = 0;
+    *state = {};
   return false;
 }
