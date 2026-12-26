@@ -7,6 +7,7 @@ struct ShortcutEditor: View {
   let names: [ButtonLegend]
   let store: ShortcutStore
   var showLabel = false
+  @State private var recording = false
   @State private var showing = false
   @State private var draft = ShortcutRule()
   @State private var rules = [ShortcutRule]()
@@ -20,6 +21,7 @@ struct ShortcutEditor: View {
       hub.pad.id == pad.id
         && store.key == ShortcutStore(pad: pad, profile: hub.profiles.activeName).key
     else { return }
+    guard hub.lab.captureID == nil else { return }
     store.save(updated)
     rules = store.load()
     hub.configureShortcuts()
@@ -76,6 +78,7 @@ struct ShortcutEditor: View {
             Picker(localized("Activación"), selection: $draft.trigger) {
               ForEach(ShortcutTrigger.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }
             }
+            ShortcutRecorder(lab: hub.lab, pad: pad, draft: $draft, recording: $recording)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 55))]) {
               ForEach(buttons, id: \.self) { index in
                 Button {
@@ -112,7 +115,8 @@ struct ShortcutEditor: View {
             Button(localized("Guardar atajo")) {
               save(rules.filter { $0.id != draft.id } + [draft])
             }.buttonStyle(.borderedProminent).disabled(
-              !draft.valid || rules.contains { $0.id != draft.id && $0.conflicts(with: draft) }
+              recording || !draft.valid
+                || rules.contains { $0.id != draft.id && $0.conflicts(with: draft) }
                 || (rules.count >= 24 && !rules.contains { $0.id == draft.id }))
           }.padding()
         }.frame(width: 360, height: 455)

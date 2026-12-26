@@ -13,6 +13,7 @@ enum ShortcutAction: String, Codable, CaseIterable {
   case vibration = "Alternar vibración"
   case nextProfile = "Siguiente perfil"
   case previousProfile = "Perfil anterior"
+  case toggleMotion = "Pausar o reanudar movimiento por stick"
   case recenter = "Centrar vista de movimiento"
 }
 

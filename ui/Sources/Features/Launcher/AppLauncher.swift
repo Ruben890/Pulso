@@ -2,6 +2,16 @@ import AppKit
 import UniformTypeIdentifiers
 
 @MainActor final class AppLauncher: ObservableObject {
+  private let feeds = NSMapTable<NSNumber, GameProfileFeed>.strongToWeakObjects()
+
+  func toggleMotion(_ device: Pad) {
+    guard let app = NSWorkspace.shared.frontmostApplication,
+      let feed = feeds.object(forKey: NSNumber(value: app.processIdentifier))
+    else { return }
+    let key = device.sharedKey
+    if !feed.pausedMotion.insert(key).inserted { feed.pausedMotion.remove(key) }
+  }
+
   @Published var message = ""
   @Published var busy = false
   @Published var favorites = UserDefaults.standard.stringArray(forKey: "launcher.favorites") ?? [] {
@@ -107,11 +117,12 @@ import UniformTypeIdentifiers
       do {
         let app = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
         if let path = bluetooth["SDL3_DYNAMIC_API"] {
-          feed?.follow(app) { [weak self] in
+          if let feed { feeds.setObject(feed, forKey: NSNumber(value: app.processIdentifier)) }
+          feed?.follow(app) { [weak self, weak feed] in
             guard let self, self.allowed() else { return nil }
             return try BluetoothGameSession.environment(
               self.bluetoothProfiles(), library: URL(fileURLWithPath: path),
-              motors: self.motorProfiles(), game: url.path)
+              motors: self.motorProfiles(), game: url.path, pausedMotion: feed?.pausedMotion ?? [])
           }
         }
         try await Task.sleep(for: .seconds(3))

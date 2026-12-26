@@ -38,6 +38,22 @@ import SwiftUI
   var prepare: (Pad) async -> Void = { _ in }
   private var connection: Task<Void, Never>?
   private var reader: Process?
+  @Published private(set) var captureID: UUID?
+  private var capture: ((Int) -> Void)?
+
+  func beginCapture(_ id: UUID, record: @escaping (Int) -> Void) {
+    shortcuts.reset()
+    captureID = id
+    capture = record
+  }
+
+  func endCapture() {
+    guard captureID != nil else { return }
+    capture = nil
+    captureID = nil
+    shortcuts.reset()
+  }
+
   var backgroundOnly = false
   var allowBackground = false
   var suspended = false
@@ -124,6 +140,7 @@ import SwiftUI
 
   func stop() {
     let wasReading = active || starting
+    endCapture()
     shortcuts.reset()
     interruptedAt = .distantPast
     calibration = nil
@@ -193,6 +210,10 @@ import SwiftUI
       active = true
     }
     last = Date()
+    if let capture {
+      capture(value.buttons)
+      return
+    }
     if !suspended && (allowBackground || backgroundOnly || (visible && NSApp.isActive)) {
       shortcuts.read(value.buttons)
     }
@@ -309,7 +330,8 @@ import SwiftUI
           progress.resetTiming()
           if visible { coverage = progress }
         }
-        if !backgroundOnly && sample == nil && pending == nil && Date().timeIntervalSince(last) > 6
+        if captureID == nil && !backgroundOnly && sample == nil && pending == nil
+          && Date().timeIntervalSince(last) > 6
         {
           fail(localized("Sin reportes · mueve el mando y repite"))
         }

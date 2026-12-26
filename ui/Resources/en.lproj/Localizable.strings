@@ -520,3 +520,7 @@
 "Aplicación no disponible" = "Application unavailable";
 "Mantén Pulso abierto. El juego conserva los botones originales. El centrado solo funciona en el laboratorio." = "Keep Pulso open. Games still receive the original buttons. Recentering only works in the lab.";
 "Pulsa cada botón trasero en Probar. Si se ilumina A, elige A. El atajo responderá a ambos botones." = "Press each rear button in Test. If A lights up, choose A. The shortcut will respond to both buttons.";
+"Terminar captura" = "Finish recording";
+"Detectar botones" = "Record buttons";
+"Pulsa los botones del mando y termina la captura." = "Press the buttons on your controller and finish recording.";
+"Pausar o reanudar movimiento por stick" = "Pause or resume stick motion";

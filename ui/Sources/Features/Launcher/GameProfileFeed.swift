@@ -1,6 +1,7 @@
 import AppKit
 
 @MainActor final class GameProfileFeed {
+  var pausedMotion = Set<String>()
   let token = UUID().uuidString
   private let directory: URL
   private var last: Data?

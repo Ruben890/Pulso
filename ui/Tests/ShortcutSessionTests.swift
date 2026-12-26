@@ -1,0 +1,35 @@
+import Foundation
+
+@MainActor func shortcutSessionTests() async throws {
+  var capture = ShortcutCapture()
+  var rule = ShortcutRule(trigger: .sequence)
+  capture.record(Int.min, into: &rule)
+  capture.record(Int.min | 1, into: &rule)
+  capture.record(0, into: &rule)
+  capture.record(1, into: &rule)
+  precondition(rule.buttons == [63, 0])
+  let first = LabShortcuts()
+  let second = LabShortcuts()
+  var actions = [ShortcutAction]()
+  first.perform = { actions.append($0) }
+  second.perform = { actions.append($0) }
+  first.configure([rule])
+  second.configure([ShortcutRule(buttons: [0], trigger: .hold, action: .nextProfile, window: 50)])
+  first.read(0)
+  second.read(0)
+  first.read(Int.min)
+  second.read(1)
+  second.reset()
+  first.read(1)
+  try await Task.sleep(for: .milliseconds(120))
+  precondition(actions == [.vibration])
+  first.configure([ShortcutRule(buttons: [0], action: .previousProfile)])
+  first.read(0)
+  first.read(1)
+  first.reset()
+  second.read(0)
+  second.read(1)
+  try await Task.sleep(for: .milliseconds(180))
+  precondition(actions == [.vibration, .nextProfile])
+  second.reset()
+}

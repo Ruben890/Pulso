@@ -107,6 +107,10 @@ import Combine
 
   private func apply(_ action: ShortcutAction, to device: Pad, hub: Hub) {
     do {
+      if action == .toggleMotion {
+        hub.apps.toggleMotion(device)
+        return
+      }
       var doc = try ProfileDocument.read(device)
       if action == .vibration {
         doc.settings.vibrationEnabled = doc.settings.vibrationEnabled == false
