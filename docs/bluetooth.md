@@ -56,15 +56,15 @@ Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controll
 
 ## Probar vibración
 
-Abre **Probar → Vibración…** junto a **Gatillos…** o entra desde **Perfiles**. Ajusta la intensidad de cada canal disponible, la duración
-(50 a 1000 ms) y la cantidad de pulsos (1 a 3). Para aislar un canal deja los demás a cero.
+Abre **Probar → Vibración…** junto a **Gatillos…** o entra desde **Perfiles**. Ajusta la intensidad de los motores izquierdo y derecho, la duración
+(50 a 1000 ms) y la cantidad de pulsos (1 a 3). Para probar un solo motor, deja el otro a cero.
 **Detener**, cerrar el panel o suspender el Mac interrumpe la secuencia. La orden de parada se
 reintenta una vez si falla. Un mando desconectado puede dejar de recibir órdenes. Cada efecto tiene
 duración limitada. Consulta la [matriz de vibración](compatibility-matrix.md#vibración-por-transporte).
 
 El laboratorio comprueba el descriptor en Xbox Bluetooth y consulta las capacidades de SDL3 para
 otros mandos HID con identidad inequívoca. Un dispositivo sin ruta confirmada puede mostrar
-**Vibración no disponible**. El control de los gatillos corresponde a vibración, no a resistencia adaptativa.
+**Vibración no disponible**. La prueba usa únicamente los dos motores principales.
 
 Para la prueba física, conecta dos unidades. Selecciona una, comprueba que solo esa unidad vibra y que
 se detiene, y repite con la otra. Tras reconectar, vuelve a seleccionar el mando. Desde Terminal se puede

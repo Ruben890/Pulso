@@ -41,7 +41,7 @@ struct VibrationPanel: View {
         ).labelsHidden().toggleStyle(.switch)
       }
       if let caps = capabilities {
-        if caps == 0 {
+        if caps & 1 == 0 {
           Text(localized("Vibración no disponible"))
         } else {
           editor(caps)
@@ -88,14 +88,9 @@ struct VibrationPanel: View {
           if hub.settings == next { dismiss() }
         }.buttonStyle(.borderedProminent).disabled(
           cancel != nil || hub.saving || hub.invalid || pad.id != hub.pad.id || capabilities == nil
-            || capabilities == 0)
+            || (capabilities ?? 0) & 1 == 0)
       }
     }.padding(24).frame(width: 720)
-      .onChange(of: capabilities) {
-        if capabilities == 2 && draft.vibrationPattern == nil {
-          pattern = VibrationPreset.balanced.adjusted(to: 2)
-        }
-      }
       .task(id: registry) { await detect() }
       .onDisappear { stop() }
       .onReceive(
@@ -118,7 +113,7 @@ struct VibrationPanel: View {
       Text(localized("Patrón de prueba")).font(.headline)
       HStack {
         ForEach(VibrationPreset.allCases, id: \.self) { preset in
-          let option = preset.adjusted(to: caps)
+          let option = preset.pattern
           Button {
             pattern = option
           } label: {
@@ -133,14 +128,8 @@ struct VibrationPanel: View {
       }
       HStack(alignment: .top, spacing: 24) {
         VStack(spacing: 14) {
-          if caps & 1 != 0 {
-            motor("Motor izquierdo", $pattern.low)
-            motor("Motor derecho", $pattern.high)
-          }
-          if caps & 2 != 0 {
-            motor("Gatillo izquierdo", $pattern.left)
-            motor("Gatillo derecho", $pattern.right)
-          }
+          motor("Motor izquierdo", $pattern.low)
+          motor("Motor derecho", $pattern.high)
           Divider()
           HStack {
             Text(localized("Duración"))
@@ -158,7 +147,7 @@ struct VibrationPanel: View {
           ).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         VibrationChart(
-          pattern: pattern, levels: pattern.levels(draft, capabilities: caps), caps: caps
+          pattern: pattern, levels: pattern.levels(draft, capabilities: caps)
         ).frame(width: 280)
       }
     }.disabled(cancel != nil || draft.motorPower == 0)

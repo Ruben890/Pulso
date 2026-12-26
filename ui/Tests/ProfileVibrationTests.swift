@@ -10,14 +10,16 @@ func profileVibrationTests() throws {
   settings.vibrationEnabled = false
   for preset in VibrationPreset.allCases {
     precondition(preset.pattern.valid)
-    precondition(
-      preset.adjusted(to: 2).left == preset.pattern.low && preset.adjusted(to: 2).low == 0)
+    precondition(preset.pattern.levels(old, capabilities: 2) == [0, 0, 0, 0])
     precondition(preset.pattern.levels(settings, capabilities: 3) == [0, 0, 0, 0])
   }
   settings.vibrationPattern = VibrationPreset.double.pattern
   precondition(settings.vibrationPattern?.elapsed == 700)
-  precondition(
-    VibrationPattern(left: 100, right: 10).levels(old, capabilities: 2) == [0, 0, 100, 10])
+  let legacy = try JSONDecoder().decode(
+    VibrationPattern.self,
+    from: Data(#"{"low":35,"high":30,"left":100,"right":10,"duration":300,"repeats":2}"#.utf8))
+  precondition(legacy == VibrationPreset.double.pattern)
+  precondition(legacy.levels(old, capabilities: 3) == [35, 30, 0, 0])
   precondition(!VibrationPattern(repeats: 4).valid)
   var book = ProfileBook()
   book.add("Standard", settings: old)
