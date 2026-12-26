@@ -2,6 +2,7 @@
 set -euo pipefail
 brew_root=${1:?Homebrew prefix}
 sdl_revision=${2:?SDL revision}
+contents=${4:?App Contents directory}
 usb_archive=${3:t}
 usb_version=${usb_archive#libusb-}
 usb_version=${usb_version%.tar.bz2}
@@ -25,7 +26,7 @@ component libusb "$(pc_version libusb-1.0)" "$brew_root/lib/libusb-1.0.a"
 printf ','
 component json-c "$(pc_version json-c)" "$brew_root/lib/libjson-c.a"
 printf ','
-component PulsoSDL3 "$sdl_revision" build/sdl-out/libSDL3.dylib
+component PulsoSDL3 "$sdl_revision" "$contents/Frameworks/PulsoSDL3.dylib"
 printf ','
-component PulsoUSB "$usb_version" build/usb-adapter/lib/libusb-1.0.dylib
+component PulsoUSB "$usb_version" "$contents/Resources/usb-adapter/lib/libusb-1.0.dylib"
 printf ']}\n'
