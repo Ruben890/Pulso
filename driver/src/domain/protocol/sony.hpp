@@ -23,19 +23,22 @@ constexpr Family family(int vid, int pid) {
   }
 }
 
-inline bool checksum(std::span<const uint8_t> data) {
-  if (data.size() != 78)
-    return false;
+inline uint32_t reportCRC(uint8_t header, std::span<const uint8_t> data) {
   uint32_t crc = UINT32_MAX;
   auto update = [&](uint8_t byte) {
     crc ^= byte;
     for (int bit = 0; bit < 8; ++bit)
       crc = (crc >> 1) ^ ((crc & 1) ? 0xedb88320u : 0u);
   };
-  update(0xa1);
-  for (auto byte : data.first(74))
+  update(header);
+  for (auto byte : data)
     update(byte);
-  return ~crc == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
+  return ~crc;
+}
+
+inline bool checksum(std::span<const uint8_t> data) {
+  return data.size() == 78 &&
+         reportCRC(0xa1, data.first(74)) == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
 }
 
 enum class Link { USB, Bluetooth };

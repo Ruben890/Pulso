@@ -5,6 +5,7 @@ void switchCommandTests();
 
 void switchTests();
 void sonyTests();
+void sonyOutputTests();
 void usbInputTests();
 
 void usbEventTests();
@@ -54,6 +55,7 @@ int main(int argc, char **argv) {
   switchCommandTests();
   switchTests();
   sonyTests();
+  sonyOutputTests();
   usbInputTests();
   usbEventTests();
   usbOutputTests();

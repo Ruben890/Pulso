@@ -5,6 +5,7 @@
 #include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
+#include "infrastructure/hid/sony_pulse.hpp"
 #include "infrastructure/hid/switch_command.hpp"
 #include "infrastructure/usb/context.hpp"
 #include "infrastructure/usb/session.hpp"
@@ -75,6 +76,28 @@ int execute(const Args &args) {
           hid::requestSwitch(pad, op->second.first, op->second.second);
         else
           hid::capture(pad, args[2], captures.at(args[1]));
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
+  }
+  if ((args.size() == 3 || args.size() == 9) && args[0] == "native" && args[1] == "sony-pulse") {
+    std::optional<haptics::Effect> effect;
+    if (args.size() == 9) {
+      std::array<std::string_view, 6> fields{};
+      for (size_t i = 0; i < 6; ++i)
+        fields[i] = args[i + 3];
+      effect = haptics::parse(fields, {true, false});
+      if (!effect)
+        throw std::invalid_argument("Invalid Sony effect");
+    }
+    Native inventory;
+    for (const auto &pad : inventory.pads) {
+      auto id = json_object_object_get(pad.info.get(), "registryID");
+      if (id && args[2] == json_object_get_string(id)) {
+        hid::sonyPulse(pad, args[2], effect ? &*effect : nullptr);
+        if (!effect)
+          std::cout << 1;
         return 0;
       }
     }

@@ -9,6 +9,7 @@ struct VibrationPanel: View {
   @State var pattern: VibrationPattern
   @State private var capabilities: Int?
   @State private var cancel: FileHandle?
+  @State private var sonyOutput = false
   @State private var native: NativeVibration?
   @State private var playback: Task<Void, Never>?
   private var playing: Bool { cancel != nil || playback != nil }
@@ -21,7 +22,7 @@ struct VibrationPanel: View {
   }
   private var tool: URL {
     Bridge.bin.appendingPathComponent(
-      direct || pad.usbMotors != nil ? "controllerctl" : "pulso-haptics")
+      direct || sonyOutput || pad.usbMotors != nil ? "controllerctl" : "pulso-haptics")
   }
 
   var body: some View {
@@ -178,6 +179,7 @@ struct VibrationPanel: View {
   private func detect() async {
     stop()
     native = nil
+    sonyOutput = false
     guard let registry, !pad.isOffline else {
       capabilities = 0
       return
@@ -196,7 +198,14 @@ struct VibrationPanel: View {
     if detected == 0 {
       native = NativeVibration(pad: pad, inventory: hub.detected, token: registry)
     }
-    capabilities = native == nil ? (detected ?? 0) : 1
+    if detected == 0 && native == nil && pad.vid == 0x054c {
+      let probe = try? await Bridge.run(
+        ["native", "sony-pulse", registry], tool: Bridge.bin.appendingPathComponent("controllerctl")
+      )
+      guard !Task.isCancelled else { return }
+      sonyOutput = probe == Data("1".utf8)
+    }
+    capabilities = native == nil && !sonyOutput ? (detected ?? 0) : 1
   }
 
   private func stop() {
@@ -229,7 +238,9 @@ struct VibrationPanel: View {
       [connection] + pattern.levels(draft, capabilities: caps).map(String.init) + [
         String(pattern.duration), String(pattern.repeats),
       ]
-    if pad.usbMotors != nil {
+    if sonyOutput {
+      process.arguments = ["native", "sony-pulse"] + parameters
+    } else if pad.usbMotors != nil {
       process.arguments = ["usb-pulse"] + parameters + ["--device", pad.id]
     } else {
       process.arguments = (direct ? ["bluetooth", "pulse"] : []) + parameters
