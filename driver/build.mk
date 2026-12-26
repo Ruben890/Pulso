@@ -4,7 +4,7 @@ PREFIX ?= $(HOME)/.local/udc
 CXXFLAGS = -O2 -std=c++20 -Wall -Wextra -Werror -Idriver/src -isystem $(BREW)/include
 LDLIBS = -L$(BREW)/lib -lusb-1.0 -ljson-c -framework Security -framework IOKit -framework CoreFoundation
 APP_LIBS = $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation
-SRC = $(wildcard driver/src/*/*.cpp driver/src/*/*/*.cpp)
+SRC = $(filter-out driver/src/infrastructure/dsu/bridge.cpp,$(wildcard driver/src/*/*.cpp driver/src/*/*/*.cpp))
 HEADERS = $(wildcard driver/src/*/*.hpp driver/src/*/*/*.hpp)
 all: adapter build/controllerctl
 .PHONY: usb-compat
@@ -187,9 +187,19 @@ game-rumble-test: driver/tests/virtual/game_rumble.cpp driver/compatibility/usb/
 	$(CXX) $(CXXFLAGS) $^ -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o build/game-rumble-3
 	build/game-rumble-3
 
-PORTABLE_TESTS = gip gip_session xbox receiver sony switch switch_commands motion
+PORTABLE_TESTS = gip gip_session xbox receiver sony switch switch_commands motion inertial dsu
 
 .PHONY: portable-test
 portable-test: driver/tests/portable/main.cpp $(addprefix driver/tests/,$(addsuffix .cpp,$(PORTABLE_TESTS))) driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp | build
 	$(CXX) -std=c++20 -Wall -Wextra -Werror -Idriver/src $^ -o build/portable-tests
 	build/portable-tests
+
+.PHONY: dsu-test
+dsu-test: | build
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/dsu/loopback.cpp driver/src/infrastructure/dsu/bridge.cpp -lz -o build/dsu-loopback
+	build/dsu-loopback
+
+.PHONY: motion-soak
+motion-soak: | build
+	$(CXX) $(CXXFLAGS) driver/tests/dsu/soak.cpp -o build/motion-soak
+	build/motion-soak
