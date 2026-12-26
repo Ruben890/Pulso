@@ -51,6 +51,7 @@ struct Laboratory: View {
           }
         }
         HelpIcon(.rate)
+        MotionServerButton(server: hub.motionServer, pad: pad, games: hub.apps.favorites)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }
         }.buttonStyle(.borderedProminent).disabled(!hub.active || hub.saving || lab.starting)

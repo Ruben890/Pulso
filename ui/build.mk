@@ -2,8 +2,8 @@ UI_SOURCES = $(shell find ui/Sources -name "*.swift" | sort)
 PULSO_APP ?= build/preview.noindex/Pulso.app
 PULSO = $(PULSO_APP)/Contents
 .PHONY: pulso
-build/Pulso: $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o ui/build.mk | build
-	swiftc -module-cache-path build/swift-cache -parse-as-library -O -import-objc-header driver/bluetooth/PulsoRadio.h $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o -framework IOKit -framework GameController -framework CoreBluetooth -framework IOBluetooth -lc++ -o $@
+build/Pulso: $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o build/MotionServer.o ui/build.mk | build
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O -import-objc-header driver/bluetooth/PulsoRadio.h $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o build/MotionServer.o -framework IOKit -framework GameController -framework CoreBluetooth -framework IOBluetooth -lc++ -o $@
 build/Pulso.icns: ui/Pulso.png | build
 	mkdir -p build/Pulso.iconset
 	for n in 16 32 128 256 512; do sips -z $$n $$n $< --out build/Pulso.iconset/icon_$${n}x$${n}.png >/dev/null; sips -z $$((2*n)) $$((2*n)) $< --out build/Pulso.iconset/icon_$${n}x$${n}@2x.png >/dev/null; done
@@ -64,3 +64,6 @@ swift-coverage: | build
 motion-comparison: | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library -O ui/Sources/Domain/LabSensors.swift ui/Tools/MotionComparison.swift -o build/motion-comparison
 	build/motion-comparison
+
+build/MotionServer.o: driver/src/infrastructure/dsu/bridge.cpp driver/src/infrastructure/dsu/bridge.h driver/src/infrastructure/dsu/server.hpp $(wildcard driver/src/domain/inertial/*.hpp driver/src/domain/dsu/*.hpp) | build
+	$(CXX) $(CXXFLAGS) -c $< -o $@

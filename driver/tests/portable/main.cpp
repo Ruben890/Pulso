@@ -6,6 +6,8 @@ void sonyTests();
 void switchTests();
 void switchCommandTests();
 void motionTests();
+void inertialTests();
+void dsuTests();
 
 int main() {
   gipTests();
@@ -16,4 +18,6 @@ int main() {
   switchTests();
   switchCommandTests();
   motionTests();
+  inertialTests();
+  dsuTests();
 }

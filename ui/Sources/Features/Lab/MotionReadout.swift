@@ -29,7 +29,7 @@ struct MotionReadout: View {
       }
       Text(
         localized("Lectura del laboratorio · La recepción en el juego se comprueba por separado")
-      ).font(.caption).foregroundStyle(
+      ).font(.caption).fixedSize(horizontal: false, vertical: true).foregroundStyle(
         .secondary)
     }.monospacedDigit().padding().frame(width: 398)
   }

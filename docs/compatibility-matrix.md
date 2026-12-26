@@ -151,3 +151,13 @@ Con un único Joy-Con izquierdo y uno derecho, el lanzador permite solicitar a S
 | Joy-Con izquierdo y derecho | Bluetooth  | Individual, par y promedio rígido por CLI       | Separados o combinados con selección de mano      | Pendiente         |
 | Switch 2 Pro y Joy-Con 2    | USB        | Sin comandos propios                            | Controlador SDL3 con libusb, sujeto a enumeración | Pendiente         |
 | Switch 2 Pro y Joy-Con 2    | Bluetooth  | Sin protocolo validado                          | Inicialización rechazada por SDL3                 | Sin soporte       |
+
+## Movimiento por DSU
+
+| Ruta                    | Evidencia disponible                                                  | Pendiente                                               |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------------------- |
+| Stick y gestos          | Pruebas de rotación, gravedad y recentrado en el núcleo de Pulso      | Sensibilidad y orientación en cada juego                |
+| Sensor físico e híbrido | Procesamiento de muestras de prueba                                   | Contrastar la salida con cada mando físico              |
+| Servidor local          | Cliente de prueba por UDP, comprobación de CRC y aislamiento de slots | Recepción en emuladores y partidas con varios jugadores |
+
+La [guía de movimiento](motion-dsu.md) explica cómo comprobar cada etapa. Para reproducir la prueba de red local en macOS, ejecuta `make dsu-test`.

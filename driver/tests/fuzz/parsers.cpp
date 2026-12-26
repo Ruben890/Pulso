@@ -1,13 +1,17 @@
+#include "domain/dsu/protocol.hpp"
 #include "domain/protocol/gip_session.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
 #include "domain/protocol/receiver.hpp"
 #include "domain/protocol/sony.hpp"
 #include "domain/protocol/switch.hpp"
 #include "domain/protocol/switch_command.hpp"
+#include "domain/protocol/switch_imu.hpp"
 #include "infrastructure/share/wire.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   std::span<const uint8_t> bytes(data, size);
+  (void)dsu::parse(bytes);
+  (void)nintendo::Calibration::factory(bytes);
   if (auto layout = hid::parse(bytes)) {
     for (auto &field : layout->fields)
       (void)field.read(bytes);

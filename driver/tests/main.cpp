@@ -15,6 +15,8 @@ void selectorTests();
 void hidStateTests();
 void hapticTests();
 void motionTests();
+void inertialTests();
+void dsuTests();
 
 void bluetoothTests();
 void pairedTests();
@@ -63,6 +65,8 @@ int main(int argc, char **argv) {
   hidStateTests();
   hapticTests();
   motionTests();
+  inertialTests();
+  dsuTests();
   bluetoothTests();
   pairedTests();
   peerTests();

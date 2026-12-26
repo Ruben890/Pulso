@@ -2,7 +2,11 @@
 
 Pulso te permite configurar mandos USB y Bluetooth en macOS y usarlos con aplicaciones compatibles. Puedes cambiar de mando desde la barra de menús, guardar un perfil para cada juego y comprobar en el laboratorio cómo responde cada control antes y después de la calibración.
 
-![Inicio con un PowerA y el perfil Carreras](docs/images/inicio.png)
+[Conectar un mando](#primeros-pasos) · [Giroscopio y movimiento](#giroscopio-y-movimiento) · [Guía para emuladores](docs/motion-dsu.md) · [Compatibilidad](docs/compatibility-matrix.md)
+
+![Inicio de Pulso con PowerA y Xbox Series conectados por USB](docs/images/inicio.png)
+
+_Las imágenes muestran las vistas SwiftUI de Pulso con datos de ejemplo. La disponibilidad de cada control depende del mando y de la conexión._
 
 ## Primeros pasos
 
@@ -23,8 +27,6 @@ Consulta [cómo conectar, desconectar y desvincular mandos Bluetooth](docs/bluet
 
 ## Añadir un mando desde Inicio
 
-![Botón Añadir mando en Inicio](docs/images/sin-mandos.png)
-
 ### Conectar y nombrar un mando
 
 Pulso revisa los dispositivos al abrirse. Si activas la detección USB, también reconoce nuevas conexiones mientras está en la barra de menús. Permite las notificaciones de macOS si quieres recibir avisos.
@@ -35,28 +37,13 @@ En **Mandos conectados**, la marca aparece encima del nombre. Puedes ponerle un 
 
 En **Añadir mando**, elige Xbox Series u otro modelo. Acepta el nombre sugerido o escribe uno único de hasta 100 caracteres y pulsa **Guardar**. Abre el diseño en **Guardados** para cambiar los colores. Para eliminarlo, pulsa la papelera y confirma.
 
-![Formulario para añadir un mando USB o crear un diseño](docs/images/mandos.png)
-
-Los diseños guardados son independientes de las conexiones USB. Para personalizar un mando físico, selecciónalo y pulsa **Personalizar**.
-
-![Cambiar el nombre sin alterar la marca](docs/images/nombre.png)
-
 ## Cambiar de mando desde la barra de menús
 
-Con un mando, Pulso muestra una vista grande. Con dos o más, muestra dos columnas y hasta cuatro mandos a la vez. Cada punto verde indica una conexión. El borde azul y la marca identifican el mando que vas a probar o configurar. Seleccionar un mando mantiene conectados los demás.
+![Panel compacto con el PowerA seleccionado y un Xbox Series en la segunda fila](docs/images/panel.png)
 
-1. Abre el panel y pulsa la miniatura del mando que quieres revisar. La selección azul se mueve a esa tarjeta.
-2. Pulsa **Probar** para revisar sus sticks, botones y gatillos. Al cambiar de mando, Pulso reinicia la prueba del laboratorio.
-3. Pulsa **Configurar** para ajustar el mando seleccionado. Guarda los cambios antes de pasar al siguiente. Para cambiar de perfil, entra en **Abrir Pulso → Perfiles** y elige una fila.
-4. Repite los pasos con cualquier otro mando. La selección del panel no asigna jugadores. En el juego, elige un mando distinto para cada jugador.
+La marca azul señala el mando que abrirás con **Probar** o **Configurar**. Puedes cambiar la selección sin desconectar a los demás. Cada juego asigna sus jugadores por separado.
 
-![Selector de dos mandos en la barra de menús](docs/images/panel-2.png)
-
-| Cuatro mandos conectados                                          | Seis mandos, con el sexto seleccionado                                  |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ![Cuatro mandos con PowerA seleccionado](docs/images/panel-4.png) | ![Últimas dos filas con GameCube seleccionado](docs/images/panel-6.png) |
-
-Si tienes más de cuatro mandos, desplázate por la cuadrícula para ver el resto. El contador incluye todos los mandos registrados y conectados. Cada juego determina cuántos jugadores admite.
+El rayo indica alimentación por cable. Para saber si la batería está cargando, comprueba el estado que comunica el mando. En **Perfiles**, el reloj abre el historial de los últimos 64 cambios registrados. Los avisos de carga recuerdan cuándo desconectar el cable. El corte eléctrico depende del hardware.
 
 ## Crear, cambiar y eliminar perfiles
 
@@ -70,11 +57,11 @@ Al añadir un mando USB, Pulso crea y activa un perfil con el mismo nombre. Al r
 
 Para eliminar el mando junto con todos sus perfiles y su calibración, pulsa **Eliminar mando** en Inicio y confirma. Pulso envía los archivos a la Papelera. Para conservar los datos de un mando USB, haz clic derecho en la barra lateral, elige **Quitar de Mis mandos** y confirma. Puedes volver a añadirlo sin perder los perfiles ni la calibración.
 
-![Perfiles del mando](docs/images/perfiles.png)
+Pulso guarda los perfiles del dispositivo en `~/Library/Application Support/UDC/` y los diseños en las preferencias locales. La vibración requiere una ruta de salida compatible.
 
-Pulso guarda los perfiles del dispositivo en `~/Library/Application Support/UDC/` y los diseños en las preferencias locales. Los mandos sin protocolo de escritura compatible solo admiten personalización visual.
+En **Configurar → Mapeo → Atajos** puedes asignar combinaciones. Para usarlas mientras juegas, habilita los atajos en segundo plano y deja Pulso abierto.
 
-![Configuración del mando](docs/images/configurar.png)
+![Mapeo de botones y acceso a Atajos](docs/images/configurar.png)
 
 ## Probar y calibrar
 
@@ -86,23 +73,33 @@ El laboratorio distingue la entrada USB en naranja y la salida corregida en verd
 
 En **Gatillos…** elige la sensibilidad de cada lado, prueba ambos por separado y pulsa **Guardar en el perfil**.
 
-![Sensibilidad de los gatillos](docs/images/gatillos.png)
+En **Vibración**, compara la salida prevista de ambos motores con lo que sientes. Ajusta la potencia del perfil o desactiva la vibración. Una gráfica de salida no confirma que el mando haya vibrado.
+
+## Giroscopio y movimiento
+
+Abre **Probar** y elige la ruta según el mando y la aplicación.
+
+| Quiero                                                    | Dónde empezar                                                                                                               |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Ver la rotación y la inclinación de un mando con sensores | Inicia la prueba y abre **Sensores**. En mandos Nintendo compatibles, revisa **IMU**.                                       |
+| Apuntar con un stick en una aplicación SDL3 compatible    | Abre **Movimiento por stick** y vuelve a abrir la aplicación desde Pulso.                                                   |
+| Enviar movimiento a un emulador con Cemuhook              | En **DSU…**, elige un slot y una fuente de movimiento. Pulsa **Iniciar** y configura el mismo puerto y slot en el emulador. |
+
+![Lectura de los tres ejes del giroscopio y del acelerómetro en reposo](docs/images/sensores.png)
+
+El giroscopio mide la velocidad de giro en grados por segundo. El acelerómetro muestra la aceleración en unidades de gravedad. Con el mando quieto, el giro debería acercarse a cero y la magnitud de la aceleración a 1 g. Si el giro persiste, deja el mando inmóvil y pulsa **Calibrar giroscopio**. Usa **Recentrar** para fijar la postura de referencia.
+
+![Servidor DSU con el slot 0 y el stick derecho seleccionado](docs/images/dsu.png)
+
+Para probar sin sensor físico, selecciona **Stick**. Pulso convierte el desplazamiento en rotación y calcula cómo cambia la gravedad al inclinar el mando virtual. Prueba **Sacudir** para enviar un gesto. Confirma el movimiento dentro del emulador y después en el juego.
+
+Consulta la [guía de movimiento](docs/motion-dsu.md) para configurar dos jugadores, ajustar ejes y gestos por juego y revisar la salida con gráficas y CSV.
 
 ## Personalización y temas
 
-| Soldado en Xbox One                             | Soldado en Xbox Series                                    |
-| ----------------------------------------------- | --------------------------------------------------------- |
-| ![Soldado en Xbox One](docs/images/soldado.png) | ![Soldado en Xbox Series](docs/images/soldado-series.png) |
-
-![Selector de modelos y temas](docs/images/temas.png)
-
-El nombre de la ventana de personalización identifica el mando seleccionado. El color se guarda automáticamente por mando. Si editaste el diseño cuando la ventana decía **Sin mandos**, puedes usar **Recuperar diseño anterior** en el modelo correspondiente.
+![Personalización de carcasa, agarres y temas en Pulso](docs/images/temas.png)
 
 Selecciona **Personalizar**, cambia de vista y elige los colores de carcasa y agarres o un tema incluido. Hay acabados de cristal, camuflaje azul, verde y Guardia, entre otros.
-
-| Orbital                                    | 8 bits                                      | Sombra                                           |
-| ------------------------------------------ | ------------------------------------------- | ------------------------------------------------ |
-| ![Armadura verde](docs/images/orbital.png) | ![Plataformas retro](docs/images/pixel.png) | ![Capucha blanca y roja](docs/images/sombra.png) |
 
 1. Descarga [Aurora](docs/themes/aurora.json). Puedes duplicarlo y cambiar su nombre y colores.
 2. Abre **Personalizar → Temas → Importar tema…** y selecciona el JSON de hasta 16 KiB.
@@ -122,7 +119,7 @@ En **Ajustes → Adaptador**, pulsa **Volver a comprobar** para verificar la fir
 
 ## Compatibilidad
 
-Pulso incluye perfiles USB para PowerA Enhanced Wired (`20D6:200C`) y Xbox Series X|S (`045E:0B12`). El perfil de Xbox Series por cable está pendiente de validación con el mando. La misma familia puede usar protocolos distintos por USB y Bluetooth.
+Pulso incluye perfiles USB para PowerA Enhanced Wired (`20D6:200C`) y Xbox Series X|S (`045E:0B12`). En Xbox Series se comprobó la respuesta de sticks y botones por USB en el laboratorio. La misma familia puede usar protocolos distintos por USB y Bluetooth.
 
 Para saber qué funciones puedes usar, consulta la [matriz de compatibilidad](docs/compatibility-matrix.md). Si macOS ya reconoce el mando como HID, puedes [inspeccionar sus entradas por USB o Bluetooth](docs/protocols.md#bluetooth-y-usb-hid-reconocidos) desde la terminal.
 
@@ -135,6 +132,8 @@ brew install libusb json-c cmake ninja
 make -j4 pulso test BREW="$(brew --prefix)"
 open build/preview.noindex/Pulso.app
 ```
+
+Para usar un mando sin sensores en emuladores compatibles, consulta [Movimiento por DSU](docs/motion-dsu.md).
 
 Para probar los protocolos y el movimiento sin compilar la app, ejecuta `make portable-test CXX=clang++`.
 Por ahora, el [flujo automático](.github/workflows/tests.yml) solo ejecuta estas pruebas en los PR y en la rama principal.
@@ -164,7 +163,3 @@ publicar una versión de desarrollo con firma ad hoc y sin notarización.
 En **Ajustes → Informe de diagnóstico → Exportar informe…**, elige dónde guardar el JSON. El archivo incluye modelo, protocolo, transporte y permisos de la herramienta. No se envía automáticamente.
 
 `build/controllerctl doctor` y `build/controllerctl export-diagnostics` producen JSON con interfaces reconocidas, modelos VID/PID, transporte, protocolo, perfiles habilitados y cantidad publicada. Se excluyen nombres, rutas, números de serie, direcciones, IDs de sesión y reportes. Revisa el resultado antes de compartirlo. `build/controllerctl permissions` solo inspecciona el permiso HID del proceso CLI. Para el helper utiliza la [guía de firma](docs/driverkit.md).
-
-## Compatibilidad
-
-Consulta la [matriz de compatibilidad](docs/compatibility-matrix.md), las [pruebas](docs/testing.md), y la [guía de firma y distribución](docs/driverkit.md). La detección en macOS y la compatibilidad con un juego se comprueban por separado. La publicación virtual requiere autorización y validación en el Mac de destino.
