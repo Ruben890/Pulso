@@ -1,6 +1,7 @@
 #include "domain/protocol/gip_session.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
 #include "domain/protocol/sony.hpp"
+#include "domain/protocol/switch.hpp"
 #include "infrastructure/share/wire.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -10,6 +11,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       (void)field.read(bytes);
   (void)sony::bluetooth(sony::Family::DualSense, bytes);
   (void)sony::bluetooth(sony::Family::DualShock4, bytes);
+  (void)nintendo::decode(nintendo::Model::Pro, bytes);
   gipusb::Engine engine;
   engine.discover();
   engine.opened();

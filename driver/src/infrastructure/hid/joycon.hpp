@@ -1,0 +1,85 @@
+#pragma once
+#include "domain/protocol/switch.hpp"
+#include "infrastructure/usb/lab.hpp"
+#include "native.hpp"
+#include <algorithm>
+#include <stdexcept>
+
+namespace hid {
+class JoyConInput {
+  IOHIDDeviceRef device;
+  nintendo::Model model;
+  nintendo::Pair &pair;
+  LabStream &stream;
+  std::array<uint8_t, 512> buffer{};
+
+  static void removed(void *context, IOReturn, void *) noexcept {
+    auto &self = *static_cast<JoyConInput *>(context);
+    self.pair.disconnect(self.model);
+    self.disconnected = true;
+    CFRunLoopStop(CFRunLoopGetCurrent());
+  }
+
+  static void input(void *context, IOReturn status, void *, IOHIDReportType type, uint32_t id, uint8_t *data,
+                    CFIndex size) noexcept {
+    auto &self = *static_cast<JoyConInput *>(context);
+    if (status || type != kIOHIDReportTypeInput || id != 0x30 || !data || self.disconnected ||
+        (size != 48 && size != 49))
+      return;
+    std::array<uint8_t, 49> report{0x30};
+    std::copy_n(data, size, report.end() - size);
+    if (!self.pair.update(self.model, report))
+      return;
+    self.observed = true;
+    auto state = self.pair.combined();
+    try {
+      self.stream.send(state, state);
+    } catch (...) {
+      removed(context, 0, nullptr);
+    }
+  }
+
+public:
+  bool observed{}, disconnected{};
+
+  JoyConInput(const Native &inventory, const std::string &registry, nintendo::Model side,
+              nintendo::Pair &pair, LabStream &stream)
+      : device(nullptr), model(side), pair(pair), stream(stream) {
+    for (const auto &pad : inventory.pads) {
+      auto key = json_object_object_get(pad.info.get(), "registryID");
+      if (pad.bluetooth && !pad.published && nintendo::model(pad.vid, pad.pid) == side && key &&
+          registry == json_object_get_string(key)) {
+        device = pad.handle;
+        break;
+      }
+    }
+    if (!device || IOHIDDeviceOpen(device, 0))
+      throw std::runtime_error("Joy-Con not available for this side");
+    IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), buffer.size(), input, this);
+    IOHIDDeviceRegisterRemovalCallback(device, removed, this);
+    IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
+  }
+
+  JoyConInput(const JoyConInput &) = delete;
+  JoyConInput &operator=(const JoyConInput &) = delete;
+
+  ~JoyConInput() {
+    IOHIDDeviceUnscheduleFromRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
+    IOHIDDeviceClose(device, 0);
+  }
+};
+
+inline void joyConLab(const std::string &left, const std::string &right) {
+  if (left.empty() || right.empty() || left == right)
+    throw std::invalid_argument("Two distinct Joy-Con IDs required");
+  Native inventory;
+  nintendo::Pair pair;
+  LabStream stream;
+  JoyConInput l(inventory, left, nintendo::Model::Left, pair, stream);
+  JoyConInput r(inventory, right, nintendo::Model::Right, pair, stream);
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 30, false);
+  stream.send({}, {});
+  if (!l.observed || !r.observed || l.disconnected || r.disconnected)
+    throw std::runtime_error("Joy-Con input incomplete or disconnected");
+}
+} // namespace hid

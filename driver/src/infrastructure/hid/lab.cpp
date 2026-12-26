@@ -2,6 +2,7 @@
 #include "center.hpp"
 #include "domain/protocol/hid_state.hpp"
 #include "domain/protocol/sony.hpp"
+#include "domain/protocol/switch.hpp"
 #include "features/calibration/calibration.hpp"
 #include "infrastructure/usb/lab.hpp"
 #include <chrono>
@@ -14,6 +15,7 @@ struct Session {
   StateReader reader;
   Capture mode;
   sony::Family family;
+  nintendo::Model switchModel;
   ControllerConfiguration config{};
   LabStream stream{};
   std::array<uint8_t, 8193> prefixed{};
@@ -39,7 +41,11 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
       report = {session.prefixed.data(), report.size() + 1};
     }
     std::optional<ControllerState> state;
-    if (session.family != sony::Family::Other && (id == 17 || id == 49 || (id == 1 && report.size() == 10))) {
+    if (session.switchModel != nintendo::Model::Other && id == 0x30 && report.size() == 49) {
+      if (auto reading = nintendo::decode(session.switchModel, report))
+        state = reading->input;
+    } else if (session.family != sony::Family::Other &&
+               (id == 17 || id == 49 || (id == 1 && report.size() == 10))) {
       if (report.empty() || report.front() != id)
         return;
       state = sony::bluetooth(session.family, report);
@@ -74,7 +80,8 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   if (!layout)
     throw std::runtime_error("Unsupported HID layout");
   Session session{*layout, StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13), mode,
-                  pad.bluetooth ? sony::family(pad.vid, pad.pid) : sony::Family::Other};
+                  pad.bluetooth ? sony::family(pad.vid, pad.pid) : sony::Family::Other,
+                  nintendo::model(pad.vid, pad.pid)};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
   if (mode == Capture::Lab)
     loadPreferences(identity, session.config, true);

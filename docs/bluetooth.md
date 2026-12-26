@@ -47,3 +47,9 @@ La captura Bluetooth nativa reconoce reportes simples de 10 bytes y extendidos d
 Las búsquedas descartan eventos tardíos con el adaptador apagado o de un temporizador anterior. Las filas ya conocidas pueden cambiar de estado incluso con 64 candidatos. Ajustes distingue comprobación, fallo y falta de autorización.
 
 El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SDL3 y adaptador local antes de solicitar SDL3_DYNAMIC_API. La presencia de una arquitectura común no acredita la ABI ni la carga. Se mantiene la comprobación posterior del proceso. Una biblioteca estática o no localizada utiliza la ruta alternativa de mapas compartidos cuando es posible.
+
+## Nintendo Switch
+
+El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. Los datos inerciales y de batería solo están disponibles en el núcleo. No se envían subcomandos de configuración al mando.
+
+Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.

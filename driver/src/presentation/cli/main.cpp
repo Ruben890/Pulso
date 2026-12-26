@@ -1,6 +1,7 @@
 #include "diagnostics.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
+#include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
 #include "infrastructure/usb/session.hpp"
@@ -36,6 +37,10 @@ int execute(const Args &args) {
   }
   if (args == Args{"native", "status"} || args == Args{"virtual", "status"}) {
     Native().status(args.front() == "virtual");
+    return 0;
+  }
+  if (args.size() == 3 && args[0] == "joycon-lab") {
+    hid::joyConLab(args[1], args[2]);
     return 0;
   }
   if (args.size() == 3 && args[0] == "bluetooth") {
@@ -151,7 +156,8 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl doctor | permissions | export-diagnostics | devices [--all] [--json --identified "
+      "Usage: controllerctl joycon-lab LEFT_ID RIGHT_ID | doctor | permissions | export-diagnostics | "
+      "devices [--all] [--json --identified "
       "--bluetooth] | "
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
       "| "

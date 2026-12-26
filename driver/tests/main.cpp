@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+void switchTests();
 void sonyTests();
 void usbEventTests();
 void hidStateTests();
@@ -32,6 +33,7 @@ void preferenceTests();
 int main(int argc, char **argv) {
   if (argc == 3)
     return probePeer(std::stoull(argv[2]), std::string_view(argv[1]) == "grant");
+  switchTests();
   sonyTests();
   usbEventTests();
   hidStateTests();
