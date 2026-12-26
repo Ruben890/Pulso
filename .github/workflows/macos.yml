@@ -1,7 +1,7 @@
 name: Pulso para macOS
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -13,29 +13,24 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - run: brew install libusb json-c cmake ninja
+      - run: bash driver/tests/repository-policy.sh
       - name: Ejecutar pruebas
         run: make -j4 test bluetooth-game-test BREW="$(brew --prefix)"
       - name: Compilar Pulso
         run: make -j4 pulso BREW="$(brew --prefix)"
+      - name: Validar etiqueta y procedencia
+        if: github.ref_type == 'tag'
+        run: bash driver/tools/release-tag.sh "$GITHUB_REF_NAME" build/preview.noindex/Pulso.app
       - name: Verificar y empaquetar la app
-        id: package
-        run: |
-          app=build/preview.noindex/Pulso.app
-          codesign --verify --deep --strict "$app"
-          version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
-          build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
-          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && "$build" =~ ^[0-9]+$ ]]
-          name="Pulso-$version-$build-macOS-$(uname -m)"
-          ditto -c -k --keepParent "$app" "build/$name.zip"
-          (cd build && shasum -a 256 "$name.zip" > "$name.zip.sha256")
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+        run: zsh driver/tools/package.zsh development build/preview.noindex/Pulso.app
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.package.outputs.name }}
-          path: |
-            build/Pulso-*.zip
-            build/Pulso-*.zip.sha256
+          name: pulso-development
+          path: build/packages/run.*/Pulso-*.zip*
           if-no-files-found: error
   sanitize:
     runs-on: macos-26
@@ -76,3 +71,46 @@ jobs:
             build/swift-coverage/report.txt
             build/swift-coverage/html
           if-no-files-found: error
+  gate:
+    name: Pulso CI
+    if: always()
+    needs: [build, sanitize, simulation, quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir todas las verificaciones
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+      - name: Avisar de PR extensos
+        if: github.event_name == 'pull_request'
+        run: |
+          if jq -e '(.pull_request.additions + .pull_request.deletions) > 400' "$GITHUB_EVENT_PATH" >/dev/null; then
+            echo "::warning::Divide el PR o justifica el tamaño e indica el orden de revisión."
+          fi
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: pulso-release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pulso-development
+          path: package
+      - name: Preparar borrador de desarrollo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+          files=(package/**/Pulso-*.zip)
+          [[ ${#files[@]} == 1 ]]
+          cd "$(dirname "${files[0]}")"
+          zip=$(basename "${files[0]}")
+          sha256sum -c "$zip.sha256"
+          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
+            --title "Pulso $GITHUB_REF_NAME · Desarrollo" --generate-notes \
+            --notes "Compilación local con firma ad hoc, sin notarización. Solo para pruebas."
