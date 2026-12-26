@@ -40,7 +40,14 @@ void profileCatalogTests() {
     write(extra);
     assert(rejects());
   }
-  write(R"(,"deadzone":123)");
+  for (auto invalid : {R"(,"variant":{"command":[1]})", R"(,"variant":{"inputReports":[1,1]})",
+                       R"(,"variant":{"buttons":65})", R"(,"variant":{"outputReports":[256]})",
+                       R"(,"variant":{"gyro":1})"}) {
+    write(invalid);
+    assert(rejects());
+  }
+  write(
+      R"(,"variant":{"manufacturer":"Example","buttons":64,"inputReports":[0,1],"motors":false},"deadzone":123)");
   assert(Profiles(root).settings.at({1, 2}).calibration.deadzone == 123);
   std::ofstream(file) << std::string(65537, ' ');
   assert(rejects());

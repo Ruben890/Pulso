@@ -5,6 +5,7 @@
 #include "infrastructure/hid/joycon.hpp"
 #include "infrastructure/hid/lab.hpp"
 #include "infrastructure/hid/paired.hpp"
+#include "infrastructure/hid/sony_pulse.hpp"
 #include "infrastructure/hid/switch_command.hpp"
 #include "infrastructure/usb/context.hpp"
 #include "infrastructure/usb/session.hpp"
@@ -16,8 +17,8 @@ using Args = std::vector<std::string>;
 
 namespace {
 int execute(const Args &args) {
-  if (args == Args{"paired", "--json"}) {
-    std::cout << dump(bluetooth::systemInventory()) << std::endl;
+  if (args == Args{"paired", "--json"} || args == Args{"paired", "--json", "--all"}) {
+    std::cout << dump(bluetooth::systemInventory(args.size() == 3)) << std::endl;
     return 0;
   }
   if (args == Args{"permissions"}) {
@@ -75,6 +76,28 @@ int execute(const Args &args) {
           hid::requestSwitch(pad, op->second.first, op->second.second);
         else
           hid::capture(pad, args[2], captures.at(args[1]));
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
+  }
+  if ((args.size() == 3 || args.size() == 9) && args[0] == "native" && args[1] == "sony-pulse") {
+    std::optional<haptics::Effect> effect;
+    if (args.size() == 9) {
+      std::array<std::string_view, 6> fields{};
+      for (size_t i = 0; i < 6; ++i)
+        fields[i] = args[i + 3];
+      effect = haptics::parse(fields, {true, false});
+      if (!effect)
+        throw std::invalid_argument("Invalid Sony effect");
+    }
+    Native inventory;
+    for (const auto &pad : inventory.pads) {
+      auto id = json_object_object_get(pad.info.get(), "registryID");
+      if (id && args[2] == json_object_get_string(id)) {
+        hid::sonyPulse(pad, args[2], effect ? &*effect : nullptr);
+        if (!effect)
+          std::cout << 1;
         return 0;
       }
     }
@@ -144,6 +167,11 @@ int execute(const Args &args) {
         continue;
       if (identified && (d.approved || d.state == ControllerConnectionState::Managed))
         put(v.info, "serial", i.serial);
+      if (identified && v.native && d.state == ControllerConnectionState::Native) {
+        for (const auto &pad : inv.native.pads)
+          if (pad.handle == v.native && !pad.serial.empty() && pad.serial.size() <= 100)
+            put(v.info, "transportSerial", pad.serial);
+      }
       if (json)
         append(list, v.info);
       else
@@ -166,9 +194,14 @@ int execute(const Args &args) {
     auto &d = v.d;
     auto &i = d.identity;
     auto cmd = args.front();
-    if (cmd == "receiver-lab" && args.size() == 5 && args[1].size() == 1 && args[1][0] >= '1' &&
-        args[1][0] <= '4') {
-      receiverLab(v, unsigned(args[1][0] - '1'), args[2]);
+    static const std::map<std::string, ReceiverAction> receiverActions{
+        {"receiver-lab", ReceiverAction::Observe},
+        {"receiver-led", ReceiverAction::Identify},
+        {"receiver-pulse", ReceiverAction::Pulse}};
+    if (auto action = receiverActions.find(cmd); action != receiverActions.end() && args.size() == 5 &&
+                                                 args[1].size() == 1 && args[1][0] >= '1' &&
+                                                 args[1][0] <= '4') {
+      receiverLab(v, unsigned(args[1][0] - '1'), args[2], action->second);
       return 0;
     }
     if (args.size() == 4 && cmd == "profiles" && args[1] == "generate") {

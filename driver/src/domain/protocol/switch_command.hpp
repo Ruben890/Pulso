@@ -1,5 +1,6 @@
 #pragma once
 #include "switch.hpp"
+#include <bitset>
 
 namespace nintendo {
 enum class Command : uint8_t { Full = 3, Lights = 0x30, Motion = 0x40, Vibration = 0x48 };
@@ -48,7 +49,7 @@ class ResponseWindow {
   Command expected;
   Reply status = Reply::Waiting;
   bool active = false;
-  std::optional<uint8_t> drainedTick;
+  std::bitset<256> drainedTicks;
 
 public:
   explicit ResponseWindow(Command command) : expected(command) {}
@@ -64,11 +65,11 @@ public:
     if (next == Reply::Waiting)
       return false;
     if (!active) {
-      drainedTick = report[1];
+      drainedTicks.set(report[1]);
       return false;
     }
     // The device clock is eight bits. A repeated tick cannot prove a fresh acknowledgement.
-    if (drainedTick && *drainedTick == report[1])
+    if (drainedTicks[report[1]])
       return false;
     status = next;
     return status != Reply::Waiting;

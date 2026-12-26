@@ -36,6 +36,7 @@ struct AngleImage: View {
       ZStack {
         if let image {
           Image(nsImage: image).resizable().scaledToFit().overlay {
+            RearControls(pad: pad, angle: angle, model: selected, focus: focus)
             GeometryReader { g in
               if angle == .front, let marker = selected.frontMarkers[focus] {
                 let size = g.size.width * marker.diameter

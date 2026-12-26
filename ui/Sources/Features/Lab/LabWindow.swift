@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor final class LabWindow: NSObject, NSWindowDelegate {
   let session = LabSession()
   private var window: NSWindow?
+  var isOpen: Bool { window != nil }
 
   func show(_ hub: Hub) {
     if window == nil {
@@ -35,5 +36,10 @@ private struct LabContainer: View {
 
   var body: some View {
     Laboratory(pad: hub.pad, lab: hub.lab).id(hub.pad.id)
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)
+      ) { _ in
+        hub.lab.shortcuts.reset()
+      }
   }
 }

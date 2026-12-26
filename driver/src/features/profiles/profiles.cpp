@@ -1,6 +1,7 @@
 #include "profiles.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "infrastructure/json/bounded.hpp"
+#include "variants.hpp"
 #include <filesystem>
 #include <mach-o/dyld.h>
 #include <set>
@@ -58,6 +59,11 @@ Profiles::Profiles(const fs::path &dir) {
         fail();
       return n;
     };
+    if (auto variant = json_object_object_get(j.get(), "variant")) {
+      if (num("schemaVersion") != 1)
+        fail();
+      catalog::validateVariant(variant);
+    }
     auto route = VirtualProfile::Automatic;
     if (json_object_object_get(j.get(), "schemaVersion")) {
       if (num("schemaVersion") != 1)

@@ -77,6 +77,8 @@ struct Editor: View {
     }.onChange(of: hub.profiles.activeName) {
       draft = hub.settings
       saved = false
+    }.onChange(of: hub.settings.vibrationEnabled) {
+      draft.vibrationEnabled = hub.settings.vibrationEnabled
     }.onChange(of: hub.settings.triggerCurve) {
       draft.triggerCurve = hub.settings.triggerCurve
     }.onChange(of: hub.pad) {

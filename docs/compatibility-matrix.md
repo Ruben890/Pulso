@@ -2,22 +2,23 @@
 
 La evidencia se registra por modelo y transporte. Las pruebas de IOHID no acreditan compatibilidad en juegos concretos.
 
-| Dispositivo o aplicación                       | Ruta                                | Estado y límite                                                                                                                   |
-| ---------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| PowerA 20D6:200C                               | GIP USB                             | Entrada y calibración con fixture de 36 bytes. El propietario confirmó la vibración por USB                                       |
-| Xbox Wireless Controller 045E:0B13             | Bluetooth HID                       | Lectura física de cuatro ejes, botones, cruceta de ocho direcciones y ambos gatillos de 0 a 1023. Ajustes locales en Laboratorio. |
-| Xbox Series 045E:0B12                          | GIP USB                             | Perfil habilitado, negociación completa pendiente                                                                                 |
-| Xbox 360                                       | USB                                 | Parser validado con fixtures. Activación según catálogo                                                                           |
-| PDP Afterglow Wave, GameSir, otros Xbox One    | GIP                                 | Inicialización por modelo pendiente                                                                                               |
-| 8BitDo y genéricos                             | HID USB o Bluetooth                 | Parser de campos variables validado con fixtures. Detección física pendiente                                                      |
-| DualShock 3/4, DualSense, Switch Pro y Joy-Con | HID nativo si macOS los expone      | Observación parcial. Sensores, salidas propietarias y fusión Joy-Con pendientes                                                   |
-| Receptores propietarios                        | Radio                               | No compatibles con un transporte propio de Pulso                                                                                  |
-| SDL3                                           | Joystick virtual de SDL y adaptador | Aislamiento de entradas y desconexión verificados con 1, 2, 4, 6, 8 y 16 mandos                                                   |
-| SDL2 y SDL3 físicos                            | Enumeración                         | Xbox Bluetooth 045E:0B13 con intercambio A/B aceptado por SDL2, SDL3 y la biblioteca SDL3 de Ryujinx en procesos de prueba        |
-| GameController, juegos nativos                 | GCController                        | Enumeración sin dispositivos. Reconocimiento pendiente                                                                            |
-| IOKit, CoreHID                                 | Publicación virtual                 | CoreHID rechazó la creación en el probe. IOHIDUserDevice con firma autorizada pendiente                                           |
-| Steam, Ryujinx, RPCS3, RetroArch y PCSX2       | Según backend de cada aplicación    | Prueba individual pendiente                                                                                                       |
-| Navegadores                                    | Gamepad API                         | Pendiente en cada navegador                                                                                                       |
+| Dispositivo o aplicación                       | Ruta                                | Estado y límite                                                                                                                                                    |
+| ---------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PowerA 20D6:200C                               | GIP USB                             | Entrada y calibración con fixture de 36 bytes. El propietario confirmó la vibración por USB                                                                        |
+| Xbox Wireless Controller 045E:0B13             | Bluetooth HID                       | Lectura física de cuatro ejes, botones, cruceta de ocho direcciones y ambos gatillos de 0 a 1023. Ajustes locales en Laboratorio.                                  |
+| Xbox Series 045E:0B12                          | GIP USB                             | Perfil habilitado, negociación completa pendiente                                                                                                                  |
+| Xbox 360                                       | USB                                 | Parser validado con fixtures. Activación según catálogo                                                                                                            |
+| PDP Afterglow Wave, GameSir, otros Xbox One    | GIP                                 | Inicialización por modelo pendiente                                                                                                                                |
+| 8BitDo y genéricos                             | HID USB o Bluetooth                 | Parser de campos variables validado con fixtures. Detección física pendiente                                                                                       |
+| DualShock 3/4, DualSense, Switch Pro y Joy-Con | HID nativo si macOS los expone      | Sensores parciales y agrupación Joy-Con mediante SDL. Falta prueba física                                                                                          |
+| Receptores propietarios                        | Radio                               | No compatibles con un transporte propio de Pulso                                                                                                                   |
+| SDL3                                           | Joystick virtual de SDL y adaptador | Aislamiento de entradas y desconexión verificados con 1, 2, 4, 6, 8 y 16 mandos                                                                                    |
+| SDL2 y SDL3 físicos                            | Enumeración                         | Xbox Bluetooth 045E:0B13 con intercambio A/B aceptado por SDL2, SDL3 y la biblioteca SDL3 de Ryujinx en procesos de prueba                                         |
+| GameController, juegos nativos                 | GCController                        | Xbox Series USB con lectura de sticks y botones confirmada en el laboratorio. Pendiente por juego.                                                                 |
+| IOKit, CoreHID                                 | Publicación virtual                 | CoreHID rechazó la creación en el probe. IOHIDUserDevice con firma autorizada pendiente                                                                            |
+| Steam, RPCS3, RetroArch y PCSX2                | Según backend de cada aplicación    | Prueba individual pendiente                                                                                                                                        |
+| Ryujinx 1.4.25 arm64                           | SDL3 incluida en la aplicación      | Enlace directo en proceso de prueba con 18 500 informes de 1 a 16 mandos virtuales. Pasaron aislamiento y desconexión. Atajos y entrada en una partida pendientes. |
+| Navegadores                                    | Gamepad API                         | Pendiente en cada navegador                                                                                                                                        |
 
 El adaptador libusb solo aplica a programas que admitan cargarlo. La prueba de SDL3 comprueba la entrega de entradas dentro del proceso de prueba. El reconocimiento por macOS y por cada juego se comprueba por separado.
 
@@ -25,12 +26,12 @@ El adaptador libusb solo aplica a programas que admitan cargarlo. La prueba de S
 
 macOS 27.3 arm64. Un Microsoft Xbox Wireless Controller 045E:0B13 por Bluetooth LE. Firmware sin identificar. IOHID enumeró una interfaz. La lectura de centro devolvió 93 muestras de cuatro ejes sin escribir preferencias. GameController enumeró uno, SDL2 y SDL3 enumeraron uno cada uno como gamepad. La prueba de creación virtual CoreHID fue rechazada. No se probó una segunda unidad en esta ejecución.
 
-| Familia                          | Evidencia nueva                                        | Sin validar en esta ejecución                                                         |
-| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Xbox BLE                         | Enumeración y lectura física de ejes                   | Botones, gatillos, cruceta, batería, desconexión, reconexión y vibración desde juegos |
-| Sony 054C:05C4, 09CC, 0CE6, 0DF2 | Vectores DS4 y DualSense, incluidos reportes corruptos | Entrada física, sensores, panel táctil y salidas                                      |
-| Xbox 360 cableado                | Codificación de LED y motores                          | Transferencia, inicialización y recepción física                                      |
-| PowerA 20D6:200C                 | Reporte virtual experimental y vibración USB directa   | Autorización virtual y vibración desde juegos                                         |
+| Familia                          | Evidencia nueva                                        | Sin validar en esta ejecución                    |
+| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| Xbox BLE                         | Lectura de ejes y batería. Reconexión con USB          | Gatillos, cruceta y vibración desde juegos       |
+| Sony 054C:05C4, 09CC, 0CE6, 0DF2 | Vectores DS4 y DualSense, incluidos reportes corruptos | Entrada física, sensores, panel táctil y salidas |
+| Xbox 360 cableado                | Codificación de LED y motores                          | Transferencia, inicialización y recepción física |
+| PowerA 20D6:200C                 | Reporte virtual experimental y vibración USB directa   | Autorización virtual y vibración desde juegos    |
 
 Para cada modelo registrar firmware, versión del sistema, interfaz y controles. Repetir con dos unidades del mismo modelo. Asignar radios y mapas distintos, invertir el orden de reconexión y comprobar que cada perfil conserva su unidad. Registrar por separado Steam, Ryujinx, RPCS3, RetroArch, PCSX2 y navegador. En cada consumidor comprobar un único dispositivo por mando, movimiento, neutralidad al desconectar, restauración tras suspensión y ausencia de entradas dobles. Todos estos juegos y Gamepad API quedan pendientes en esta ronda.
 
@@ -43,15 +44,16 @@ Para cada modelo registrar firmware, versión del sistema, interfaz y controles.
 
 ## Vibración por transporte
 
-| Familia                                            | USB                                         | Bluetooth Classic y BLE                                                             | Receptor                                                            | Evidencia del laboratorio                                                 | Juegos                        |
-| -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
-| Xbox Series 045E:0B13                              | Evaluar por interfaz                        | Reporte 3 de 64 bits de datos                                                       | Sin validar                                                         | Pulso de cuerpo confirmado por el propietario en BLE. Gatillos pendientes | Pendiente                     |
-| Xbox One S, Elite 2                                | SDL3 si identifica la interfaz              | Variantes Microsoft 02E0, 02FD, 0B05, 0B20 y 0B22 con el mismo descriptor de salida | Sin validar                                                         | Filtro de variantes y codificador probados en software                    | Pendiente                     |
-| Xbox One, Elite 1, 360                             | SDL3 condicionado al controlador disponible | Sin ruta directa                                                                    | Xbox 360 · detección por ranura en CLI, sin publicación por jugador | Pendiente                                                                 | Pendiente                     |
-| PowerA 20D6:200C                                   | GIP directo y adaptador                     | Sin validar                                                                         | Sin validar                                                         | Doble pulso confirmado físicamente por USB                                | Protocolo probado en software |
-| DualShock 3/4, DualSense y Edge                    | SDL3 condicional                            | SDL3 condicional según enlace                                                       | Sin validar                                                         | Pendiente por modelo                                                      | Pendiente                     |
-| Switch Pro y Joy-Con                               | SDL3 condicional                            | SDL3 condicional por unidad                                                         | Sin validar                                                         | Pendiente. Sin controles HD específicos                                   | Pendiente                     |
-| GameSir, Logitech, 8BitDo, PDP, PowerA y otros HID | SDL3 condicional                            | SDL3 condicional                                                                    | Solo interfaz HID individual                                        | Pendiente por variante                                                    | Pendiente                     |
+| Familia                                            | USB                                         | Bluetooth Classic y BLE                                                             | Receptor                                                   | Evidencia del laboratorio                                                 | Juegos                        |
+| -------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| Xbox Series 045E:0B13                              | Evaluar por interfaz                        | Reporte 3 de 64 bits de datos                                                       | Sin validar                                                | Pulso de cuerpo confirmado por el propietario en BLE. Gatillos pendientes | Pendiente                     |
+| Xbox One S, Elite 2                                | SDL3 si identifica la interfaz              | Variantes Microsoft 02E0, 02FD, 0B05, 0B20 y 0B22 con el mismo descriptor de salida | Sin validar                                                | Filtro de variantes y codificador probados en software                    | Pendiente                     |
+| Xbox One, Elite 1, 360                             | SDL3 condicionado al controlador disponible | Sin ruta directa                                                                    | Xbox 360 · entrada, batería, LED y pulso por ranura en CLI | Pendiente                                                                 | Pendiente                     |
+| PowerA 20D6:200C                                   | GIP directo y adaptador                     | Sin validar                                                                         | Sin validar                                                | Doble pulso confirmado físicamente por USB                                | Protocolo probado en software |
+| DualShock 3                                        | SDL3 condicional                            | Según disponibilidad de SDL3                                                        | Sin validar                                                | Decodificación de entrada                                                 | Pendiente                     |
+| DualShock 4, DualSense y Edge                      | SDL3 o salida directa según descriptor      | SDL3 o salida directa con CRC en el enlace compatible                               | Sin validar                                                | Pruebas de trama, CRC y parada. Falta hardware                            | Pendiente                     |
+| Switch Pro y Joy-Con                               | SDL3 condicional                            | SDL3 condicional por unidad                                                         | Sin validar                                                | Pendiente. Sin controles HD específicos                                   | Pendiente                     |
+| GameSir, Logitech, 8BitDo, PDP, PowerA y otros HID | SDL3 condicional                            | SDL3 condicional                                                                    | Solo interfaz HID individual                               | Pendiente por variante                                                    | Pendiente                     |
 
 SDL3 condicional requiere coincidencia única de la ruta HID con el registro de macOS y capacidad
 de vibración o de gatillos declarada por el controlador de SDL. Los canales de baja y alta frecuencia
@@ -115,7 +117,7 @@ Para la prueba del receptor 360, consulta `controllerctl devices --all --json`. 
 `receiverSlot` de la interfaz y los campos `connection` e `id` del receptor con
 `controllerctl receiver-lab SLOT CONNECTION --device ID`. La prueba dura hasta 30 segundos, consulta
 presencia y capacidades en ese puerto y devuelve entradas de laboratorio. No publica mandos ni
-activa vibración. Una ranura identifica la conexión actual y puede cambiar de jugador tras reconectar.
+activa vibración. Se pueden abrir procesos separados por ranura. El perfil corresponde a la ranura del receptor y puede cambiar de jugador tras reconectar. El diagnóstico informa de la conexión, la desconexión y la batería inicial y sus cambios. El laboratorio recarga el perfil por ranura en segundo plano y aplica los cambios al siguiente informe de entrada tras la recarga. Para identificar al jugador, usa `controllerctl receiver-led SLOT CONNECTION --device ID`. Para solicitar un único pulso de 150 ms, usa `controllerctl receiver-pulse SLOT CONNECTION --device ID`. Exige que el receptor declare vibración. Los comandos se validaron con paquetes de prueba. La respuesta física y la publicación de mandos por jugador siguen pendientes.
 La implementación se basa en SDL3, archivos SDL_hidapi_xbox360w.c y usb_ids.h de la revisión fijada.
 
 ## Lectura avanzada
@@ -126,7 +128,17 @@ botones de sistema y panel táctil. Los reportes DualSense incluyen micrófono y
 y palancas usados por Edge. Si hay un segundo contacto se agregan sus dos coordenadas al final de la
 muestra. Las pruebas cubren la decodificación y el contrato del laboratorio. Falta validación física.
 
-Para Nintendo, Pulso descarta respuestas anteriores a la ventana y rechaza una repetición del último
+Para Nintendo, Pulso descarta respuestas anteriores a la ventana y rechaza la repetición de cualquier
 tick observado para el mismo subcomando durante el drenaje. El ACK no incluye el número de secuencia
 del emisor. Un ACK tardío nunca visto puede resultar indistinguible de uno actual. Un tick repetido
 también puede causar un tiempo de espera. Pulso no reenvía el comando automáticamente.
+
+### Salida de Sony
+
+La salida directa reconoce los formatos de DualShock 4 (05C4 y 09CC), DualSense (0CE6) y Edge (0DF2) de Sony 054C. Comprueba los tamaños del descriptor de entrada y salida. En USB emplea los reportes 05 y 02 respectivamente. En Bluetooth usa 11 y 31 en hexadecimal, 78 bytes y CRC de salida con prefijo A2. El alcance es vibración convencional. En una ruta independiente, el laboratorio permite probar durante 750 ms la luz que expone GameController y una resistencia limitada en los gatillos DualSense inicialmente inactivos. Falta la validación en hardware. Referencias de protocolo en SDL3, archivos SDL_hidapi_ps4.c y SDL_hidapi_ps5.c de la revisión fijada.
+
+## Cambio de transporte y agrupación
+
+El propietario comprobó sticks y botones con Xbox Series X|S 045E:0B12 mediante GameController en USB. Confirmó que se reanuda la prueba del laboratorio al pasar a 045E:0B13 por Bluetooth y al volver al cable. Se validó la correspondencia de serie entre ambas rutas. La deduplicación de inventarios superpuestos se prueba por separado con dos unidades iguales. Falta validar el cambio durante una partida.
+
+Con un único Joy-Con izquierdo y uno derecho, el lanzador permite solicitar a SDL que los combine o los mantenga separados. Esta preferencia se aplica al iniciar la aplicación compatible. El ayudante de vibración los abre individualmente. Falta comprobar ambas rutas con mandos físicos.

@@ -28,8 +28,12 @@ struct ControllerGrid: View {
 
   private func row(_ device: Pad, selected: Bool, number: Int?) -> some View {
     let status = device.menuConnection
+    let level = hub.batteryLevel(for: device)
+    let showBattery = !device.isOffline
+    let charge =
+      level.map { localized("Batería") + " \($0)%" } ?? localized("Batería no disponible")
     let spokenStatus =
-      device.isOffline ? status : status + (device.batteryLevel.map { " · \($0)%" } ?? "")
+      showBattery && (device.isBluetooth || level != nil) ? status + " · " + charge : status
     let name = device.title + (number.map { " · \($0)" } ?? "")
     return Button {
       if !selected { hub.select(device.id) }
@@ -42,11 +46,12 @@ struct ControllerGrid: View {
           HStack(spacing: 5) {
             Circle().fill(device.isOffline ? Color.secondary : Color.green).frame(
               width: 7, height: 7)
-            Text(status)
-            if !device.isOffline, let level = device.batteryLevel {
-              Text("· \(level)%").monospacedDigit()
+            Text(status).lineLimit(1).foregroundStyle(.secondary)
+            if showBattery {
+              Spacer(minLength: 2)
+              MenuBattery(pad: device)
             }
-          }.font(.caption).foregroundStyle(.secondary)
+          }.font(.caption)
         }.frame(maxWidth: .infinity, alignment: .leading)
         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
           .opacity(selected ? 1 : 0).accessibilityHidden(true)
@@ -61,7 +66,7 @@ struct ControllerGrid: View {
           selected ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: selected ? 1.5 : 1)
       }.contentShape(Rectangle())
     }
-    .buttonStyle(.plain).disabled(hub.saving).help(name + " · " + status)
+    .buttonStyle(.plain).disabled(hub.saving).help(name + " · " + spokenStatus)
     .accessibilityLabel(name).accessibilityValue(spokenStatus)
     .accessibilityAddTraits(selected ? .isSelected : [])
   }

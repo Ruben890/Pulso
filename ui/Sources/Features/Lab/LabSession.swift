@@ -13,18 +13,59 @@ import SwiftUI
     return failure == nil ? localized("Iniciar prueba") : localized("Reintentar")
   }
 
+  private var interruptedAt = Date.distantPast
+
+  var canResume: Bool { active || starting || Date().timeIntervalSince(interruptedAt) < 5 }
+
   private func fail(_ reason: String) {
+    let interrupted = active || starting
     stop()
+    if interrupted { interruptedAt = Date() }
     failure = reason
     message = reason
   }
 
   @Published var message = ""
+  let shortcuts = LabShortcuts()
+
+  func recenter() {
+    attitude = Attitude()
+  }
+
   let debug = LocalDebug()
   var curve: () -> [Int] = { TriggerCurve.standard }
+  var inventory: () -> [Pad] = { [] }
   var prepare: (Pad) async -> Void = { _ in }
   private var connection: Task<Void, Never>?
   private var reader: Process?
+  @Published private(set) var captureID: UUID?
+  private var capture: ((Int) -> Void)?
+
+  func beginCapture(_ id: UUID, record: @escaping (Int) -> Void) {
+    shortcuts.reset()
+    captureID = id
+    capture = record
+  }
+
+  func endCapture() {
+    guard captureID != nil else { return }
+    capture = nil
+    captureID = nil
+    shortcuts.reset()
+  }
+
+  var backgroundOnly = false
+  var allowBackground = false
+  var suspended = false
+  var beforeStart: (Pad) -> Void = { _ in }
+  var afterStop: () -> Void = {}
+
+  func matches(_ device: Pad) -> Bool {
+    (starting || active) && current?.id == device.id && current?.connection == device.connection
+      && current?.vid == device.vid && current?.pid == device.pid
+      && current?.medium == device.medium
+  }
+
   private var current: Pad?
   private var last = Date()
   private var measuring: Date?
@@ -33,10 +74,50 @@ import SwiftUI
   private var scheduled: Task<Void, Never>?
   private var visible = true
   private var attitude = Attitude()
+  private var gyroBias = SIMD3<Double>.zero
+  @Published private(set) var gyroStatus = ""
+  private var calibration: GyroCalibration?
+
+  func calibrateGyro() {
+    guard active, sample?.sensors != nil else { return }
+    calibration = GyroCalibration()
+    gyroStatus = localized("Deja el mando quieto durante dos segundos.")
+  }
+
+  func resetGyro() {
+    guard let current else { return }
+    calibration = nil
+    gyroBias = .zero
+    attitude = Attitude()
+    UserDefaults.standard.removeObject(forKey: GyroCalibration.key(current.registrationKey))
+    gyroStatus = localized("Compensación eliminada")
+  }
+
+  private func corrected(_ raw: LabSensors, micros: Int, pad: Pad) -> LabSensors {
+    if let result = calibration?.record(raw, micros: micros) {
+      switch result {
+      case .collecting: break
+      case .rejected:
+        calibration = nil
+        gyroStatus = localized("Medición inestable. Vuelve a intentarlo.")
+      case .measured(let bias):
+        calibration = nil
+        gyroBias = bias
+        attitude = Attitude()
+        UserDefaults.standard.set(
+          [bias.x, bias.y, bias.z], forKey: GyroCalibration.key(pad.registrationKey))
+        gyroStatus = localized("Compensación guardada en este mando")
+      }
+    }
+    var reading = raw
+    reading.gyro -= gyroBias
+    return reading
+  }
   private var pending: LabSample?
   private var progress = LabCoverage()
 
   func setVisible(_ value: Bool) {
+    if !value { shortcuts.reset() }
     visible = value
     if visible { flush() }
   }
@@ -51,13 +132,19 @@ import SwiftUI
   }
 
   func result(_ text: String) {
-    guard let current else { return }
+    guard !backgroundOnly, let current else { return }
     recorded = true
     message = text
     UserDefaults.standard.set(text, forKey: current.labKey)
   }
 
   func stop() {
+    let wasReading = active || starting
+    endCapture()
+    shortcuts.reset()
+    interruptedAt = .distantPast
+    calibration = nil
+    gyroStatus = ""
     connection?.cancel()
     connection = nil
     scheduled?.cancel()
@@ -79,6 +166,7 @@ import SwiftUI
     starting = false
     active = false
     measuring = nil
+    if wasReading { afterStop() }
   }
 
   func reset() {
@@ -122,9 +210,19 @@ import SwiftUI
       active = true
     }
     last = Date()
+    if let capture {
+      capture(value.buttons)
+      return
+    }
+    if !suspended && (allowBackground || backgroundOnly || (visible && NSApp.isActive)) {
+      shortcuts.read(value.buttons)
+    }
+    if backgroundOnly { return }
     let previous = pending ?? sample
     var measured = value
-    if let reading = value.sensors {
+    if let raw = value.sensors {
+      let reading = corrected(raw, micros: value.micros, pad: pad)
+      measured.sensors = reading
       attitude.update(reading, micros: value.micros)
       measured.pitch = attitude.pitch
       measured.roll = attitude.roll
@@ -154,9 +252,11 @@ import SwiftUI
 
   func start(_ pad: Pad) {
     stop()
+    beforeStart(pad)
     recorded = false
     progress = LabCoverage()
     current = pad
+    gyroBias = GyroCalibration.load(pad.registrationKey)
     coverage = LabCoverage()
     attitude = Attitude()
     sample = nil
@@ -171,7 +271,40 @@ import SwiftUI
     connection = Task {
       await prepare(pad)
       guard !Task.isCancelled else { return }
-      connect(pad, native: native)
+      if pad.needsGameController {
+        await readGameController(pad)
+      } else {
+        connect(pad, native: native)
+      }
+    }
+  }
+
+  private func readGameController(_ pad: Pad) async {
+    NativeGamepadReader.monitor(true)
+    defer { NativeGamepadReader.monitor(false) }
+    var count = 0
+    var previous = DispatchTime.now().uptimeNanoseconds
+    var attempts = 0
+    while !Task.isCancelled {
+      guard let controller = NativeGamepadReader.match(pad, devices: inventory()) else {
+        if attempts >= 20 {
+          fail(localized("No se pudo identificar un mando único en macOS."))
+          return
+        }
+        attempts += 1
+        try? await Task.sleep(for: .milliseconds(100))
+        continue
+      }
+      attempts = 0
+      let now = DispatchTime.now().uptimeNanoseconds
+      count += 1
+      if let value = NativeGamepadReader.read(
+        controller, count: count, micros: Int((now - previous) / 1000))
+      {
+        update(value, pad: pad)
+      }
+      previous = now
+      try? await Task.sleep(for: .milliseconds(16))
     }
   }
 
@@ -197,7 +330,9 @@ import SwiftUI
           progress.resetTiming()
           if visible { coverage = progress }
         }
-        if sample == nil && pending == nil && Date().timeIntervalSince(last) > 6 {
+        if captureID == nil && !backgroundOnly && sample == nil && pending == nil
+          && Date().timeIntervalSince(last) > 6
+        {
           fail(localized("Sin reportes · mueve el mando y repite"))
         }
       }

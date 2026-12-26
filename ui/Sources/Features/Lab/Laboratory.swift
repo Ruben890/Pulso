@@ -18,10 +18,18 @@ struct Laboratory: View {
       AppearanceStore(pad: pad, angle: .front).prefix + "icon")
   }
 
+  private var idleText: String {
+    pad.needsGameController && lab.active
+      ? localized("Entrada de macOS") : localized("Sin actividad reciente")
+  }
+
   var body: some View {
     let c = lab.coverage
     let value = lab.sample
     let names = (Glyph(rawValue: icon) ?? pad.defaultGlyph).buttons
+    let displayedButtons =
+      Array(0..<pad.buttonCount)
+      + Settings.observedExtraButtons(c.buttons).filter { $0 >= pad.buttonCount }
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading) {
@@ -31,13 +39,13 @@ struct Laboratory: View {
         Spacer()
         VStack(alignment: .trailing, spacing: 3) {
           Text(
-            c.rate == 0 || !lab.active
-              ? localized("Sin actividad reciente")
+            pad.needsGameController || c.rate == 0 || !lab.active
+              ? idleText
               : "\(c.rate) Hz  ·  "
                 + String(format: localized("%.2f ms entre reportes"), c.interval)
           )
           .monospacedDigit()
-          if lab.active, let jitter = c.jitter {
+          if !pad.needsGameController, lab.active, let jitter = c.jitter {
             Text(String(format: localized("Variación · %.2f ms"), jitter))
               .font(.caption).monospacedDigit().foregroundStyle(.secondary)
           }
@@ -57,21 +65,32 @@ struct Laboratory: View {
         }
         Divider()
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
-            .font(
-              .headline)
+          HStack {
+            Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, displayedButtons.count))
+              .font(.headline)
+            if !pad.rearControls.isEmpty || !Settings.observedExtraButtons(c.buttons).isEmpty {
+              RearControlPreview(pad: pad, lab: lab)
+            }
+            ExtraButtonMenu(pad: pad, mask: c.buttons)
+            ShortcutEditor(
+              pad: pad, buttons: displayedButtons, names: names,
+              store: ShortcutStore(pad: pad, profile: hub.profiles.activeName)
+            )
+            .id(ShortcutStore(pad: pad, profile: hub.profiles.activeName).key)
+          }
           ScrollView {
             LazyVGrid(
               columns: Array(
                 repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
             ) {
-              ForEach(0..<pad.buttonCount, id: \.self) { i in
+              ForEach(displayedButtons, id: \.self) { i in
                 let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
                 let tested = c.buttons & (1 << i) != 0
                 let mapped = (value?.mapped ?? 0) & (1 << i) != 0
                 HStack(spacing: 3) {
                   if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
-                  Text(names.indices.contains(i) ? names[i].name : "#\(i+1)").lineLimit(1)
+                  Text(pad.inputTitle(i, legends: names)).lineLimit(1).help(
+                    pad.inputTitle(i, legends: names))
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 4)
                 .background(
@@ -106,7 +125,15 @@ struct Laboratory: View {
         Spacer()
         if let reading = value?.sensors, let value {
           Button(localized("Sensores")) { showMotion = true }.popover(isPresented: $showMotion) {
-            MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+            VStack {
+              MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
+              HStack {
+                Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(
+                  !lab.active)
+                Button(localized("Restablecer")) { lab.resetGyro() }
+              }
+              if !lab.gyroStatus.isEmpty { Text(lab.gyroStatus).font(.caption) }
+            }.padding(.bottom)
           }
         }
         if value?.sensors == nil {
@@ -121,6 +148,7 @@ struct Laboratory: View {
             }
         }
         HelpIcon(.coverage)
+        FeedbackControls(pad: pad)
         ProfileVibration()
         Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
         Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
@@ -153,6 +181,5 @@ struct Laboratory: View {
         TriggerPanel(lab: lab, values: hub.settings.triggerCurve ?? TriggerCurve.standard)
           .environmentObject(hub)
       }
-      .onDisappear { lab.stop() }
   }
 }

@@ -8,6 +8,7 @@
 // The default libusb context outlives all sessions. No worker survives its final input.
 class UsbEvents {
   std::atomic<int> failure{};
+  std::atomic<unsigned> errors{};
   std::jthread thread;
 
 public:
@@ -20,6 +21,7 @@ public:
             timeval timeout{0, 50000};
             int result = pump(nullptr, &timeout);
             if (result < 0 && result != LIBUSB_ERROR_INTERRUPTED) {
+              ++errors;
               failure.store(result);
               // Keep dispatching callbacks so cancelled transfers can drain.
               std::this_thread::sleep_for(std::chrono::milliseconds(failures < 5 ? 10u << failures++ : 250u));
@@ -30,6 +32,8 @@ public:
           }
         }) {}
 
+  unsigned failuresObserved() const noexcept { return errors.load(); }
+
   int error() const noexcept { return failure.load(); }
 
   static std::shared_ptr<UsbEvents> acquire() {
@@ -37,7 +41,7 @@ public:
     static std::weak_ptr<UsbEvents> instance;
     std::lock_guard guard(lock);
     auto events = instance.lock();
-    if (!events || events->error() < 0) {
+    if (!events) {
       events = std::make_shared<UsbEvents>();
       instance = events;
     }

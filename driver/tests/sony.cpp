@@ -3,7 +3,7 @@
 
 void sonyTests() {
   using namespace sony;
-  static_assert(family(0x054c, 0x0df2) == Family::DualSense);
+  static_assert(family(0x054c, 0x0df2) == Family::DualSenseEdge);
   static_assert(family(1, 0x05c4) == Family::Other);
   Bytes legacy(49);
   legacy[0] = 1;
@@ -20,13 +20,20 @@ void sonyTests() {
   edge[10] = 0xf7;
   auto buttons = decode(family(0x054c, 0x0df2), Link::USB, edge);
   assert(buttons && buttons->input.buttons == (127u << 10));
+  auto standard = decode(family(0x054c, 0x0ce6), Link::USB, edge);
+  assert(standard && standard->input.buttons == (7u << 10));
+  for (unsigned bit = 4; bit < 8; ++bit) {
+    edge[10] = uint8_t(1u << bit);
+    auto paddle = decode(Family::DualSenseEdge, Link::USB, edge);
+    assert(paddle && paddle->input.buttons == (1u << (bit + 9)));
+  }
   Bytes ds4{17, 128, 0, 128, 128, 128, 128, 40, 0, 0, 255, 0};
   Bytes ds5{49, 0, 128, 128, 128, 128, 255, 0, 0, 40};
   ds4.resize(74);
   ds4.insert(ds4.end(), {21, 142, 255, 245});
   ds5.resize(74);
   ds5.insert(ds5.end(), {214, 254, 40, 29});
-  for (auto model : {Family::DualShock4, Family::DualSense}) {
+  for (auto model : {Family::DualShock4, Family::DualSense, Family::DualSenseEdge}) {
     auto report = model == Family::DualShock4 ? ds4 : ds5;
     auto state = bluetooth(model, report);
     assert(state && state->hat == 8 && state->buttons == 1 && state->triggers[0] == 1023);

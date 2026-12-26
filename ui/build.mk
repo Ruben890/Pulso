@@ -40,7 +40,7 @@ pulso: build/pulso-haptics bluetooth-games build/Camouflage.bin $(THUMBNAILS) us
 .PHONY: ui-test
 ui-test: build/ui-tests
 	build/ui-tests
-SWIFT_TEST_SOURCES = $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Infrastructure/Persistence/ProfileRecovery.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
+SWIFT_TEST_SOURCES = ui/Sources/Features/Lab/LabShortcuts.swift $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Infrastructure/Persistence/ProfileRecovery.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
 build/ui-tests: $(SWIFT_TEST_SOURCES) | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
 
@@ -59,3 +59,8 @@ swift-coverage: | build
 	xcrun llvm-cov report build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata ui/Sources > build/swift-coverage/report.txt
 	xcrun llvm-cov show build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata -format=html -output-dir=build/swift-coverage/html ui/Sources
 	cat build/swift-coverage/report.txt
+
+.PHONY: motion-comparison
+motion-comparison: | build
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O ui/Sources/Domain/LabSensors.swift ui/Tools/MotionComparison.swift -o build/motion-comparison
+	build/motion-comparison

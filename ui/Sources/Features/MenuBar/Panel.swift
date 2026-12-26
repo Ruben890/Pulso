@@ -39,6 +39,9 @@ struct Panel: View {
           HStack(spacing: 6) {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status).foregroundStyle(.secondary)
+            if !hub.pad.isOffline {
+              MenuBattery(pad: hub.pad)
+            }
           }
         }
         HStack {

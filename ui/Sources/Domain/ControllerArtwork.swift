@@ -3,7 +3,7 @@ import Foundation
 extension Pad {
   var artworkPrefix: String {
     if vid <= 0 { return legacyArtworkPrefix }
-    return "art.controller." + registrationKey + "."
+    return "art.controller." + sharedKey + "."
   }
 
   private var legacyArtworkPrefix: String { "art.\(vid).\(pid)." }

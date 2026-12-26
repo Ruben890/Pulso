@@ -48,7 +48,7 @@ std::string opaqueKey(std::string_view address) {
 }
 } // namespace
 
-Json disconnected(std::string_view report) {
+Json disconnected(std::string_view report, bool includeConnected) {
   if (report.empty() || report.size() > 1024 * 1024)
     throw std::runtime_error("Invalid Bluetooth inventory size");
   auto root = own(json_tokener_parse(std::string(report).c_str()));
@@ -59,31 +59,35 @@ Json disconnected(std::string_view report) {
   std::set<std::string> seen;
   for (size_t i = 0; i < json_object_array_length(groups); i++) {
     auto group = json_object_array_get_idx(groups, i);
-    auto devices = json_object_object_get(group, "device_not_connected");
-    if (!json_object_is_type(devices, json_type_array))
-      continue;
-    for (size_t j = 0; j < json_object_array_length(devices) && seen.size() < 128; ++j) {
-      auto entry = json_object_array_get_idx(devices, j);
-      if (!json_object_is_type(entry, json_type_object))
+    for (bool online : {true, false}) {
+      if (online && !includeConnected)
         continue;
-      json_object_object_foreach(entry, name, device) {
-        auto category = text(device, "device_minorType");
-        constexpr std::array<std::string_view, 3> categories{"Gamepad", "Joystick", "Game Controller"};
-        if (std::find(categories.begin(), categories.end(), category) == categories.end())
+      auto devices = json_object_object_get(group, online ? "device_connected" : "device_not_connected");
+      if (!json_object_is_type(devices, json_type_array))
+        continue;
+      for (size_t j = 0; j < json_object_array_length(devices) && seen.size() < 128; ++j) {
+        auto entry = json_object_array_get_idx(devices, j);
+        if (!json_object_is_type(entry, json_type_object))
           continue;
-        auto id = opaqueKey(text(device, "device_address"));
-        if (id.empty() || !seen.insert(id).second)
-          continue;
-        auto row = object();
-        put(row, "id", id);
-        put(row, "medium", "bluetooth");
-        put(row, "offline", 1);
-        put(row, "approved", 0);
-        put(row, "vid", modelNumber(text(device, "device_vendorID")));
-        put(row, "pid", modelNumber(text(device, "device_productID")));
-        put(row, "product", std::string(name));
-        put(row, "protocol", "Paired");
-        append(result, row);
+        json_object_object_foreach(entry, name, device) {
+          auto category = text(device, "device_minorType");
+          constexpr std::array<std::string_view, 3> categories{"Gamepad", "Joystick", "Game Controller"};
+          if (std::find(categories.begin(), categories.end(), category) == categories.end())
+            continue;
+          auto id = opaqueKey(text(device, "device_address"));
+          if (id.empty() || !seen.insert(id).second)
+            continue;
+          auto row = object();
+          put(row, "id", id);
+          put(row, "medium", "bluetooth");
+          put(row, "offline", online ? 0 : 1);
+          put(row, "approved", 0);
+          put(row, "vid", modelNumber(text(device, "device_vendorID")));
+          put(row, "pid", modelNumber(text(device, "device_productID")));
+          put(row, "product", std::string(name));
+          put(row, "protocol", "Paired");
+          append(result, row);
+        }
       }
     }
   }

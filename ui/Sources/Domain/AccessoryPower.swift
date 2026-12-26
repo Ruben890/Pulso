@@ -16,7 +16,7 @@ struct AccessoryPower {
       guard let percent = suffix.firstIndex(of: "%"), let value = Int(suffix[..<percent]),
         (0...100).contains(value)
       else { return nil }
-      name = String(trimmed[..<start.lowerBound].dropFirst())
+      name = trimmed[..<start.lowerBound].dropFirst().trimmingCharacters(in: .whitespaces)
       self.id = id
       level = value
     }
@@ -50,5 +50,12 @@ struct AccessoryPower {
     }
     matches = next
     return result
+  }
+}
+
+extension Pad {
+  func currentBattery(_ live: [String: Int]) -> Int? {
+    guard !isOffline else { return nil }
+    return live[id] ?? batteryLevel
   }
 }

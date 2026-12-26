@@ -1,14 +1,21 @@
-import GameController
 import SwiftUI
 
 struct ControllerBattery: View {
   @EnvironmentObject private var hub: Hub
-  @StateObject private var reader = BatteryService()
-  @State private var systemLevel: Int?
   let pad: Pad
+  var compact = false
 
-  private var level: Int? {
-    pad.batteryLevel ?? hub.batteryLevels[pad.id] ?? systemLevel ?? reader.percent
+  private var tint: Color {
+    if let level, level <= 15 { return .orange }
+    return compact ? .primary : .secondary
+  }
+
+  private var level: Int? { hub.batteryLevel(for: pad) }
+
+  private var powerHint: String {
+    if hub.charging.contains(pad.id) { return localized("Cargando") }
+    if !pad.isBluetooth { return localized("Alimentación USB") }
+    return level == nil ? localized("Batería no disponible") : localized("Batería")
   }
 
   private var symbol: String {
@@ -24,34 +31,22 @@ struct ControllerBattery: View {
 
   var body: some View {
     HStack(spacing: 4) {
+      if hub.charging.contains(pad.id) {
+        Image(systemName: "battery.100percent.bolt").foregroundStyle(.green)
+          .accessibilityLabel(localized("Cargando"))
+      } else if !pad.isBluetooth {
+        Image(systemName: "bolt.fill").accessibilityLabel(localized("Alimentación USB"))
+      }
       if let level {
-        Image(systemName: symbol)
+        if pad.isBluetooth && !hub.charging.contains(pad.id) { Image(systemName: symbol) }
         Text("\(level)%").monospacedDigit()
-      } else {
+      } else if compact && pad.isBluetooth && !hub.charging.contains(pad.id) {
+        Image(systemName: "battery.0percent")
+        Text("—")
+      } else if !compact && pad.isBluetooth {
         Text(localized("Batería no disponible")).font(.caption)
       }
-    }.foregroundStyle((level ?? 100) <= 15 ? Color.orange : .secondary)
-      .help(localized("Batería"))
-      .task(id: hub.detected.map(\.id).sorted()) {
-        reader.stop()
-        systemLevel = nil
-        while !Task.isCancelled {
-          let controllers = GCController.controllers()
-          if hub.detected.count == 1, controllers.count == 1,
-            let battery = controllers.first?.battery, battery.batteryState != .unknown
-          {
-            systemLevel = BatteryReading.percent(battery.batteryLevel)
-          } else {
-            systemLevel = nil
-          }
-          if pad.batteryLevel == nil && hub.batteryLevels[pad.id] == nil && systemLevel == nil {
-            reader.read(
-              pad,
-              unique: hub.detected.filter { $0.isBluetooth && $0.product == pad.product }.count == 1
-            )
-          }
-          try? await Task.sleep(for: .seconds(30))
-        }
-      }.onDisappear { reader.stop() }
+    }.foregroundStyle(tint)
+      .help(powerHint)
   }
 }

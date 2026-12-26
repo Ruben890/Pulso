@@ -16,6 +16,8 @@ enum ConnectionMedium: String, Decodable {
 struct Pad: Identifiable, Decodable, Equatable {
   let id: String
   var connection: String? = nil
+  var ambiguousLink: Bool? = nil
+  var transportSerial: String? = nil
   var usbMotors: Int? = nil
   var hapticRegistry: String? = nil
   var hid: NativeCapabilities? = nil
@@ -45,9 +47,10 @@ struct Pad: Identifiable, Decodable, Equatable {
     return detectedTitle
   }
 
-  var aliasKey: String { "controllerName." + registrationKey }
+  var aliasKey: String { "controllerName." + sharedKey }
 
   var detectedTitle: String {
+    if wiredSeries { return "Xbox Series X|S" }
     let text = product.trimmingCharacters(in: .whitespacesAndNewlines)
     if !text.isEmpty { return text }
     return profile?.appearance?.name ?? brand

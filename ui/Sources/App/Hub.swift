@@ -3,6 +3,8 @@ import SwiftUI
 @MainActor final class Hub: ObservableObject {
   let loginItem = LoginItem()
   let apps = AppLauncher()
+  @Published var shortcutHistory = ShortcutHistory()
+  let backgroundShortcuts = BackgroundShortcuts()
   private let sharedReader = SharedReader()
   @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
     didSet { UserDefaults.standard.set(temporary, forKey: "usbTemporary") }
@@ -18,31 +20,48 @@ import SwiftUI
     laboratory.show(self)
   }
 
-  @Published var detected = [Pad]()
-  @Published private(set) var batteryLevels = [String: Int]()
-  private var power = AccessoryPower()
-
-  func monitorPower() async {
-    guard detected.contains(where: \.isBluetooth) else {
-      power = AccessoryPower()
-      batteryLevels = [:]
-      return
-    }
-    while !Task.isCancelled {
-      let output = await AccessoryPower.read()
-      guard !Task.isCancelled else { return }
-      if let output {
-        let levels = power.levels(output, devices: detected)
-        if levels != batteryLevels { batteryLevels = levels }
-      } else {
-        batteryLevels = [:]
+  @Published private var inventory = ControllerInventory() {
+    didSet {
+      power.update(detected) { [weak self] levels, charging in
+        guard let self else { return }
+        if self.batteryLevels != levels { self.batteryLevels = levels }
+        if self.charging != charging { self.charging = charging }
+        self.checkChargeReminders()
       }
-      try? await Task.sleep(for: .seconds(30))
+    }
+  }
+  @Published private var batteryLevels = [String: Int]()
+  @Published private(set) var charging = Set<String>()
+  private var reminders = ChargeSessions()
+
+  private func checkChargeReminders() {
+    reminders.retain(pads.map(\.sharedKey))
+    for pad in pads where !pad.isOffline {
+      guard let value = batteryLevel(for: pad) else { continue }
+      let profile =
+        pad.id == selected ? profiles.activeName : (try? ProfileDocument.read(pad).book.activeName)
+      let key = ChargeReminder.key(pad, profile: profile)
+      let limit = ChargeReminder(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .disabled
+      if reminders.shouldNotify(
+        device: pad.sharedKey, profile: key, threshold: limit,
+        level: value, wired: !pad.isBluetooth, charging: charging.contains(pad.id))
+      {
+        Task { await alerts.charged(pad, value: value) }
+      }
     }
   }
 
+  private let power = ControllerPowerMonitor()
+
+  func batteryLevel(for pad: Pad) -> Int? {
+    pad.currentBattery(batteryLevels)
+  }
+
   @Published var membership = ControllerMembership.load()
-  @Published private(set) var remembered = [Pad]()
+  private var handoff = TransportSelection()
+  private var switching: Task<Void, Never>?
+  var detected: [Pad] { inventory.connected }
+  var remembered: [Pad] { inventory.offline }
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
   var available: [Pad] { detected.filter { !membership.contains($0) } }
@@ -65,8 +84,10 @@ import SwiftUI
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let title = trimmed.isEmpty ? current.detectedTitle : trimmed
     do {
-      let document = try ProfileDocument.read(current).linked(to: title, action: action)
+      let previous = try ProfileDocument.read(current)
+      let document = try previous.linked(to: title, action: action)
       try document.settings.write(current, profiles: document.book)
+      ShortcutStore.followLink(current, from: previous.book, to: document.book)
     } catch ProfileBook.LinkError.duplicate {
       error = localized("Ese nombre ya está en uso.")
       return false
@@ -116,6 +137,7 @@ import SwiftUI
     didSet {
       UserDefaults.standard.set(enabled, forKey: "scan")
       listen()
+      backgroundShortcuts.sync(reset: true)
       if enabled {
         if authorized && service == nil
           && UserDefaults.standard.bool(forKey: "hid")
@@ -152,6 +174,7 @@ import SwiftUI
         if doc.book.primaryName == nil {
           let linked = try doc.linked(to: device.title, action: .migration)
           try linked.settings.write(device, profiles: linked.book)
+          ShortcutStore.followLink(device, from: doc.book, to: linked.book)
         }
       } else {
         try device.prepareDraft()
@@ -190,8 +213,8 @@ import SwiftUI
       return try self.pads.compactMap { device in
         guard let registry = GameMotorPower.registry(device) else { return nil }
         let power = try ProfileDocument.read(device).settings.motorPower
-        guard power != 100 else { return nil }
-        return GameMotorPower(connection: registry, percent: power)
+        return GameMotorPower(
+          connection: registry, percent: power, registration: device.sharedKey)
       }
     }
     apps.bluetoothProfiles = { [weak self] in
@@ -207,9 +230,18 @@ import SwiftUI
       }
       return true
     }
+    backgroundShortcuts.attach(self)
+    lab.shortcuts.perform = { [weak self] action in self?.performShortcut(action) }
+    lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in
       guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
+    }
+    apps.joyCons = { [weak self] in
+      guard let self else { return [:] }
+      return JoyConGrouping.options(
+        self.detected,
+        paired: UserDefaults.standard.object(forKey: JoyConGrouping.preference) as? Bool ?? true)
     }
     apps.allowed = { [weak self] in self?.temporaryActive == true }
     lab.curve = { [weak self] in self?.settings.triggerCurve ?? TriggerCurve.standard }
@@ -226,8 +258,14 @@ import SwiftUI
     }
   }
 
-  func select(_ id: String) {
+  func select(_ id: String, automatic: Bool = false) {
+    if !automatic {
+      handoff = TransportSelection()
+      switching?.cancel()
+    }
     lab.reset()
+    if selected != id { shortcutHistory = ShortcutHistory() }
+    defer { configureShortcuts() }
     selected = id
     invalid = false
     guard active else {
@@ -244,6 +282,7 @@ import SwiftUI
         do {
           let linked = try doc.linked(to: pad.title, action: .migration)
           try linked.settings.write(pad, profiles: linked.book)
+          ShortcutStore.followLink(pad, from: doc.book, to: linked.book)
           profiles = linked.book
           settings = linked.settings
         } catch { self.error = localized("No se pudo guardar el perfil.") }
@@ -273,6 +312,7 @@ import SwiftUI
     scanning = true
     defer {
       scanning = false
+      backgroundShortcuts.sync()
       if rescan {
         rescan = false
         Task { await refresh() }
@@ -280,36 +320,71 @@ import SwiftUI
     }
     do {
       async let offline = Bridge.remembered()
-      let list = try await Bridge.scan()
-      if let known = await offline, known != remembered { remembered = known }
+      let scanned = try await Bridge.scan()
+      let paired = await offline ?? remembered
+      let old = pad
+      let previousKey = old.sharedKey
+      let activeBeforeScan = active
+      // Resolve simultaneous USB and wireless arrivals against the same membership.
+      for device in scanned
+      where device.isBluetooth && !device.isOffline && !membership.contains(device)
+        && !detected.contains(where: { $0.id == device.id && $0.connection == device.connection })
+      {
+        device.recoverArtworkIfUnique(membership: membership)
+        membership.set(device, included: true)
+      }
+      let snapshot = ControllerInventory(scanned: scanned, paired: paired)
+      let list = snapshot.connected
+      for device in list where !membership.contains(device) && device.linkedKey() != nil {
+        membership.set(device, included: true)
+      }
+      if list == detected {
+        if snapshot != inventory { inventory = snapshot }
+        if previousKey != pad.sharedKey { select(pad.id, automatic: true) }
+        return
+      }
       if list != detected {
-        let old = pad
-        let activeBeforeScan = active
         let arrivals = list.filter { device in
           !detected.contains {
             $0.id == device.id && $0.connection == device.connection && $0.vid == device.vid
               && $0.pid == device.pid
           }
         }
-        for device in arrivals where device.isBluetooth {
-          device.recoverArtworkIfUnique(membership: membership)
-        }
-        for device in arrivals where device.isBluetooth {
+        for device in arrivals where device.needsGameController {
           if !membership.contains(device) { membership.set(device, included: true) }
         }
-        detected = list
+        if (old.isBluetooth || old.supportsLink) && !list.contains(where: { $0.id == old.id }) {
+          switching?.cancel()
+          switching = Task { [weak self] in
+            for attempt in 0..<22 {
+              do { try await Task.sleep(for: .milliseconds(attempt < 8 ? 250 : 1500)) } catch {
+                return
+              }
+              guard let self, self.enabled else { return }
+              await self.refresh()
+            }
+          }
+        }
+        inventory = snapshot
         for device in arrivals { arrived(device) }
-        if let first = arrivals.first(where: { $0.isBluetooth }),
+        if let next = handoff.replacement(previous: old, devices: pads, running: lab.canResume) {
+          let resume = handoff.resume && laboratory.isOpen
+          switching?.cancel()
+          select(next.id, automatic: true)
+          if resume { lab.start(next) }
+        } else if let first = arrivals.first(where: { $0.isBluetooth }),
           !lab.active && !lab.starting && !activeBeforeScan
         {
-          select(first.id)
-        } else if old.id != pad.id || !list.contains(where: { $0.id == selected }) {
-          select(pad.id)
+          select(first.id, automatic: true)
+        } else if old.id != pad.id || previousKey != pad.sharedKey
+          || !list.contains(where: { $0.id == selected })
+        {
+          select(pad.id, automatic: true)
         }
       }
     } catch {
       lab.stop()
-      detected = []
+      inventory = ControllerInventory()
       self.error = localized("No se pudo consultar el adaptador USB.")
     }
   }
@@ -319,7 +394,9 @@ import SwiftUI
     do {
       let document = ProfileDocument(settings: value, book: book ?? profiles)
       try value.write(pad, profiles: document.book)
+      let changed = profiles.activeName != document.book.activeName
       profiles = document.book
+      if changed { configureShortcuts() }
       settings = value
       if book == nil { UserDefaults.standard.removeObject(forKey: pad.labKey) }
     } catch { self.error = localized("No se pudo guardar el perfil.") }

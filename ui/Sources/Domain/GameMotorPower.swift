@@ -3,6 +3,7 @@ import Foundation
 struct GameMotorPower {
   let connection: UInt64
   let percent: Int
+  var registration: String? = nil
 
   static func registry(_ pad: Pad) -> UInt64? {
     guard !pad.isOffline, pad.nativeHID == 1, pad.published != 1, pad.usbMotors == nil,

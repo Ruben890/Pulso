@@ -6,4 +6,6 @@ void run(Device &, Mode, std::stop_token = {});
 
 void usbPulse(Device &, const std::string &, const haptics::Effect &);
 
-void receiverLab(Device &, unsigned, const std::string &);
+enum class ReceiverAction { Observe, Identify, Pulse };
+
+void receiverLab(Device &, unsigned, const std::string &, ReceiverAction);

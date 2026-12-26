@@ -26,9 +26,9 @@ enum Bridge {
   }
 
   static func remembered() async -> [Pad]? {
-    guard let data = try? await run(["paired", "--json"]) else { return nil }
+    guard let data = try? await run(["paired", "--json", "--all"]) else { return nil }
     return try? JSONDecoder().decode([Pad].self, from: data).filter {
-      $0.isOffline && $0.isBluetooth
+      $0.isBluetooth && $0.protocol == .paired
     }
   }
 

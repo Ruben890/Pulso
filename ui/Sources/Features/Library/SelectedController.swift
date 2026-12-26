@@ -31,7 +31,7 @@ struct SelectedController: View {
           HStack {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)
-            if hub.pad.isBluetooth {
+            if !hub.pad.isOffline {
               Text("·").foregroundStyle(.secondary)
               ControllerBattery(pad: hub.pad)
             }

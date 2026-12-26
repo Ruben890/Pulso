@@ -1,8 +1,21 @@
 import Foundation
 
 @main struct Runner {
-  static func main() throws {
+  static func main() async throws {
+    placementTests()
+    auxiliaryControlTests()
     accessoryPowerTests()
+    transportTests()
+    try shortcutTests()
+    shortcutStoreTests()
+    shortcutScopeTests()
+    try motionShortcutTests()
+    try await shortcutSessionTests()
+    try shortcutArchiveTests()
+    universalTransportTests()
+    chargeSessionTests()
+    inventoryTests()
+    joyConGroupingTests()
     motionTests()
     try stickMotionTests()
     try diagnosticReportTests()

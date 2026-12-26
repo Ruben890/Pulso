@@ -66,6 +66,7 @@ struct ProfileDocument: Codable {
 extension Settings {
   func validate() throws {
     guard vibrationPattern?.valid != false, (1...100).contains(vibrationStrength ?? 100),
+      extraButtons == nil || extraButtons?.sorted() == Array(10..<64),
       buttons.sorted() == Array(0..<10),
       percent.count == 2,
       percent.allSatisfy({ (0...35).contains($0) })

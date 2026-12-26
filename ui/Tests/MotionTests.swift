@@ -17,6 +17,15 @@ func motionTests() {
   attitude.update(level, micros: 500000)
   precondition(attitude.pitch == 0)
   let noisy = LabSample(prefix + "1000 0 0 0 1000 0 -1 -1 0")!.sensors!
+  var measurement = GyroCalibration()
+  for _ in 0..<199 {
+    guard case .collecting = measurement.record(noisy, micros: 10000) else { preconditionFailure() }
+  }
+  guard case .measured(let bias) = measurement.record(noisy, micros: 10000) else {
+    preconditionFailure()
+  }
+  precondition(bias == SIMD3(1, 0, 0))
+  guard case .rejected = measurement.record(turn, micros: 10000) else { preconditionFailure() }
   for _ in 0..<20000 { attitude.update(noisy, micros: 1000) }
   precondition(abs(attitude.pitch) < 0.01)
 }

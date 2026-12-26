@@ -41,6 +41,9 @@ struct ProfileManager: View {
             )
           ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
+        if hub.pad.supportsLink { TransportLinkMenu(pad: hub.pad) }
+        ProfileCharge(device: hub.pad, profile: hub.profiles.activeName)
+          .id(ChargeReminder.key(hub.pad, profile: hub.profiles.activeName))
         HStack {
           ProfileVibration()
           ProfileRecoveryMenu(pad: hub.pad).id(hub.pad.registrationKey)

@@ -4,7 +4,11 @@
 #include <algorithm>
 
 namespace sony {
-enum class Family { Other, DualShock3, DualShock4, DualSense };
+enum class Family { Other, DualShock3, DualShock4, DualSense, DualSenseEdge };
+
+constexpr bool isDualSense(Family model) {
+  return model == Family::DualSense || model == Family::DualSenseEdge;
+}
 
 constexpr Family family(int vid, int pid) {
   if (vid != 0x054c)
@@ -16,26 +20,30 @@ constexpr Family family(int vid, int pid) {
   case 0x09cc:
     return Family::DualShock4;
   case 0x0ce6:
-  case 0x0df2:
     return Family::DualSense;
+  case 0x0df2:
+    return Family::DualSenseEdge;
   default:
     return Family::Other;
   }
 }
 
-inline bool checksum(std::span<const uint8_t> data) {
-  if (data.size() != 78)
-    return false;
+inline uint32_t reportCRC(uint8_t header, std::span<const uint8_t> data) {
   uint32_t crc = UINT32_MAX;
   auto update = [&](uint8_t byte) {
     crc ^= byte;
     for (int bit = 0; bit < 8; ++bit)
       crc = (crc >> 1) ^ ((crc & 1) ? 0xedb88320u : 0u);
   };
-  update(0xa1);
-  for (auto byte : data.first(74))
+  update(header);
+  for (auto byte : data)
     update(byte);
-  return ~crc == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
+  return ~crc;
+}
+
+inline bool checksum(std::span<const uint8_t> data) {
+  return data.size() == 78 &&
+         reportCRC(0xa1, data.first(74)) == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
 }
 
 enum class Link { USB, Bluetooth };
@@ -71,7 +79,7 @@ inline std::optional<Reading> decode(Family model, Link link, std::span<const ui
     if (data.size() != 64 || data[0] != 1)
       return {};
     data = data.subspan(1);
-    if (model == Family::DualSense) {
+    if (isDualSense(model)) {
       trigger = 4;
       buttons = 7;
     }
@@ -82,7 +90,7 @@ inline std::optional<Reading> decode(Family model, Link link, std::span<const ui
     reading.extended = true;
     if (model == Family::DualShock4 && data[0] == 17 && (data[1] & 128)) {
       data = data.subspan(3);
-    } else if (model == Family::DualSense && data[0] == 49) {
+    } else if (isDualSense(model) && data[0] == 49) {
       data = data.subspan(2);
       trigger = 4;
       buttons = 7;
@@ -111,7 +119,7 @@ inline std::optional<Reading> decode(Family model, Link link, std::span<const ui
   const bool ds4 = model == Family::DualShock4;
   const auto special = data[buttons + 2];
   state.buttons |= uint64_t(special & (ds4 ? 3 : 7)) << 10;
-  if (!ds4)
+  if (model == Family::DualSenseEdge)
     state.buttons |= uint64_t(special >> 4) << 13;
   const size_t motion = ds4 ? 12 : 15;
   for (size_t i = 0; i < 3; ++i) {

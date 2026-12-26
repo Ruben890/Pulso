@@ -29,3 +29,9 @@ de vibración. El estado ampliado usa tipo 5 y 21 bytes, con máscara LE64 y los
 cruceta, ejes y gatillos. El socket anterior conserva el tipo 3, la máscara LE16 y los 15 bytes de
 estado. El límite del reporte original sigue siendo 1024 bytes. La extensión no cambia la cantidad
 de botones del protocolo físico del juego.
+
+## Atajos y compatibilidad de entrada
+
+Los atajos usan la entrada original. En GIP el observador reconstruye Share y Guía a partir de los informes del mando para que el mapeo de salida de un juego no dispare otra regla. Cada observador conserva su propio estado. Las acciones se resuelven en Pulso y el juego admite actualizaciones de perfil mediante el canal local de su sesión.
+
+Se conserva la versión 3 para estos cambios. No se añaden órdenes de ejecución remota, rutas de aplicaciones ni eventos de teclado al socket. Los sensores con marca temporal, las capacidades dinámicas y los efectos avanzados requerirían negociación explícita por tipo, con límites independientes. No deben añadirse al final de una trama de entrada existente, cuyo resto ya pertenece al informe físico.

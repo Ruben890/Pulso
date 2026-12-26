@@ -1,4 +1,6 @@
 #include "infrastructure/usb/events.hpp"
+#include "infrastructure/usb/capacity.hpp"
+#include "infrastructure/usb/share_watchdog.hpp"
 #include <cassert>
 
 namespace {
@@ -15,7 +17,39 @@ int pump(libusb_context *, timeval *) {
 }
 } // namespace
 
+namespace {
+void capacityTests() {
+  TransferCapacity first(1), second(2);
+  {
+    TransferCapacity a(1), b(1), c(1);
+    try {
+      TransferCapacity excess(1);
+      assert(false);
+    } catch (const std::runtime_error &) {
+    }
+    c.retire();
+    assert(!first.available() && second.available());
+  }
+  assert(first.available());
+}
+} // namespace
+
 void usbEventTests() {
+  capacityTests();
+  unsigned missed = 0;
+  for (int n = 0; n < 31; ++n)
+    assert(!usb::ShareWatchdog::expired(3, 3, missed));
+  assert(!usb::ShareWatchdog::expired(3, 4, missed) && missed == 0);
+  for (int n = 0; n < 31; ++n)
+    assert(!usb::ShareWatchdog::expired(4, 4, missed));
+  assert(usb::ShareWatchdog::expired(4, 4, missed));
+  {
+    UsbEvents failed([](libusb_context *, timeval *) -> int { return LIBUSB_ERROR_IO; });
+    for (int n = 0; n < 100 && failed.failuresObserved() < 3; ++n)
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    assert(failed.failuresObserved() >= 3 && failed.error() == LIBUSB_ERROR_IO);
+  }
+
   {
     UsbEvents loop(pump);
     auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);

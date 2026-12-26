@@ -10,6 +10,15 @@ final class ConnectionAlerts: NSObject, UNUserNotificationCenterDelegate {
     center.delegate = self
   }
 
+  @MainActor func charged(_ pad: Pad, value: Int) async {
+    let content = UNMutableNotificationContent()
+    content.title = pad.title + " · " + String(value) + "%"
+    content.body = localized("Has alcanzado el nivel elegido. Puedes desconectar el cable.")
+    content.userInfo = ["device": pad.id]
+    try? await center.add(
+      UNNotificationRequest(identifier: "charge." + pad.id, content: content, trigger: nil))
+  }
+
   @MainActor func connected(_ pad: Pad, draft: Bool) async {
     guard (try? await center.requestAuthorization(options: [.alert])) == true else { return }
     let content = UNMutableNotificationContent()

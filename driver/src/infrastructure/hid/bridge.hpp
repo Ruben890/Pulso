@@ -2,9 +2,32 @@
 #include "domain/model.hpp"
 #include "output.hpp"
 #include <memory>
+#include <span>
 Bytes descriptor(ControllerCapabilities, bool vibration = false);
-using HidInput = std::array<uint8_t, 16>;
-HidInput encode(ControllerState);
+
+class HidInput {
+  std::array<uint8_t, 22> bytes{};
+  bool wide{};
+
+public:
+  HidInput() = default;
+
+  explicit HidInput(bool extended) : wide(extended) {}
+
+  bool operator==(const HidInput &) const = default;
+
+  size_t size() const { return wide ? 22 : 16; }
+
+  uint8_t *data() { return bytes.data(); }
+
+  uint8_t &operator[](size_t i) { return bytes[i]; }
+
+  uint8_t operator[](size_t i) const { return bytes[i]; }
+
+  operator std::span<const uint8_t>() const { return {bytes.data(), size()}; }
+};
+
+HidInput encode(ControllerState, int buttons = 16);
 
 class HidSink {
 public:
@@ -20,6 +43,7 @@ public:
 
 private:
   Open open;
+  int buttonCount = 16;
   std::unique_ptr<HidSink> device;
   std::shared_ptr<hid::OutputRouter> router;
 

@@ -1,8 +1,37 @@
-#include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/gip_controls.hpp"
 #include <cassert>
 
 void handshakeTests() {
   using namespace gipusb;
+  ControllerIdentity series{};
+  series.vid = 0x045e;
+  series.pid = 0x0b12;
+  for (uint8_t length : {32, 40, 44}) {
+    Bytes frame{32, 0, 1, length};
+    frame.resize(4 + length);
+    frame[length == 44 ? 22 : 18] = 1;
+    assert(shareState(series, frame) == true);
+    ObserverControls first, second;
+    Bytes guide{7, internal, 2, 2, 1, 0x5b};
+    auto raw = first.update(series, frame, ControllerState{});
+    assert(raw && raw->buttons == shareMask);
+    raw = first.update(series, guide, {});
+    assert(raw && raw->buttons == (shareMask | Engine::guideMask));
+    assert(!second.update(series, guide, {}));
+    assert(!first.update(series, Bytes{7, internal, 3, 2, 0, 0}, {}));
+    guide[4] = 0;
+    raw = first.update(series, guide, {});
+    assert(raw && raw->buttons == shareMask);
+    frame[length == 44 ? 22 : 18] = 0;
+    assert(shareState(series, frame) == false);
+    raw = first.update(series, frame, ControllerState{});
+    assert(raw && raw->buttons == 0);
+    raw = second.update(series, frame, ControllerState{});
+    assert(raw && raw->buttons == Engine::guideMask);
+    assert(!shareState({}, frame));
+    frame.pop_back();
+    assert(!shareState(series, frame));
+  }
   Engine a, b;
   a.discover();
   a.opened();
@@ -74,6 +103,11 @@ void handshakeTests() {
   assert(!retry.receive(identify).data.empty());
   assert(retry.identity().outputCapabilities().front() == 9);
   assert(retry.identity().inputCapabilities().size() == 2);
+  retry.receive(input);
+  assert(retry.allowsRumble());
+  identify[37] = 10;
+  retry.receive(identify);
+  assert(!retry.allowsRumble() && retry.rumble(30, 20, 10).data.empty());
   identify[38] = 3;
   assert(retry.receive(identify).data.empty());
   assert(retry.identity().inputCapabilities().size() == 2);

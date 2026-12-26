@@ -1,13 +1,12 @@
-import Combine
 import CoreBluetooth
 import Foundation
 
-// Only borrow connections already established by macOS. Release our own reference after reading.
+// Only borrow connections already established by macOS. Retain only the active battery subscription.
 @MainActor
-final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentralManagerDelegate,
+final class BatteryService: NSObject, @preconcurrency CBCentralManagerDelegate,
   @preconcurrency CBPeripheralDelegate
 {
-  @Published private(set) var percent: Int?
+  var onLevel: ((Int) -> Void)?
   private let service = CBUUID(string: "180F")
   private let level = CBUUID(string: "2A19")
   private let identity = CBUUID(string: "180A")
@@ -15,12 +14,23 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
   private var central: CBCentralManager?
   private var candidates = [CBPeripheral]()
   private var current: CBPeripheral?
+  private var subscription: CBCharacteristic?
   private var target: Pad?
   private var unique = false
   private var timeout: Task<Void, Never>?
 
   func read(_ pad: Pad, unique: Bool) {
-    guard CBManager.authorization == .allowedAlways, !pad.product.isEmpty else { return }
+    guard CBManager.authorization == .allowedAlways, !pad.product.isEmpty else {
+      stop()
+      return
+    }
+    if let current, current.state == .connected, let subscription, subscription.isNotifying,
+      target?.id == pad.id, target?.connection == pad.connection
+    {
+      current.readValue(for: subscription)
+      armTimeout()
+      return
+    }
     stop()
     target = pad
     self.unique = unique
@@ -34,7 +44,6 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
     central = nil
     candidates = []
     target = nil
-    percent = nil
   }
 
   private func releasePeripheral() {
@@ -44,6 +53,7 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
       current.delegate = nil
       central?.cancelPeripheralConnection(current)
     }
+    subscription = nil
     current = nil
   }
 
@@ -67,6 +77,11 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
     current = peripheral
     peripheral.delegate = self
     central?.connect(peripheral)
+    armTimeout()
+  }
+
+  private func armTimeout() {
+    timeout?.cancel()
     timeout = Task { [weak self] in
       try? await Task.sleep(for: .seconds(5))
       if !Task.isCancelled { self?.next() }
@@ -104,6 +119,10 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
       next()
       return
     }
+    if expected == level, !characteristic.properties.intersection([.notify, .indicate]).isEmpty {
+      subscription = characteristic
+      peripheral.setNotifyValue(true, for: characteristic)
+    }
     peripheral.readValue(for: characteristic)
   }
 
@@ -122,8 +141,14 @@ final class BatteryService: NSObject, ObservableObject, @preconcurrency CBCentra
       }
       find(service, on: peripheral)
     } else if item.uuid == level {
-      percent = BatteryReading.level(data)
-      releasePeripheral()
+      guard let value = BatteryReading.level(data) else {
+        releasePeripheral()
+        return
+      }
+      timeout?.cancel()
+      timeout = nil
+      onLevel?(value)
+      if subscription == nil { releasePeripheral() }
     }
   }
 }

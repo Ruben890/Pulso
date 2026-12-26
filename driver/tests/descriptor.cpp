@@ -11,6 +11,22 @@ void descriptorTests() {
   malformed.width = 1;
   malformed.offset = UINT32_MAX;
   assert(!malformed.read(Bytes{1}));
+  for (int count : {16, 17, 32, 63, 64}) {
+    auto caps = gip().capabilities();
+    caps.buttons = count;
+    auto parsed = hid::parse(descriptor(caps, true));
+    assert(parsed && parsed->capabilities.buttons == count);
+    ControllerState state{};
+    state.buttons = UINT64_MAX;
+    state.axes[0] = -1234;
+    auto bytes = encode(state, count);
+    assert(bytes.size() == (count > 16 ? 22 : 16));
+    assert(parsed->bits[1] == 8 * (bytes.size() - 1));
+    assert(parsed->fields.at(count - 1).read(bytes) == 1);
+    assert(parsed->fields.at(count + 1).read(bytes) == -1234);
+    if (count == 17)
+      assert(bytes[3] == 1 && !bytes[8]);
+  }
   auto d = descriptor(gip().capabilities());
   auto layout = hid::parse(d);
   auto outputs = hid::parse(descriptor(gip().capabilities(), true));

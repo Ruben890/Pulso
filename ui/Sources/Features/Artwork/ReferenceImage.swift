@@ -39,6 +39,7 @@ extension Glyph {
 }
 
 struct ReferenceImage: View {
+  let pad: Pad
   let model: Glyph
   let angle: Angle
   let compact: Bool
@@ -47,6 +48,7 @@ struct ReferenceImage: View {
   @AppStorage var theme: Data
 
   init(pad: Pad, model: Glyph, angle: Angle, compact: Bool) {
+    self.pad = pad
     self.compact = compact
     self.model = model
     self.angle = angle
@@ -61,7 +63,9 @@ struct ReferenceImage: View {
     if let image = model.reference(
       angle, shell: shell, grip: grip, theme: try? ControllerTheme.decode(theme), compact: compact)
     {
-      Image(nsImage: image).resizable().scaledToFit()
+      Image(nsImage: image).resizable().scaledToFit().overlay {
+        if !compact { RearControls(pad: pad, angle: angle, model: model) }
+      }
     } else {
       Text(localized("Imagen no disponible")).foregroundStyle(.secondary)
     }

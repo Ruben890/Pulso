@@ -15,6 +15,7 @@ int main(int argc, char **argv) try {
     return 2;
   haptics::Session session(argv[1]);
   std::string path = "DevSrvsID:" + std::string(argv[1]);
+  SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_COMBINE_JOY_CONS, "0");
   SDL_SetHint(SDL_HINT_JOYSTICK_MFI, "0");
   SDL_SetHint(SDL_HINT_JOYSTICK_IOKIT, "0");
   if (!SDL_Init(SDL_INIT_JOYSTICK))
@@ -31,6 +32,10 @@ int main(int argc, char **argv) try {
     if (match)
       return 1;
     match = id;
+  }
+  if (!match && argc == 2 && ids) {
+    std::cout << 0;
+    return 0;
   }
   if (!match)
     return 1;

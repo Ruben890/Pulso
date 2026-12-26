@@ -34,7 +34,11 @@ int stalled(libusb_transfer *) { return LIBUSB_ERROR_NOT_FOUND; }
 
 int sent(libusb_transfer *transfer) {
   assert(transfer->buffer[0] == 42);
-  return complete<LIBUSB_TRANSFER_COMPLETED, 8>(transfer);
+  assert(transfer->length == 8 || transfer->length == 3);
+  transfer->actual_length = transfer->length;
+  transfer->status = LIBUSB_TRANSFER_COMPLETED;
+  transfer->callback(transfer);
+  return 0;
 }
 
 std::atomic<bool> submitted{};
@@ -79,6 +83,10 @@ void usbInputTests() {
   buffer[0] = 42;
   InterruptInput output(nullptr, 0x02, buffer, events, {sent, cancel});
   assert(output.read(length, {}) == 0 && length == 8);
+  assert(output.read(length, {}, 3) == 0 && length == 3);
+  assert(output.read(length, {}, 9) == LIBUSB_ERROR_INVALID_PARAM);
+  assert(output.read(length, {}) == 0 && length == 8);
+  assert(input.read(length, {}, 3) == LIBUSB_ERROR_INVALID_PARAM);
   std::weak_ptr<int> retained;
   {
     auto lease = std::make_shared<int>(42);
@@ -86,6 +94,7 @@ void usbInputTests() {
     InterruptInput blocked(nullptr, 0x81, buffer, events, {delayed, stalled}, lease, 1);
     auto start = std::chrono::steady_clock::now();
     assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
+    assert(blocked.retired());
     assert(std::chrono::steady_clock::now() - start < std::chrono::seconds(2));
     assert(blocked.read(length, {}) == LIBUSB_ERROR_IO);
   }

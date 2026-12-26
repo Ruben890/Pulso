@@ -26,6 +26,7 @@ struct LegendView: View {
 }
 
 struct ButtonMap: View {
+  @EnvironmentObject private var hub: Hub
   let pad: Pad
   @Binding var draft: Settings
   @Binding var highlight: Int
@@ -47,6 +48,14 @@ struct ButtonMap: View {
       Text(editable ? localized("Mesa de mapeo") : localized("Botones del mando")).font(
         .title2.bold())
       HelpIcon(.mapping)
+      Spacer()
+      let store = ShortcutStore(pad: pad, profile: hub.profiles.activeName)
+      ShortcutEditor(
+        pad: pad,
+        buttons: Array(0..<pad.buttonCount)
+          + Settings.observedExtraButtons(hub.lab.coverage.buttons).filter { $0 >= pad.buttonCount },
+        names: legends, store: store, showLabel: true
+      ).id(store.key)
     }
     Text(
       editable

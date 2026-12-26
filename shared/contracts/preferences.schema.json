@@ -23,6 +23,13 @@
       "minItems": 8,
       "maxItems": 8,
       "items": { "type": "integer", "minimum": 65, "maximum": 100 }
+    },
+    "extraButtons": {
+      "type": "array",
+      "minItems": 54,
+      "maxItems": 54,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 10, "maximum": 63 }
     }
   }
 }

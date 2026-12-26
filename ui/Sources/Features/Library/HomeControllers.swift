@@ -33,8 +33,8 @@ struct HomeControllers: View {
                   Text(device.isOffline ? localized("Sin conexión") : localized("Conectado"))
                   Text("·")
                   Text(device.isBluetooth ? "Bluetooth" : "USB")
-                  if let level = device.batteryLevel ?? hub.batteryLevels[device.id] {
-                    Text("· \(level)%")
+                  if !device.isOffline {
+                    ControllerBattery(pad: device, compact: true)
                   }
                 }.foregroundStyle(.secondary).font(.callout)
               }

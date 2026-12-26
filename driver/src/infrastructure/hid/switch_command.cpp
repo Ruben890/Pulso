@@ -8,8 +8,14 @@ namespace hid {
 namespace {
 struct Pending {
   nintendo::ResponseWindow window;
+  bool removed{};
   std::array<uint8_t, 512> buffer{};
 };
+
+void removed(void *context, IOReturn, void *) noexcept {
+  static_cast<Pending *>(context)->removed = true;
+  CFRunLoopStop(CFRunLoopGetCurrent());
+}
 
 void response(void *context, IOReturn status, void *, IOHIDReportType type, uint32_t id, uint8_t *data,
               CFIndex length) noexcept {
@@ -47,15 +53,20 @@ void requestSwitch(const Native::Pad &pad, nintendo::Command command, uint8_t va
     throw std::runtime_error("Cannot open Nintendo controller");
   IOHIDDeviceRegisterInputReportCallback(device, pending.buffer.data(), pending.buffer.size(), response,
                                          &pending);
+  IOHIDDeviceRegisterRemovalCallback(device, removed, &pending);
   IOHIDDeviceScheduleWithRunLoop(device, loop, kCFRunLoopDefaultMode);
   // ACK contains the command, but does not echo the output sequence. Drain queued replies first.
   CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.03, false);
   pending.window.arm();
-  auto result = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 1, report->data(), report->size());
+  IOReturn result = kIOReturnNoDevice;
+  if (!pending.removed)
+    result = IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 1, report->data(), report->size());
   if (!result && pending.window.result() == nintendo::Reply::Waiting)
     CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.75, false);
   IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(device, 0);
+  if (pending.removed)
+    throw std::runtime_error("Nintendo controller disconnected");
   if (result || pending.window.result() == nintendo::Reply::Rejected)
     throw std::runtime_error("Nintendo command rejected");
   if (pending.window.result() != nintendo::Reply::Accepted)

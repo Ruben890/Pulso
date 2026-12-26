@@ -41,14 +41,15 @@ int localCompensation(const ControllerIdentity &id) {
   return axisCompensation(id, path);
 }
 
-bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config, bool bluetooth) {
+bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &config, PreferenceRoute route) {
   auto home = std::getenv("HOME");
   auto key = preferenceKey(id);
   if (!home || !key)
     return false;
   auto folder = std::filesystem::path(home) / "Library/Application Support/UDC";
-  if (bluetooth) {
+  if (route != PreferenceRoute::Driver)
     folder /= "Local";
+  if (route == PreferenceRoute::Bluetooth) {
     auto prefix = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
     if (id.serial.empty())
       *key = prefix + "bt-bt-" + id.id;
@@ -82,6 +83,19 @@ bool loadPreferences(const ControllerIdentity &id, ControllerConfiguration &conf
     seen |= 1u << b;
   if (seen != 1023)
     return false;
+  if (json_object_object_get(obj.get(), "extraButtons")) {
+    auto extra = read("extraButtons", 54, 63);
+    if (extra.empty())
+      return false;
+    uint64_t used = 1023;
+    for (auto target : extra) {
+      auto bit = uint64_t{1} << target;
+      if (used & bit)
+        return false;
+      used |= bit;
+    }
+    map.insert(map.end(), extra.begin(), extra.end());
+  }
   auto validated = config.calibration;
   validated.travel = {};
   validated.triggerCurve = ControllerCalibration{}.triggerCurve;

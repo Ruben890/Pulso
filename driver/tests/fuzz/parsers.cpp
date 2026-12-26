@@ -14,9 +14,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (auto &array : layout->arrays)
       (void)array.visit(bytes, [](uint32_t) {});
   }
-  for (auto model : {sony::Family::DualSense, sony::Family::DualShock4, sony::Family::DualShock3})
+  for (auto model : {sony::Family::DualSense, sony::Family::DualSenseEdge, sony::Family::DualShock4,
+                     sony::Family::DualShock3})
     (void)sony::decode(model, sony::Link::USB, bytes);
   (void)sony::bluetooth(sony::Family::DualSense, bytes);
+  (void)sony::bluetooth(sony::Family::DualSenseEdge, bytes);
   (void)sony::bluetooth(sony::Family::DualShock4, bytes);
   (void)nintendo::decode(nintendo::Model::Pro, bytes);
   xboxreceiver::Slot slot;

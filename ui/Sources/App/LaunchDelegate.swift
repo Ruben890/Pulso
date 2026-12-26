@@ -1,8 +1,10 @@
 import SwiftUI
 
-@MainActor final class LaunchDelegate: NSObject, NSApplicationDelegate {
+@MainActor final class LaunchDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private let panel = NSPopover()
+  private var outsideClicks: Any?
+  private var localClicks: Any?
   private var show: OpenWindowAction?
   private let hub: Hub
 
@@ -34,6 +36,7 @@ import SwiftUI
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
     panel.behavior = .transient
+    panel.delegate = self
     // SwiftUI handles reopen events before forwarding them to the adapted delegate.
     DispatchQueue.main.async {
       NSAppleEventManager.shared().setEventHandler(
@@ -69,6 +72,27 @@ import SwiftUI
     } else {
       present(.library)
     }
+  }
+
+  func popoverDidShow(_ notification: Notification) {
+    let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+    outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+      self?.panel.performClose(nil)
+    }
+    localClicks = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+      guard let self, let window = panel.contentViewController?.view.window,
+        event.window !== window, event.window !== statusItem.button?.window
+      else { return event }
+      panel.performClose(nil)
+      return event
+    }
+  }
+
+  func popoverWillClose(_ notification: Notification) {
+    if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+    if let localClicks { NSEvent.removeMonitor(localClicks) }
+    outsideClicks = nil
+    localClicks = nil
   }
 
   private func present(_ screen: Screen) {
