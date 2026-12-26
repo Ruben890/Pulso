@@ -1,7 +1,7 @@
 #include "bridge.hpp"
 #include <stdexcept>
 
-Bytes descriptor(ControllerCapabilities c) {
+Bytes descriptor(ControllerCapabilities c, bool vibration) {
   if (c.buttons < 1 || c.buttons > 16 || c.axes != 4 || c.triggers != 2 || !c.hat)
     throw std::invalid_argument("Unsupported HID layout");
   uint8_t n = c.buttons;
@@ -12,6 +12,12 @@ Bytes descriptor(ControllerCapabilities c) {
   b.insert(b.end(), {5,  1,   9, 57,  37, 7, 53, 0, 70, 59, 1,  101, 20,  117, 4,   149, 1,   129, 66,  129,
                      3,  101, 0, 69,  0,  9, 48, 9, 49, 9,  51, 9,   52,  22,  0,   128, 38,  255, 127, 117,
                      16, 149, 4, 129, 2,  9, 50, 9, 53, 21, 0,  38,  255, 3,   149, 2,   129, 2,   192});
+  if (vibration) {
+    b.pop_back();
+    // Vendor page, report 2: left and right percentages, duration in GIP ticks.
+    b.insert(b.end(), {6, 0,   255, 133, 2, 9, 1, 9,  2,  21,  0, 37,  100, 117,
+                       8, 149, 2,   145, 2, 9, 3, 37, 50, 149, 1, 145, 2,   192});
+  }
   return b;
 }
 

@@ -6,6 +6,10 @@
 Publisher::~Publisher() { stop(); }
 
 void Publisher::stop() noexcept {
+  if (router) {
+    router->close();
+    router.reset();
+  }
   if (device) {
     try {
       send({});
@@ -18,10 +22,11 @@ void Publisher::stop() noexcept {
   }
 }
 
-void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c) {
+void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c, bool vibration) {
   if (device)
     throw std::logic_error("Already publishing");
-  auto b = descriptor(c);
+  auto b = descriptor(c, vibration);
+  auto output = vibration ? std::make_shared<hid::OutputRouter>() : nullptr;
   auto dict =
       CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
   if (!dict)
@@ -48,6 +53,19 @@ void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c) {
   if (!device)
     throw std::runtime_error(
         "IOHIDUserDevice creation failed. Check com.apple.developer.hid.virtual.device entitlement");
+  if (output) {
+    router = output;
+    IOHIDUserDeviceRegisterSetReportBlock(
+        device, ^IOReturn(IOHIDReportType type, uint32_t id, const uint8_t *bytes, CFIndex length) {
+          if (type != kIOHIDReportTypeOutput || !bytes || length != 4)
+            return kIOReturnBadArgument;
+          try {
+            return output->submit(id, {bytes, 4}) ? kIOReturnSuccess : kIOReturnNotPermitted;
+          } catch (...) {
+            return kIOReturnError;
+          }
+        });
+  }
   IOHIDUserDeviceSetDispatchQueue(device, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0));
   IOHIDUserDeviceActivate(device);
 }

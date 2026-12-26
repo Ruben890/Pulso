@@ -16,6 +16,15 @@ void publicationTests() {
   } catch (const std::logic_error &) {
     assert(!publisher.active());
   }
+  hid::OutputRouter router;
+  auto now = std::chrono::steady_clock::now();
+  Bytes command{2, 10, 20, 5};
+  assert(!router.submit(1, command, now) && !router.submit(2, Bytes{2, 101, 1, 5}, now));
+  assert(!router.submit(2, Bytes{2, 1, 1, 0}, now) && !router.submit(2, Bytes{2}, now));
+  assert(router.submit(2, command, now) && !router.submit(2, command, now));
+  assert(router.take()->right == 20 && !router.take());
+  router.close();
+  assert(!router.submit(2, command, now + std::chrono::seconds(1)));
   ControllerDescriptor d;
   d.approved = true;
   assert(selectHidRoute(d, VirtualProfile::Automatic, false) == HidRoute::Permission);

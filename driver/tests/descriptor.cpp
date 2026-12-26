@@ -13,6 +13,8 @@ void descriptorTests() {
   assert(!malformed.read(Bytes{1}));
   auto d = descriptor(gip().capabilities());
   auto layout = hid::parse(d);
+  auto outputs = hid::parse(descriptor(gip().capabilities(), true));
+  assert(layout && outputs && outputs->bits == layout->bits);
   assert(layout && layout->capabilities.buttons == 10 && layout->capabilities.axes == 6 &&
          layout->capabilities.hat);
   ControllerState s;

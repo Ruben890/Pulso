@@ -5,3 +5,7 @@ Automatic conserva la ruta física detectada y evita repetir una publicación ge
 SDLCompatible y AppleGameControllerCompatible devuelven Unavailable hasta verificar una identidad, descriptor, mapeo y reportes coherentes. No se anuncian como Xbox Bluetooth, DualShock o DualSense. Un dispositivo visible en IOKit puede carecer de perfil para GameController. Probar por separado con make probes y controllerctl virtual status. El laboratorio de SDL virtual no pasa por IOHIDUserDevice.
 
 El publicador es de propietario único. stop es idempotente e intenta neutralizar antes de cancelar. El reporte de entrada ocupa 16 bytes fijos. Las pruebas sin dispositivo cubren el envío inactivo y el formato. Falta verificar la retirada real.
+
+## Salida experimental
+
+Solo en Serve para PowerA 20D6:200C, con publicación autorizada y PULSO_GIP_HID_OUTPUT=1. Desactivada por defecto. Reporte Output de proveedor de cuatro bytes incluido ID 2, porcentajes izquierdo y derecho (0–100) y duración GIP (1–50, o cero para parar). Se acepta como máximo uno cada 20 ms y solo se conserva el último. La sesión reconstruye GIP y solicita parada al cerrar. No equivale a force feedback estándar. Pendientes validación del callback de macOS y prueba física.

@@ -30,9 +30,15 @@ pid_t authorizedWriter() {
 struct Session {
   libusb_device_handle *h{};
   int claimed = -1;
+  uint8_t stopEndpoint{};
 
   ~Session() {
     if (h) {
+      if (stopEndpoint) {
+        uint8_t stop[]{9, 0, 1, 9, 0, 3, 0, 0, 0, 0, 0, 0, 0};
+        int sent{};
+        libusb_interrupt_transfer(h, stopEndpoint, stop, sizeof stop, &sent, 100);
+      }
       if (claimed >= 0)
         libusb_release_interface(h, claimed);
       libusb_close(h);
@@ -121,6 +127,10 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     }
   }
   Publisher publisher;
+  const auto output = std::getenv("PULSO_GIP_HID_OUTPUT");
+  const bool vibration = mode == Mode::Serve && useGip && i.out && output &&
+                         std::string_view(output) == "1" && v.d.identity.vid == 0x20d6 &&
+                         v.d.identity.pid == 0x200c;
   PreferenceReload reload;
   if (useGip && (mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share))
     reload.start(v.d.identity, v.d.config);
@@ -148,6 +158,12 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     int r = input.read(n, stop);
     if (stop.stop_requested())
       return;
+    if (vibration && (r == 0 || r == LIBUSB_ERROR_TIMEOUT)) {
+      if (auto request = publisher.take()) {
+        session.stopEndpoint = i.out;
+        session.write(i, engine.rumble(request->left, request->right, request->duration));
+      }
+    }
     if (r == LIBUSB_ERROR_TIMEOUT)
       continue;
     check(r);
@@ -188,7 +204,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     }
     if (mode == Mode::Serve) {
       if (!publisher.active())
-        publisher.start(v.d.identity, a->capabilities());
+        publisher.start(v.d.identity, a->capabilities(), vibration);
       publisher.send(*s);
       if (server)
         server->publish({b.data(), size_t(n)}, &*s);
