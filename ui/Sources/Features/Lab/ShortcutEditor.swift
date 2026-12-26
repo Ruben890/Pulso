@@ -6,6 +6,7 @@ struct ShortcutEditor: View {
   let buttons: [Int]
   let names: [ButtonLegend]
   let store: ShortcutStore
+  var showLabel = false
   @State private var showing = false
   @State private var draft = ShortcutRule()
   @State private var rules = [ShortcutRule]()
@@ -30,17 +31,25 @@ struct ShortcutEditor: View {
       rules = store.load()
       showing = true
     } label: {
-      Image(systemName: "command")
+      if showLabel {
+        Label(localized("Atajos"), systemImage: "command")
+      } else {
+        Image(systemName: "command")
+      }
     }.buttonStyle(.borderless).help(localized("Atajos")).accessibilityLabel(localized("Atajos"))
       .popover(isPresented: $showing) {
         ScrollView {
           VStack(alignment: .leading, spacing: 12) {
             Text(localized("Atajos")).font(.title2.bold())
             Text(hub.profiles.activeName ?? pad.title).font(.headline)
-            Text(
-              localized(
-                "Solo durante la prueba visible. El juego conserva las entradas originales.")
-            ).foregroundStyle(.secondary)
+            BackgroundShortcutOptions(pad: pad)
+            if !pad.rearControls.isEmpty {
+              Text(
+                localized(
+                  "Pulsa cada botón trasero en Probar. Si se ilumina A, elige A. El atajo responderá a ambos botones."
+                )
+              ).font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(rules) { rule in
               HStack {
                 VStack(alignment: .leading) {

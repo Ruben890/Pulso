@@ -7,6 +7,7 @@ import Foundation
     transportTests()
     try shortcutTests()
     shortcutStoreTests()
+    shortcutScopeTests()
     universalTransportTests()
     chargeSessionTests()
     inventoryTests()

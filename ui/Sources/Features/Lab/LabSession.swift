@@ -38,6 +38,18 @@ import SwiftUI
   var prepare: (Pad) async -> Void = { _ in }
   private var connection: Task<Void, Never>?
   private var reader: Process?
+  var backgroundOnly = false
+  var allowBackground = false
+  var suspended = false
+  var beforeStart: (Pad) -> Void = { _ in }
+  var afterStop: () -> Void = {}
+
+  func matches(_ device: Pad) -> Bool {
+    (starting || active) && current?.id == device.id && current?.connection == device.connection
+      && current?.vid == device.vid && current?.pid == device.pid
+      && current?.medium == device.medium
+  }
+
   private var current: Pad?
   private var last = Date()
   private var measuring: Date?
@@ -104,13 +116,14 @@ import SwiftUI
   }
 
   func result(_ text: String) {
-    guard let current else { return }
+    guard !backgroundOnly, let current else { return }
     recorded = true
     message = text
     UserDefaults.standard.set(text, forKey: current.labKey)
   }
 
   func stop() {
+    let wasReading = active || starting
     shortcuts.reset()
     interruptedAt = .distantPast
     calibration = nil
@@ -136,6 +149,7 @@ import SwiftUI
     starting = false
     active = false
     measuring = nil
+    if wasReading { afterStop() }
   }
 
   func reset() {
@@ -179,7 +193,10 @@ import SwiftUI
       active = true
     }
     last = Date()
-    if visible { shortcuts.read(value.buttons) }
+    if !suspended && (allowBackground || backgroundOnly || (visible && NSApp.isActive)) {
+      shortcuts.read(value.buttons)
+    }
+    if backgroundOnly { return }
     let previous = pending ?? sample
     var measured = value
     if let raw = value.sensors {
@@ -214,6 +231,7 @@ import SwiftUI
 
   func start(_ pad: Pad) {
     stop()
+    beforeStart(pad)
     recorded = false
     progress = LabCoverage()
     current = pad
@@ -291,7 +309,8 @@ import SwiftUI
           progress.resetTiming()
           if visible { coverage = progress }
         }
-        if sample == nil && pending == nil && Date().timeIntervalSince(last) > 6 {
+        if !backgroundOnly && sample == nil && pending == nil && Date().timeIntervalSince(last) > 6
+        {
           fail(localized("Sin reportes · mueve el mando y repite"))
         }
       }

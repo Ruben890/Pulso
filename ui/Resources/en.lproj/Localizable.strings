@@ -515,3 +515,8 @@
 "Trasero derecho" = "Right rear";
 "Micrófono" = "Microphone";
 "Panel táctil" = "Touchpad";
+"Atajos en segundo plano" = "Background shortcuts";
+"Todas las aplicaciones" = "All applications";
+"Aplicación no disponible" = "Application unavailable";
+"Mantén Pulso abierto. El juego conserva los botones originales. El centrado solo funciona en el laboratorio." = "Keep Pulso open. Games still receive the original buttons. Recentering only works in the lab.";
+"Pulsa cada botón trasero en Probar. Si se ilumina A, elige A. El atajo responderá a ambos botones." = "Press each rear button in Test. If A lights up, choose A. The shortcut will respond to both buttons.";

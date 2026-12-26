@@ -54,10 +54,11 @@ import Foundation
 extension Hub {
   func configureShortcuts() {
     lab.shortcuts.configure(ShortcutStore(pad: pad, profile: profiles.activeName).load())
+    backgroundShortcuts.sync(reset: true)
   }
 
   func performShortcut(_ action: ShortcutAction) {
-    guard active, lab.active, !saving, !invalid else { return }
+    guard active, !saving, !invalid else { return }
     switch action {
     case .recenter: lab.recenter()
     case .vibration:
@@ -65,12 +66,8 @@ extension Hub {
       updated.vibrationEnabled = updated.vibrationEnabled == false
       save(updated, profiles: profiles)
     case .nextProfile, .previousProfile:
-      let names = profiles.names
-      guard names.count > 1, let active = profiles.activeName,
-        let index = names.firstIndex(of: active)
-      else { return }
-      let offset = action == .nextProfile ? 1 : names.count - 1
-      activateProfile(names[(index + offset) % names.count])
+      guard let name = profiles.adjacent(action) else { return }
+      activateProfile(name)
     }
     lab.message = localized(action.rawValue)
   }

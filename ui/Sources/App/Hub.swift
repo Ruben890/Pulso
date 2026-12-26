@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor final class Hub: ObservableObject {
   let loginItem = LoginItem()
   let apps = AppLauncher()
+  let backgroundShortcuts = BackgroundShortcuts()
   private let sharedReader = SharedReader()
   @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
     didSet { UserDefaults.standard.set(temporary, forKey: "usbTemporary") }
@@ -133,6 +134,7 @@ import SwiftUI
     didSet {
       UserDefaults.standard.set(enabled, forKey: "scan")
       listen()
+      backgroundShortcuts.sync(reset: true)
       if enabled {
         if authorized && service == nil
           && UserDefaults.standard.bool(forKey: "hid")
@@ -224,6 +226,7 @@ import SwiftUI
       }
       return true
     }
+    backgroundShortcuts.attach(self)
     lab.shortcuts.perform = { [weak self] action in self?.performShortcut(action) }
     lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in
@@ -303,6 +306,7 @@ import SwiftUI
     scanning = true
     defer {
       scanning = false
+      backgroundShortcuts.sync()
       if rescan {
         rescan = false
         Task { await refresh() }
