@@ -5,6 +5,7 @@
 #include "domain/protocol/switch.hpp"
 #include "features/calibration/reload.hpp"
 #include "infrastructure/usb/lab.hpp"
+#include "switch_command.hpp"
 #include <chrono>
 #include <stdexcept>
 
@@ -23,6 +24,7 @@ struct Session {
   std::array<uint8_t, 8193> prefixed{};
   unsigned samples{};
   bool removed{};
+  nintendo::Imu imu{};
 };
 
 void stop(void *context, IOReturn, void *) {
@@ -47,12 +49,14 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
     if (session.switchModel != nintendo::Model::Other && id == 0x30 && report.size() == 49) {
       if (auto reading = nintendo::decode(session.switchModel, report)) {
         state = reading->input;
-        const auto &sample = reading->motion.back();
-        auto layout =
-            session.switchModel == nintendo::Model::Right ? motion::Layout::Right : motion::Layout::Rotated;
-        sensors = motion::normalize(sample.rotation, sample.acceleration, layout);
-        if (reading->battery)
-          sensors->battery = int(*reading->battery);
+        if (session.mode == Capture::Lab) {
+          session.reload.apply(session.config);
+          const auto output = calibrated(*state, session.config);
+          for (const auto &frame :
+               session.imu.process(session.switchModel, *reading, LabStream::timeMicros()))
+            session.stream.send(*state, output, frame.reading, frame.micros);
+          return;
+        }
       }
     } else if (session.family != sony::Family::Other &&
                (id == 17 || id == 49 ||
@@ -113,6 +117,7 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
                   nintendo::model(pad.vid, pad.pid)};
   ControllerIdentity identity{pad.vid, pad.pid, registry, "", "", pad.serial};
   if (mode == Capture::Lab) {
+    session.imu.calibration = factoryScale(pad);
     const auto route = pad.bluetooth ? PreferenceRoute::Bluetooth : PreferenceRoute::NativeUSB;
     if (!pad.bluetooth) {
       identity.serial.clear();

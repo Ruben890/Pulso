@@ -42,8 +42,14 @@ int execute(const Args &args) {
     Native().status(args.front() == "virtual");
     return 0;
   }
-  if (args.size() == 3 && args[0] == "joycon-lab") {
-    hid::joyConLab(args[1], args[2]);
+  if ((args.size() == 3 || args.size() == 4) && args[0] == "joycon-lab") {
+    using Source = nintendo::Source;
+    static const std::map<std::string, Source> choices{
+        {"left", Source::Left}, {"right", Source::Right}, {"rigid", Source::Rigid}};
+    auto choice = choices.find(args.size() == 4 ? args[3] : "right");
+    if (choice == choices.end())
+      throw std::invalid_argument("Invalid motion source");
+    hid::joyConLab(args[1], args[2], choice->second);
     return 0;
   }
   if ((args.size() == 3 || (args.size() == 9 && args[1] == "pulse")) && args[0] == "bluetooth") {
@@ -252,7 +258,7 @@ int execute(const Args &args) {
   }
   throw std::runtime_error(
       "Usage: controllerctl bluetooth pulse REGISTRY_ID | benchmark | signing status | transport | protocol "
-      "| joycon-lab LEFT_ID RIGHT_ID "
+      "| joycon-lab LEFT_ID RIGHT_ID [left|right|rigid] "
       "| doctor | permissions | export-diagnostics | "
       "devices [--all] [--json --identified "
       "--bluetooth] | "

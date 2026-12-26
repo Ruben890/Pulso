@@ -15,9 +15,15 @@ class LabStream {
   }
 
 public:
+  static int64_t timeMicros() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now().time_since_epoch()).count();
+  }
+
   void send(const ControllerState &raw, const ControllerState &output,
-            const std::optional<motion::Reading> &sensors = {}) {
-    auto now = Clock::now();
+            const std::optional<motion::Reading> &sensors = {}, int64_t timestamp = 0) {
+    auto now = timestamp ? Clock::time_point(std::chrono::microseconds(timestamp)) : Clock::now();
+    if (now <= last)
+      now = last + std::chrono::microseconds(1);
     auto micros = std::chrono::duration_cast<std::chrono::microseconds>(now - last).count();
     std::cout << 1 << ' ' << (last == Clock::time_point{} ? 0 : micros);
     emit(raw);

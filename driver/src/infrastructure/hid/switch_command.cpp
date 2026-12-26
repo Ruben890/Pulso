@@ -8,6 +8,7 @@ namespace hid {
 namespace {
 struct Pending {
   nintendo::ResponseWindow window;
+  std::optional<nintendo::Calibration> scale{};
   bool removed{};
   std::array<uint8_t, 512> buffer{};
 };
@@ -24,12 +25,18 @@ void response(void *context, IOReturn status, void *, IOHIDReportType type, uint
   auto &pending = *static_cast<Pending *>(context);
   std::array<uint8_t, 49> packet{0x21};
   std::copy_n(data, length, packet.end() - length);
-  if (pending.window.receive(packet))
+  if (packet[14] == uint8_t(nintendo::Command::Factory) && (packet[13] & 128) &&
+      !nintendo::Calibration::factory(packet))
+    return;
+  if (pending.window.receive(packet)) {
+    pending.scale = nintendo::Calibration::factory(packet);
     CFRunLoopStop(CFRunLoopGetCurrent());
+  }
 }
 } // namespace
 
-void requestSwitch(const Native::Pad &pad, nintendo::Command command, uint8_t value) {
+std::optional<nintendo::Calibration> requestSwitch(const Native::Pad &pad, nintendo::Command command,
+                                                   uint8_t value) {
   auto model = nintendo::model(pad.vid, pad.pid);
   auto id = json_object_object_get(pad.info.get(), "registryID");
   if (!id)
@@ -71,5 +78,18 @@ void requestSwitch(const Native::Pad &pad, nintendo::Command command, uint8_t va
     throw std::runtime_error("Nintendo command rejected");
   if (pending.window.result() != nintendo::Reply::Accepted)
     throw std::runtime_error("Nintendo command not acknowledged");
+  return pending.scale;
+}
+
+nintendo::Calibration factoryScale(const Native::Pad &pad) noexcept {
+  if (pad.bluetooth && !pad.published && nintendo::model(pad.vid, pad.pid) != nintendo::Model::Other) {
+    try {
+      if (auto scale = requestSwitch(pad, nintendo::Command::Factory, 0x20))
+        return *scale;
+    } catch (const std::exception &) {
+      // A busy command channel must not disable passive input.
+    }
+  }
+  return {};
 }
 } // namespace hid
