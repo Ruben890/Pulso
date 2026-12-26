@@ -20,3 +20,16 @@ La evidencia se registra por modelo y transporte. Las pruebas de IOHID no acredi
 | Navegadores                                    | Gamepad API                         | Pendiente en cada navegador                                                                                                       |
 
 El adaptador libusb solo aplica a programas que admitan cargarlo. La prueba de SDL3 comprueba la entrega de entradas dentro del proceso de prueba. El reconocimiento por macOS y por cada juego se comprueba por separado.
+
+## Comprobaciones de consolidación
+
+macOS 27.3 arm64. Un Microsoft Xbox Wireless Controller 045E:0B13 por Bluetooth LE. Firmware sin identificar. IOHID enumeró una interfaz. La lectura de centro devolvió 93 muestras de cuatro ejes sin escribir preferencias. GameController enumeró uno, SDL2 y SDL3 enumeraron uno cada uno como gamepad. La prueba de creación virtual CoreHID fue rechazada. No se probó una segunda unidad en esta ejecución.
+
+| Familia                          | Evidencia nueva                                        | Sin validar en esta ejecución                                            |
+| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Xbox BLE                         | Enumeración y lectura física de ejes                   | Botones, gatillos, cruceta, batería, desconexión, reconexión y vibración |
+| Sony 054C:05C4, 09CC, 0CE6, 0DF2 | Vectores DS4 y DualSense, incluidos reportes corruptos | Entrada física, sensores, panel táctil y salidas                         |
+| Xbox 360 cableado                | Codificación de LED y motores                          | Transferencia, inicialización y recepción física                         |
+| PowerA 20D6:200C                 | Validación del reporte virtual experimental            | Autorización, vibración y parada física                                  |
+
+Para cada modelo registrar firmware, versión del sistema, interfaz y controles. Repetir con dos unidades del mismo modelo. Asignar radios y mapas distintos, invertir el orden de reconexión y comprobar que cada perfil conserva su unidad. Registrar por separado Steam, Ryujinx, RPCS3, RetroArch, PCSX2 y navegador. En cada consumidor comprobar un único dispositivo por mando, movimiento, neutralidad al desconectar, restauración tras suspensión y ausencia de entradas dobles. Todos estos juegos y Gamepad API quedan pendientes en esta ronda.
