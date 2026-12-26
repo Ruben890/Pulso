@@ -524,3 +524,14 @@
 "Detectar botones" = "Record buttons";
 "Pulsa los botones del mando y termina la captura." = "Press the buttons on your controller and finish recording.";
 "Pausar o reanudar movimiento por stick" = "Pause or resume stick motion";
+"Última coincidencia" = "Last match";
+"Transferir atajos e historial" = "Transfer shortcuts and history";
+"Copiar atajos del perfil" = "Copy profile shortcuts";
+"Pegar atajos…" = "Paste shortcuts…";
+"Copiar historial" = "Copy history";
+"Borrar historial" = "Clear history";
+"¿Reemplazar los atajos de este perfil?" = "Replace shortcuts for this profile?";
+"Reemplazar" = "Replace";
+"Los atajos copiados no son válidos." = "The copied shortcuts are invalid.";
+"Aceptar" = "OK";
+"Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas." = "Shares buttons with another shortcut. Priority only resolves simultaneous matches.";

@@ -524,3 +524,14 @@
 "Detectar botones" = "Detectar botones";
 "Pulsa los botones del mando y termina la captura." = "Pulsa los botones del mando y termina la captura.";
 "Pausar o reanudar movimiento por stick" = "Pausar o reanudar movimiento por stick";
+"Última coincidencia" = "Última coincidencia";
+"Transferir atajos e historial" = "Transferir atajos e historial";
+"Copiar atajos del perfil" = "Copiar atajos del perfil";
+"Pegar atajos…" = "Pegar atajos…";
+"Copiar historial" = "Copiar historial";
+"Borrar historial" = "Borrar historial";
+"¿Reemplazar los atajos de este perfil?" = "¿Reemplazar los atajos de este perfil?";
+"Reemplazar" = "Reemplazar";
+"Los atajos copiados no son válidos." = "Los atajos copiados no son válidos.";
+"Aceptar" = "Aceptar";
+"Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas." = "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas.";

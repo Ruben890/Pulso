@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor final class Hub: ObservableObject {
   let loginItem = LoginItem()
   let apps = AppLauncher()
+  @Published var shortcutHistory = ShortcutHistory()
   let backgroundShortcuts = BackgroundShortcuts()
   private let sharedReader = SharedReader()
   @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
@@ -260,6 +261,7 @@ import SwiftUI
       switching?.cancel()
     }
     lab.reset()
+    if selected != id { shortcutHistory = ShortcutHistory() }
     defer { configureShortcuts() }
     selected = id
     invalid = false

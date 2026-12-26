@@ -45,6 +45,7 @@ struct ShortcutEditor: View {
             Text(localized("Atajos")).font(.title2.bold())
             Text(hub.profiles.activeName ?? pad.title).font(.headline)
             BackgroundShortcutOptions(pad: pad)
+            ShortcutTools(rules: rules, apply: save).disabled(recording)
             if !pad.rearControls.isEmpty {
               Text(
                 localized(
@@ -111,6 +112,12 @@ struct ShortcutEditor: View {
             Toggle(localized("Excluir otros atajos simultáneos"), isOn: $draft.exclusive)
             if rules.contains(where: { $0.id != draft.id && $0.conflicts(with: draft) }) {
               Text(localized("Esta combinación ya está asignada.")).foregroundStyle(.orange)
+            } else if rules.contains(where: { draft.overlaps($0) }) {
+              Text(
+                localized(
+                  "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas."
+                )
+              ).font(.caption).foregroundStyle(.orange)
             }
             Button(localized("Guardar atajo")) {
               save(rules.filter { $0.id != draft.id } + [draft])

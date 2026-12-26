@@ -10,6 +10,7 @@ import Foundation
     shortcutScopeTests()
     try motionShortcutTests()
     try await shortcutSessionTests()
+    try shortcutArchiveTests()
     universalTransportTests()
     chargeSessionTests()
     inventoryTests()

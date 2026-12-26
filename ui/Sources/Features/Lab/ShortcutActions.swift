@@ -6,6 +6,7 @@ extension Hub {
 
   func performShortcut(_ action: ShortcutAction) {
     guard active, !saving, !invalid else { return }
+    shortcutHistory.record(action)
     switch action {
     case .toggleMotion: apps.toggleMotion(pad)
     case .recenter: lab.recenter()

@@ -10,14 +10,13 @@ struct ShortcutStore {
   func load(from defaults: UserDefaults = .standard) -> [ShortcutRule] {
     guard let data = defaults.data(forKey: key), data.count <= 32768,
       let rules = try? JSONDecoder().decode([ShortcutRule].self, from: data),
-      rules.count <= 24, rules.allSatisfy({ $0.valid }),
-      Set(rules.map { $0.id }).count == rules.count
+      ShortcutArchive.valid(rules)
     else { return [] }
     return rules
   }
 
   func save(_ rules: [ShortcutRule], in defaults: UserDefaults = .standard) {
-    guard rules.count <= 24, rules.allSatisfy({ $0.valid }),
+    guard ShortcutArchive.valid(rules),
       let data = try? JSONEncoder().encode(rules)
     else { return }
     defaults.set(data, forKey: key)
