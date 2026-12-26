@@ -5,17 +5,20 @@ struct AddController: View {
   let save: (ControllerDesign) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var editedName: String?
-  @State private var usbNames: [String: String] = [:]
+  @State private var deviceNames: [String: String] = [:]
+
+  @State private var bluetooth = false
+  private var connectedDevices: [Pad] { hub.available }
 
   private var suggestedName: String {
-    if hub.available.count == 1, let device = hub.available.first {
-      return usbNames[device.id] ?? device.title
+    if connectedDevices.count == 1, let device = connectedDevices.first {
+      return deviceNames[device.id] ?? device.title
     }
     return model?.label ?? ""
   }
 
-  private func usbName(_ device: Pad) -> Binding<String> {
-    Binding(get: { usbNames[device.id] ?? device.title }, set: { usbNames[device.id] = $0 })
+  private func deviceName(_ device: Pad) -> Binding<String> {
+    Binding(get: { deviceNames[device.id] ?? device.title }, set: { deviceNames[device.id] = $0 })
   }
 
   @State private var model: Glyph?
@@ -32,23 +35,27 @@ struct AddController: View {
       $0.design.name.localizedCaseInsensitiveCompare(design.name) == .orderedSame
     }
     VStack(alignment: .leading, spacing: 16) {
-      Text(localized("Añadir mando")).font(.title.bold())
-      Text(localized("Detectados por USB")).font(.headline)
-      if hub.available.isEmpty {
+      HStack {
+        Text(localized("Añadir mando")).font(.title.bold())
+        Spacer()
+        Button(localized("Buscar por Bluetooth")) { bluetooth = true }
+      }
+      Text(localized("Mandos conectados")).font(.headline)
+      if connectedDevices.isEmpty {
         Text(localized("No hay mandos nuevos conectados.")).foregroundStyle(.secondary)
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 14) {
-            ForEach(hub.available) { device in
+            ForEach(connectedDevices) { device in
               VStack(alignment: .leading, spacing: 6) {
-                Label(device.brand ?? localized("Mando USB"), systemImage: "gamecontroller").font(
+                Label(device.isBluetooth ? "Bluetooth" : "USB", systemImage: "gamecontroller").font(
                   .headline)
                 HStack(spacing: 12) {
-                  TextField(localized("Nombre"), text: usbName(device))
+                  TextField(localized("Nombre"), text: deviceName(device))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(localized("Nombre") + " · " + device.title)
                   Button {
-                    hub.register(device, name: usbName(device).wrappedValue)
+                    hub.register(device, name: deviceName(device).wrappedValue)
                   } label: {
                     Text(localized("Añadir")).frame(minWidth: 64)
                   }.buttonStyle(.borderedProminent)
@@ -56,7 +63,7 @@ struct AddController: View {
               }
             }
           }.padding(.vertical, 4)
-        }.scrollClipDisabled().frame(height: min(204, CGFloat(hub.available.count) * 68))
+        }.scrollClipDisabled().frame(height: min(204, CGFloat(connectedDevices.count) * 68))
       }
       Notice()
       Divider()
@@ -96,5 +103,6 @@ struct AddController: View {
         }.keyboardShortcut(.defaultAction).disabled(model == nil || duplicate || !design.valid)
       }
     }.padding(24).frame(width: 540)
+      .sheet(isPresented: $bluetooth) { BluetoothPanel() }
   }
 }

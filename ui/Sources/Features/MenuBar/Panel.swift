@@ -15,6 +15,13 @@ struct Panel: View {
         }
         Spacer()
         Button {
+          hub.addingController = true
+          open(.library)
+        } label: {
+          Label(localized("Añadir mando"), systemImage: "plus")
+        }.buttonStyle(.plain)
+
+        Button {
           hub.lab.stop()
           hub.stop()
           NSApp.terminate(nil)

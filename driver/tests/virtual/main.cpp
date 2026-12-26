@@ -1,7 +1,10 @@
+#include "reentry.hpp"
 #include "virtual_pad.hpp"
 #include <algorithm>
 #include <chrono>
+#include <ctime>
 #include <iostream>
+#include <sys/resource.h>
 
 namespace simulation {
 template <int players> void simulate() {
@@ -11,6 +14,8 @@ template <int players> void simulate() {
     pads[i] = std::make_unique<VirtualPad>((uint64_t(getpid()) << 32) + i + 1);
   using Clock = std::chrono::steady_clock;
   std::array<double, rounds> elapsed{};
+  auto startTime = Clock::now();
+  auto cpu = std::clock();
   for (int tick = 0; tick < rounds; tick++) {
     const auto start = Clock::now();
     for (int i = 0; i < players; i++) {
@@ -30,9 +35,15 @@ template <int players> void simulate() {
       pads[i]->check(states[i]);
     elapsed[tick] = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
   }
+  auto seconds = std::chrono::duration<double>(Clock::now() - startTime).count();
+  auto cpuSeconds = double(std::clock() - cpu) / CLOCKS_PER_SEC;
+  rusage usage{};
+  assert(getrusage(RUSAGE_SELF, &usage) == 0);
   std::sort(elapsed.begin(), elapsed.end());
   std::cout << "SDL3 batch " << players << " (us) median " << elapsed[rounds / 2] << " p95 "
-            << elapsed[rounds * 95 / 100] << '\n';
+            << elapsed[rounds * 95 / 100] << " p99 " << elapsed[rounds * 99 / 100] << " jitter_p95_p50_us "
+            << elapsed[rounds * 95 / 100] - elapsed[rounds / 2] << " reports_s " << players * rounds / seconds
+            << " CPU_percent " << 100 * cpuSeconds / seconds << " peak_RSS_bytes " << usage.ru_maxrss << '\n';
   pads[0].reset();
   SDL_UpdateGamepads();
   for (int i = 1; i < players; i++) {
@@ -46,8 +57,12 @@ int main() {
   using namespace simulation;
   SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
   assert(SDL_Init(SDL_INIT_GAMEPAD));
+  reentryTest();
+  simulate<1>();
+  simulate<2>();
   simulate<4>();
   simulate<6>();
+  simulate<8>();
   SDL_Quit();
-  std::cout << "4 and 6 virtual pads, " << rounds * 10 << " reports, isolation and disconnect passed\n";
+  std::cout << "1/2/4/6/8 virtual pads, " << rounds * 21 << " reports, isolation and disconnect passed\n";
 }

@@ -13,9 +13,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: brew install libusb json-c
+      - run: brew install libusb json-c cmake ninja
       - name: Ejecutar pruebas
-        run: make -j4 test BREW="$(brew --prefix)"
+        run: make -j4 test bluetooth-game-test BREW="$(brew --prefix)"
       - name: Compilar Pulso
         run: make -j4 pulso BREW="$(brew --prefix)"
       - name: Verificar y empaquetar la app
@@ -37,3 +37,32 @@ jobs:
             build/Pulso-*.zip
             build/Pulso-*.zip.sha256
           if-no-files-found: error
+  sanitize:
+    runs-on: macos-26
+    strategy:
+      matrix:
+        sanitizer: ['address,undefined', 'thread']
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb json-c
+      - run: make sanitize SANITIZER="${{ matrix.sanitizer }}" BREW="$(brew --prefix)"
+  simulation:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb sdl3
+      - run: make virtual-test BREW="$(brew --prefix)"
+      - run: make fuzz BREW="$(brew --prefix)"
+  quality:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb json-c
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install clang-format==19.1.7 clang-tidy==19.1.0
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
+      - run: make format-check
+      - run: make analyze BREW="$(brew --prefix)"
+      - run: make tidy BREW="$(brew --prefix)"

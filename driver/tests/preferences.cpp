@@ -1,3 +1,4 @@
+#include "domain/identity.hpp"
 #include "features/calibration/calibration.hpp"
 #include <cassert>
 #include <cstdlib>
@@ -18,6 +19,10 @@ void preferenceTests() {
   ControllerIdentity id;
   id.vid = 1;
   id.pid = 2;
+  id.id = "123";
+  assert(preferenceKey(id) == "1-2-port-123");
+  id.id = "../";
+  assert(!preferenceKey(id));
   id.serial = "B";
   assert(!loadPreferences(id, config));
   id.serial = "A";

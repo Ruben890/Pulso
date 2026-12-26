@@ -37,7 +37,7 @@ struct ButtonMap: View {
     _draft = draft
     _highlight = highlight
     _saved = saved
-    _glyph = AppStorage(wrappedValue: pad.defaultGlyph.rawValue, "art.\(pad.vid).\(pad.pid).icon")
+    _glyph = AppStorage(wrappedValue: pad.defaultGlyph.rawValue, pad.artworkPrefix + "icon")
   }
   var body: some View {
     let model = Glyph(rawValue: glyph) ?? pad.defaultGlyph

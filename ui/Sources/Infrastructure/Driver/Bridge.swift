@@ -25,7 +25,15 @@ enum Bridge {
     }.value
   }
 
+  static func remembered() async -> [Pad]? {
+    guard let data = try? await run(["paired", "--json"]) else { return nil }
+    return try? JSONDecoder().decode([Pad].self, from: data).filter {
+      $0.isOffline && $0.isBluetooth
+    }
+  }
+
   static func scan() async throws -> [Pad] {
-    try await JSONDecoder().decode([Pad].self, from: run(["devices", "--json", "--identified"]))
+    try await JSONDecoder().decode(
+      [Pad].self, from: run(["devices", "--json", "--identified", "--bluetooth"]))
   }
 }

@@ -1,0 +1,11 @@
+# Socket local v3
+
+Actualizar juntos controllerctl y el adaptador. Directorio 0700 del UID bajo /tmp. Flujo PLSO, versión 3, tipo de un byte (saludo, crudo, estado o salida), longitud LE16 e ID LE32. Saludo del servidor con máscara lectura 1 o lectura y vibración 3. Estado de 15 bytes seguido por 1 a 1024 bytes originales. Salidas hasta 64 bytes con ID creciente. Hasta 16 clientes. Se corta una escritura que agota el buffer del socket. Una trama incompleta tiene plazo de aproximadamente un segundo.
+
+El lanzador registra hasta 64 rutas de ejecutables por sesión mediante una tubería heredada por controllerctl. Al conectar se comprueban UID, PID, token de auditoría del socket y validez de código con Security.framework. En las sesiones creadas con esa tubería solo los juegos registrados reciben permiso de vibración GIP. Las herramientas del paquete tienen lectura. El cliente verifica ubicación y firma del servidor. Las firmas ad hoc permiten comprobar integridad local pero no certifican el equipo de distribución.
+
+En sesiones de consola sin tubería, la lectura sigue disponible para el mismo UID. PULSO_RUMBLE_PID designa un proceso ya iniciado y se contrasta con su hora de creación y firma. Serve permanece en lectura y conserva el socket aunque pasen más de 15 segundos sin lectores. En sesiones existentes no se transfieren permisos entre lanzadores. No hay órdenes administrativas.
+
+El diagnóstico Swift LocalDebug arranca apagado y usa 127.0.0.1. Sus datos son visibles a otros procesos locales cuando se activa.
+
+La prueba de saturación reprodujo un bloqueo en send con MSG_DONTWAIT en macOS 27.3. Ambos extremos configurados usan además O_NONBLOCK. Un cliente que no consume se desconecta y el lector activo continúa. La prueba limita el tiempo de ejecución y comprueba POLLHUP y reconexión.

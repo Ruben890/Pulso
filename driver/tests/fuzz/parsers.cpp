@@ -1,0 +1,25 @@
+#include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/hid_descriptor.hpp"
+#include "infrastructure/share/wire.hpp"
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+  std::span<const uint8_t> bytes(data, size);
+  if (auto layout = hid::parse(bytes))
+    for (auto &field : layout->fields)
+      (void)field.read(bytes);
+  gipusb::Engine engine;
+  engine.discover();
+  engine.opened();
+  engine.start();
+  engine.started();
+  (void)engine.receive(bytes);
+  (void)gip().parse(bytes);
+  share::Packet p;
+  if (size >= p.header && size <= p.bytes.size()) {
+    std::copy(bytes.begin(), bytes.end(), p.bytes.begin());
+    share::Frame f;
+    if (p.parseHeader() && p.size == size)
+      (void)p.decode(f);
+  }
+  return 0;
+}

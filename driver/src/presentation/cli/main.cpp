@@ -1,12 +1,19 @@
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
+#include "infrastructure/hid/lab.hpp"
+#include "infrastructure/hid/paired.hpp"
 #include "infrastructure/usb/session.hpp"
 #include <iostream>
+#include <map>
 int compatibility();
 using Args = std::vector<std::string>;
 
 namespace {
 int execute(const Args &args) {
+  if (args == Args{"paired", "--json"}) {
+    std::cout << dump(bluetooth::systemInventory()) << std::endl;
+    return 0;
+  }
   Profiles profiles;
   if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
       args == Args{"profiles", "validate"}) {
@@ -22,6 +29,31 @@ int execute(const Args &args) {
     Native().status(args.front() == "virtual");
     return 0;
   }
+  if (args.size() == 3 && args[0] == "bluetooth") {
+    static const std::map<std::string, hid::Capture> captures{
+        {"lab", hid::Capture::Lab}, {"center", hid::Capture::Center}, {"circle", hid::Capture::Circle}};
+    const auto mode = captures.at(args[1]);
+    Native inventory;
+    for (const auto &pad : inventory.pads) {
+      auto identifier = json_object_object_get(pad.info.get(), "registryID");
+      if (pad.bluetooth && !pad.published && identifier && args[2] == json_object_get_string(identifier)) {
+        hid::capture(pad, args[2], mode);
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
+  }
+  if (args.size() == 3 && args[0] == "native" && (args[1] == "test" || args[1] == "monitor")) {
+    Native inventory;
+    for (auto &pad : inventory.pads) {
+      auto identifier = json_object_object_get(pad.info.get(), "registryID");
+      if (!pad.published && identifier && args[2] == json_object_get_string(identifier)) {
+        observe(pad.handle, args[1] == "test");
+        return 0;
+      }
+    }
+    throw std::runtime_error("Physical HID registry ID not found");
+  }
   if (args == Args{"compatibility"})
     return compatibility();
   if (args == Args{"serve"}) {
@@ -30,9 +62,11 @@ int execute(const Args &args) {
   }
   Inventory inv(profiles);
   if (!args.empty() && args[0] == "devices") {
-    bool all = false, json = false, identified = false;
+    bool all = false, json = false, identified = false, bluetooth = false;
     for (size_t n = 1; n < args.size(); n++) {
-      if (args[n] == "--all")
+      if (args[n] == "--bluetooth")
+        bluetooth = true;
+      else if (args[n] == "--all")
         all = true;
       else if (args[n] == "--identified")
         identified = true;
@@ -54,6 +88,11 @@ int execute(const Args &args) {
       else
         std::cout << i.id << " " << i.manufacturer << " " << i.product << " " << names[int(d.protocol)] << " "
                   << json_object_get_string(json_object_object_get(v.info.get(), "status")) << "\n";
+    }
+    if (bluetooth) {
+      if (!json || !identified)
+        throw std::runtime_error("Bluetooth inventory requires --json --identified");
+      inv.native.appendBluetooth(list);
     }
     if (json)
       std::cout << dump(list) << std::endl;
@@ -103,20 +142,24 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl devices [--all] [--json] | "
+      "Usage: controllerctl devices [--all] [--json --identified --bluetooth] | "
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
       "| "
       "serve | "
-      "profiles [validate|reload|generate --device ID] | protocols | native|virtual status");
+      "profiles [validate|reload|generate --device ID] | protocols | native|virtual status | native "
+      "test|monitor REGISTRY_ID");
 }
 } // namespace
 
 int main(int argc, char **argv) {
   try {
     check(libusb_init_context(nullptr, nullptr, 0));
-    int code = execute({argv + 1, argv + argc});
-    libusb_exit(nullptr);
-    return code;
+
+    struct ContextGuard {
+      ~ContextGuard() { libusb_exit(nullptr); }
+    } guard;
+
+    return execute({argv + 1, argv + argc});
   } catch (const std::exception &e) {
     std::cerr << e.what() << std::endl;
     return 1;

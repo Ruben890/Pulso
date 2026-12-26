@@ -100,5 +100,32 @@ build/corehid: driver/probes/corehid.swift | build
 .PHONY: virtual-test
 virtual-test: build/virtual-test
 	$<
-build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
-	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework IOKit -framework CoreFoundation -o $@
+build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o $@
+
+.PHONY: sanitize fuzz libfuzzer
+SANITIZER ?= address,undefined
+sanitize: | build
+	$(CXX) $(CXXFLAGS) -O1 -g -fno-omit-frame-pointer -fsanitize=$(SANITIZER) -fno-sanitize-recover=all driver/compatibility/usb/filter.cpp $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(wildcard driver/tests/*.cpp) $(LDLIBS) -o build/tests-$(SANITIZER)
+	build/tests-$(SANITIZER)
+
+libfuzzer: | build
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=fuzzer,address,undefined driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp -o build/fuzz-parsers
+	build/fuzz-parsers -runs=20000 -max_len=2048
+
+fuzz: | build
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp -o build/mutate-parsers
+	build/mutate-parsers
+
+CLANG_FORMAT ?= clang-format
+CLANG_TIDY ?= clang-tidy
+CHECK_SOURCES = $(wildcard driver/src/domain/*.cpp driver/src/domain/protocol/*.cpp) driver/src/infrastructure/hid/paired.cpp driver/compatibility/usb/client.cpp
+.PHONY: format-check analyze tidy
+format-check:
+	$(CLANG_FORMAT) --dry-run --Werror $$(git ls-files 'driver/*.cpp' 'driver/*.hpp' 'driver/*.mm' 'driver/*.h')
+analyze:
+	@set -e; for file in $(CHECK_SOURCES); do \
+	  $(CXX) $(CXXFLAGS) -Wpedantic -Wshadow -Wformat=2 --analyze -Xanalyzer -analyzer-output=text "$$file"; \
+	done
+tidy:
+	$(CLANG_TIDY) $(CHECK_SOURCES) -- $(CXXFLAGS) -isysroot $$(xcrun --show-sdk-path)

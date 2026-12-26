@@ -13,7 +13,9 @@ struct TriggerMeter: View {
       HStack {
         Text(name)
         Spacer()
-        if compare { Text("USB \(raw)").font(.caption).foregroundStyle(.orange) }
+        if compare {
+          Text(localized("Entrada") + " \(raw)").font(.caption).foregroundStyle(.orange)
+        }
         Text("\(percent) %").monospacedDigit()
       }
       GeometryReader { geo in

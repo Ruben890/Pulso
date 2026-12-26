@@ -37,7 +37,7 @@ void sharingTests() {
   }
   std::sort(samples.begin(), samples.end());
   std::cout << "Local IPC · two sequential reads (us), median " << samples[500] << ", p95 " << samples[950]
-            << std::endl;
+            << ", p99 " << samples[990] << ", p99.9 " << samples[999] << std::endl;
   close(first);
   server.publish(raw, &state);
   assert(share::receive(second, frame));

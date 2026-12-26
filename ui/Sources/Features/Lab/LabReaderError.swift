@@ -1,4 +1,5 @@
 enum LabReaderError: String {
+  case layout = "Unsupported HID layout"
   case native = "Native driver active"
   case busy = "Busy (USB)"
   case denied = "Permission Required (USB)"
@@ -8,6 +9,7 @@ enum LabReaderError: String {
 
   var explanation: String {
     switch self {
+    case .layout: localized("Pulso no reconoce el formato HID de este mando.")
     case .native, .busy:
       localized(
         "Mando ocupado. Guarda tu partida, cierra la aplicación que usa el mando y vuelve a intentar la prueba."

@@ -168,7 +168,11 @@ import SwiftUI
     let process = Process()
     let pipe = Pipe()
     process.executableURL = Bridge.bin.appendingPathComponent("controllerctl")
-    process.arguments = [native ? "test" : "lab", "--device", pad.id]
+    if pad.isBluetooth {
+      process.arguments = pad.arguments(for: .lab)
+    } else {
+      process.arguments = [native ? "test" : "lab", "--device", pad.id]
+    }
     process.standardOutput = pipe
     process.standardError = pipe
     do { try process.run() } catch {

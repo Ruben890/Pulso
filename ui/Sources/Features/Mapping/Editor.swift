@@ -47,12 +47,11 @@ struct Editor: View {
             case .summary:
               Text(localized("Perfil del mando")).font(.title2.bold())
               Text(hub.pad.product)
-              Text("USB · " + hub.pad.protocol.rawValue)
+              Text(hub.status)
               Text(
                 localized(
-                  "El servicio HID lee el perfil de cada mando y aplica sus ajustes al recibir datos."
-                )
-              )
+                  "Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego."
+                ))
               Spacer()
             }
             if saved {

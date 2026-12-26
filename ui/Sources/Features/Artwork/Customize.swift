@@ -2,7 +2,7 @@ import SwiftUI
 
 struct Customize: View {
   let pad: Pad
-  @State private var demo = CommandLine.arguments.contains("--sample")
+  private let demo = CommandLine.arguments.contains("--sample")
   @State private var angle = Angle.front
 
   private static let sample = Pad(
@@ -16,7 +16,10 @@ struct Customize: View {
         HStack {
           Text(device.title).font(.title.bold()).lineLimit(1)
           Spacer()
-          Toggle(localized("Mando de prueba"), isOn: $demo).toggleStyle(.switch)
+          if !demo {
+            Label(localized("Guardado automático"), systemImage: "checkmark.circle")
+              .foregroundStyle(.secondary)
+          }
         }
         Picker(localized("Vista"), selection: $angle) {
           ForEach(Angle.allCases, id: \.self) { Text(localized($0.rawValue)) }
@@ -25,7 +28,7 @@ struct Customize: View {
         Label(
           demo
             ? localized("Perfil de prueba · Sin conexión USB")
-            : localized("Los cambios se guardan automáticamente"),
+            : localized("Los cambios se guardan solo en este mando."),
           systemImage: demo ? "testtube.2" : "checkmark.circle"
         ).foregroundStyle(.secondary)
       }.padding(26)
@@ -34,7 +37,7 @@ struct Customize: View {
         VStack(alignment: .leading, spacing: 14) {
           Text(localized("Personalizar mando")).font(.title2.bold())
           Text(localized("Imagen · ") + localized(angle.rawValue)).font(.headline)
-          Art(device, editor: true, angle: angle).id(angle)
+          Art(device, editor: true, angle: angle)
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
       }.frame(width: 350).background(.regularMaterial)
     }.id(device.id).frame(minWidth: 820, minHeight: 520)

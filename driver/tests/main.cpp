@@ -1,4 +1,18 @@
+#include <cstdint>
 #include <iostream>
+#include <string>
+void hidStateTests();
+
+void bluetoothTests();
+void pairedTests();
+void peerTests();
+int probePeer(uint64_t, bool);
+void slowClientTests();
+void permissionTests();
+void publicationTests();
+void descriptorTests();
+void handshakeTests();
+void wireTests();
 void activityTests();
 void sharingTests();
 void stickTests();
@@ -13,7 +27,19 @@ void policyTests();
 void usbFilterTests();
 void preferenceTests();
 
-int main() {
+int main(int argc, char **argv) {
+  if (argc == 3)
+    return probePeer(std::stoull(argv[2]), std::string_view(argv[1]) == "grant");
+  hidStateTests();
+  bluetoothTests();
+  pairedTests();
+  peerTests();
+  slowClientTests();
+  permissionTests();
+  publicationTests();
+  descriptorTests();
+  handshakeTests();
+  wireTests();
   activityTests();
   sharingTests();
   stickTests();

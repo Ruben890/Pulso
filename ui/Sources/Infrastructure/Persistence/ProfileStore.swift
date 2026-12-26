@@ -2,7 +2,7 @@ import Foundation
 
 extension Pad {
   var file: URL {
-    if editable { return Self.folder.appendingPathComponent(key + ".json") }
+    if editable && !isBluetooth { return Self.folder.appendingPathComponent(key + ".json") }
     return Self.folder.appendingPathComponent("Local").appendingPathComponent(key + ".json")
   }
   static let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(

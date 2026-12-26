@@ -1,4 +1,4 @@
-#include "adapter.hpp"
+#include "gip_session.hpp"
 
 namespace {
 struct Gip final : Adapter {
@@ -13,7 +13,8 @@ struct Gip final : Adapter {
   ControllerCapabilities capabilities() const override { return {10, 4, 2, 2, true, Evidence::Pending}; }
 
   std::optional<ControllerState> parse(std::span<const uint8_t> b) const override {
-    if (b.size() < 18 || b[0] != 0x20 || b[1] != 0 || b[3] < 14 || b.size() != size_t(b[3]) + 4)
+    if (b.size() < 18 || b[0] != uint8_t(gipusb::Command::Input) || (b[1] & ~gipusb::ackWanted) ||
+        b[3] >= 128 || b[3] < 14 || b.size() != size_t(b[3]) + 4)
       return {};
     ControllerState s;
     s.buttons = (b[4] >> 4) | (b[5] & 240) | ((b[4] & 12) << 6);

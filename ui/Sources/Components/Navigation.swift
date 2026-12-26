@@ -25,9 +25,6 @@ struct Status: View {
         Circle().fill(hub.active ? Color.green : .secondary).frame(width: 9, height: 9)
         Text(hub.status)
       }.foregroundStyle(.secondary)
-      if hub.active && hub.pad.published != 1 && hub.pad.nativeHID != 1 {
-        Label(hub.output, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
-      }
     }
   }
 }

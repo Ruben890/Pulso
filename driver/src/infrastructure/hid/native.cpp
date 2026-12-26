@@ -1,4 +1,6 @@
 #include "native.hpp"
+#include "domain/bluetooth.hpp"
+#include "domain/protocol/hid_descriptor.hpp"
 #include <IOKit/IOKitLib.h>
 #include <iostream>
 
@@ -46,10 +48,12 @@ int identify(ControllerIdentity &i, uint64_t session) {
 }
 
 Native::Native() {
+  auto manager = static_cast<IOHIDManagerRef>(const_cast<void *>(managerOwner.get()));
   if (!manager)
     throw std::runtime_error("IOHIDManager unavailable");
   IOHIDManagerSetDeviceMatching(manager, nullptr);
   auto set = IOHIDManagerCopyDevices(manager);
+  snapshot.reset(set);
   if (!set)
     return;
   std::vector<const void *> devices(CFSetGetCount(set));
@@ -66,15 +70,29 @@ Native::Native() {
     auto prop = [&](CFStringRef k) { return IOHIDDeviceGetProperty(d, k); };
     auto num = [&](CFStringRef k) { return int(number(prop(k))); };
     auto name = stringValue(prop(CFSTR("Product")));
+    auto transport = stringValue(prop(CFSTR("Transport")));
+    auto serial = stringValue(prop(CFSTR("SerialNumber")));
     Pad pad{num(CFSTR("VendorID")),
             num(CFSTR("ProductID")),
             num(CFSTR("LocationID")),
             p,
             name.starts_with("UDC ") && stringValue(prop(CFSTR("SerialNumber"))).starts_with("UDC-"),
             object(),
-            d};
+            d,
+            wireless::transport(transport) != wireless::Link::Other,
+            serial};
     auto j = pad.info;
-    put(j, "transport", stringValue(prop(CFSTR("Transport"))));
+    uint64_t registry{};
+    auto service = IOHIDDeviceGetService(d);
+    if (service && IORegistryEntryGetRegistryEntryID(service, &registry) == KERN_SUCCESS)
+      put(j, "registryID", std::to_string(registry));
+    put(j, "transport", transport);
+    auto battery = prop(CFSTR("BatteryPercent"));
+    if (battery && CFGetTypeID(battery) == CFNumberGetTypeID()) {
+      auto level = number(battery);
+      if (level >= 0 && level <= 100)
+        put(j, "batteryPercent", int(level));
+    }
     put(j, "product", name);
     put(j, "vid", pad.vid);
     put(j, "pid", pad.pid);
@@ -83,9 +101,17 @@ Native::Native() {
     auto data = prop(CFSTR("ReportDescriptor"));
     if (data && CFGetTypeID(data) == CFDataGetTypeID()) {
       auto b = (CFDataRef)data;
-      put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), CFDataGetLength(b)));
+      if (CFDataGetLength(b) <= 65535)
+        put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), int(CFDataGetLength(b))));
+      if (auto layout = hid::parse({CFDataGetBytePtr(b), size_t(CFDataGetLength(b))})) {
+        auto c = layout->capabilities;
+        put(j, "descriptorButtons", c.buttons);
+        put(j, "descriptorAxes", c.axes);
+        put(j, "descriptorHat", c.hat);
+      }
     }
     auto elements = IOHIDDeviceCopyMatchingElements(d, nullptr, 0);
+    Owner elementOwner(elements, CFRelease);
     if (elements) {
       int buttons = 0, axes = 0, hat = 0;
       for (int k = 0; k < CFArrayGetCount(elements); k++) {
@@ -100,14 +126,10 @@ Native::Native() {
       put(j, "buttons", buttons);
       put(j, "axes", axes);
       put(j, "hat", hat);
-      CFRelease(elements);
     }
     pads.push_back(pad);
   }
-  CFRelease(set);
 }
-
-Native::~Native() { CFRelease(manager); }
 
 void Native::status(bool published) {
   auto a = array();
@@ -115,4 +137,30 @@ void Native::status(bool published) {
     if (p.published == published)
       append(a, p.info);
   std::cout << dump(a) << std::endl;
+}
+
+void Native::appendBluetooth(Json list) const {
+  for (const auto &pad : pads) {
+    if (!pad.bluetooth || pad.published)
+      continue;
+    auto id = json_object_object_get(pad.info.get(), "registryID");
+    if (!id)
+      continue;
+    std::string registry = json_object_get_string(id);
+    auto row = object();
+    put(row, "id", "bt-" + registry);
+    put(row, "connection", registry);
+    put(row, "medium", "bluetooth");
+    put(row, "vid", pad.vid);
+    put(row, "pid", pad.pid);
+    put(row, "product", json_object_get_string(json_object_object_get(pad.info.get(), "product")));
+    put(row, "manufacturer", stringValue(IOHIDDeviceGetProperty(pad.handle, CFSTR("Manufacturer"))));
+    put(row, "serial", pad.serial);
+    put(row, "protocol", names[int(pad.kind)]);
+    put(row, "nativeHID", 1);
+    put(row, "published", 0);
+    put(row, "approved", 0);
+    put(row, "hid", pad.info);
+    append(list, row);
+  }
 }

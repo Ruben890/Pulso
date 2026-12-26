@@ -31,11 +31,16 @@ struct SelectedController: View {
           HStack {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)
+            if hub.pad.isBluetooth {
+              Text("·").foregroundStyle(.secondary)
+              ControllerBattery(pad: hub.pad)
+            }
           }
           HStack(spacing: 4) {
             Text(hub.profileStatus).lineLimit(1).truncationMode(.middle).help(hub.profileStatus)
             HelpIcon(.profile)
           }
+          if hub.pad.isBluetooth { DisconnectButton(pad: hub.pad).controlSize(.small) }
           if hub.canEdit {
             HStack(spacing: 4) {
               Text(

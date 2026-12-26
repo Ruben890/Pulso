@@ -1,0 +1,43 @@
+# Mandos Bluetooth en Pulso
+
+En **Inicio → Mis mandos**, Pulso muestra juntos los mandos conectados y los que macOS registra como gamepad o joystick **Sin conexión**. Los mandos del mismo nombre se numeran mientras están desconectados. Pulsa **Conectar…** para abrir los ajustes del Mac. El registro por sí solo no activa entradas ni crea perfiles.
+
+Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos. Para repetirla, pon el mando en modo de emparejamiento y pulsa **Buscar**. Si la radio está apagada, Pulso espera a que la actives. Si macOS bloquea el acceso, revisa **Privacidad y seguridad → Bluetooth**.
+
+**Conectados a macOS** reúne los mandos que el sistema expone como gamepad o joystick HID. Pulso incorpora el mando automáticamente al conectarse. El panel muestra las capacidades que anuncia el sistema y el porcentaje de batería solo si hay un valor válido.
+
+**Enlazados y cercanos** permite localizar dispositivos Classic por clase y candidatos LE que anuncian el servicio HID y el nombre exacto de un modelo reconocido. Una marca o un servicio HID por sí solos no bastan. Estos últimos requieren confirmación por macOS. Los dispositivos que no anuncian su nombre o usan un protocolo propio pueden no aparecer en la búsqueda. Abre **Ajustes de Bluetooth** para completar el emparejamiento.
+
+En la ficha del mando seleccionado, Pulso consulta el nivel de batería que expone macOS. Mientras Inicio está abierto, Pulso consulta cada 30 segundos la energía de los accesorios con `pmset -g accps`. Si ya tiene permiso de Bluetooth, también puede leer el servicio de batería de un mando conectado. Cuando hay varios mandos iguales, solo usa el dato si puede identificar el dispositivo. **Batería no disponible** indica que no hay una lectura fiable.
+
+Para cortar la conexión desde Inicio, pulsa **Desconectar** en el mando correspondiente y confirma. Pulso comprueba el resultado. Si macOS mantiene la conexión, abre **Ajustes de Bluetooth** desde el aviso y desconecta el mando allí. La desconexión conserva los perfiles y el vínculo. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Los detalles técnicos de conexión se consultan en **Ajustes → Adaptador**.
+
+## Probar y configurar un Xbox Bluetooth
+
+Enciende el Xbox Wireless Controller 045E:0B13, selecciónalo en Inicio y pulsa **Probar**. Inicia la lectura y mueve los sticks, pulsa botones, recorre la cruceta y aprieta ambos gatillos. **Comparar entrada** superpone la lectura original y la salida del perfil.
+
+**Configurar** permite ajustar el mapa de botones, las zonas muertas y el recorrido. Guarda los cambios y reinicia la lectura para cargar el perfil. En **Gatillos** ajusta las curvas. **Personalizar** cambia el aspecto del mando en Pulso. Si el mando está apagado, enciéndelo antes de probar o calibrar.
+
+La CLI admite `build/controllerctl bluetooth lab ID`, `bluetooth center ID` y `bluetooth circle ID` con el identificador de registro de la conexión activa. La captura de centro dura hasta cinco segundos y la de recorrido, ocho. En el Xbox 045E:0B13, Pulso consulta los cuatro ejes cada 50 ms durante la medición del centro. Si macOS aún no tiene valores válidos, mueve y suelta los sticks y repite la medición. Completar el recorrido en Probar y guardar la calibración del centro son pasos independientes.
+
+## Juegos SDL
+
+Enciende los mandos antes de abrir el juego. Selecciona cada Xbox en Inicio, guarda su calibración y activa el perfil correspondiente. Con el juego cerrado, pulsa **Inicio → Aplicaciones → Abrir con Pulso**.
+
+### SDL3 con HIDAPI de Xbox
+
+Para el Xbox Bluetooth 045E:0B13, Pulso puede cargar una compilación de SDL3 con el mismo cálculo de zonas muertas, recorrido, curvas de gatillos y mapa de diez botones que usa por USB. Cada mando conserva el perfil asociado a su serie. Al abrir el juego, Pulso vincula esos ajustes al identificador de la conexión HID actual. Dos mandos del mismo modelo pueden usar ajustes diferentes. El adaptador transforma los reportes del dispositivo existente y conserva la cruceta, Guía y Compartir.
+
+Pulso detecta las bibliotecas SDL3 en Frameworks y junto al ejecutable. Usa la opción de arranque `SDL3_DYNAMIC_API` y envía hasta ocho perfiles mediante `PULSO_BLE_V1`, sin incluir nombres, direcciones ni series. La confirmación de carga indica que la biblioteca está en el proceso. Comprueba la respuesta en la pantalla de entradas del juego. Las aplicaciones con restricciones de carga, SDL integrado de forma estática u otros lectores pueden ignorar el adaptador.
+
+Al cambiar perfiles o reconectar un mando, vuelve a abrir el juego para actualizar los identificadores y ajustes. Los reportes sin coincidencia conservan la entrada nativa. No se modifica la instalación del juego.
+
+### Otros juegos SDL
+
+La ruta de botones mediante `SDL_GAMECONTROLLERCONFIG` usa un mapa por modelo. Con mapas distintos, Pulso avisa antes de abrir el juego. Esta ruta no aplica la calibración individual.
+
+## Límites de la integración
+
+La ruta HID nativa evita publicar una segunda copia. Los juegos reciben la entrada de macOS. Los perfiles locales no modifican esa entrada globalmente. El identificador del registro dura una conexión. Sin serie estable los ajustes pueden quedar asociados a una sola conexión. No se unen dos mandos por compartir fabricante o nombre.
+
+Consulta los mandos sin conexión con `build/controllerctl paired --json`. Pulso utiliza el informe Bluetooth de macOS, descarta otras categorías y sustituye cada dirección por una clave local derivada. El inventario activo se consulta con `build/controllerctl devices --json --identified --bluetooth`. Contiene identificadores locales, por lo que no debe publicarse sin revisarlo. Para observar un reporte utiliza `build/controllerctl native test ID` con el registryID correspondiente. La compatibilidad por modelo se comprueba por separado.

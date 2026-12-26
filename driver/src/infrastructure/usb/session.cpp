@@ -1,15 +1,32 @@
 #include "session.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "domain/protocol/gip_session.hpp"
 #include "features/calibration/calibration.hpp"
 #include "features/service/access.hpp"
 #include "infrastructure/hid/bridge.hpp"
+#include "infrastructure/hid/route.hpp"
 #include "infrastructure/share/observer.hpp"
 #include "infrastructure/share/server.hpp"
+#include "interrupt.hpp"
 #include "lab.hpp"
+
+#include <charconv>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 
 namespace {
+pid_t authorizedWriter() {
+  auto value = std::getenv("PULSO_RUMBLE_PID");
+  if (!value)
+    return 0;
+  std::string_view text(value);
+  pid_t pid{};
+  auto end = text.data() + text.size();
+  auto result = std::from_chars(text.data(), end, pid);
+  return result.ec == std::errc{} && result.ptr == end && pid > 0 ? pid : 0;
+}
+
 struct Session {
   libusb_device_handle *h{};
   int claimed = -1;
@@ -63,29 +80,41 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   auto a = probe(i);
   if (!a || a->kind() != v.d.protocol)
     throw std::runtime_error("Protocol mismatch");
-  if (mode == Mode::Serve)
+  if (mode == Mode::Serve) {
     requireVirtualHid();
+    if (selectHidRoute(v.d, VirtualProfile::Automatic, true) != HidRoute::Generic)
+      throw std::runtime_error("Virtual publication unavailable or already active");
+  }
   if (mode == Mode::Share) {
     int fd = share::join(libusb_get_session_data(v.usb));
     if (fd >= 0) {
       close(fd);
-      std::cout.put(1).flush();
+      std::cout.put(std::getenv("PULSO_LAUNCH_PIPE") ? 2 : 1).flush();
       return;
     }
   }
   Session session;
+  gipusb::Engine engine;
+  bool useGip = v.d.protocol == Protocol::Gip && mode != Mode::Capture;
+  if (useGip)
+    engine.discover();
   session.open(v);
+  if (useGip)
+    engine.opened();
   std::unique_ptr<share::Server> server;
   if (mode == Mode::Share || mode == Mode::Serve) {
     try {
       server = std::make_unique<share::Server>(
-          libusb_get_session_data(v.usb), [&](std::span<const uint8_t> bytes) {
-            if (mode != Mode::Share || bytes.size() > 64 || !i.out)
+          libusb_get_session_data(v.usb),
+          [&](std::span<const uint8_t> bytes) {
+            if (mode != Mode::Share || v.d.protocol != Protocol::Gip || !share::rumble(bytes) || !i.out)
               return;
             int sent = 0;
             libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
                                       &sent, 100);
-          });
+          },
+          mode == Mode::Share ? authorizedWriter() : 0,
+          mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
     } catch (...) {
       if (mode == Mode::Share)
         throw;
@@ -93,7 +122,10 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   }
   Publisher publisher;
   auto reload = std::chrono::steady_clock::now() + std::chrono::seconds(1);
-  if (mode != Mode::Capture)
+  if (useGip) {
+    session.write(i, engine.start());
+    engine.started();
+  } else if (mode != Mode::Capture)
     session.write(i, a->initialize());
   if (mode == Mode::Share)
     std::cout.put(1).flush();
@@ -104,19 +136,29 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
   Bytes b(i.size);
+  InterruptInput input(session.h, i.in, b);
   int packets = 0;
   LabStream stream;
   while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
     if (stop.stop_requested() || (mode == Mode::Share && server->expired()))
       return;
     int n = 0;
-    int r = libusb_interrupt_transfer(session.h, i.in, b.data(), b.size(), &n, 250);
+    int r = input.read(n, stop);
+    if (stop.stop_requested())
+      return;
     if (r == LIBUSB_ERROR_TIMEOUT)
       continue;
     check(r);
     if (mode != Mode::Share && mode != Mode::Lab && !sampling && mode != Mode::Serve &&
         (mode != Mode::Test || packets++ < 6))
       std::cout << hexBytes(b.data(), n) << std::endl;
+    if (useGip) {
+      session.write(i, engine.receive({b.data(), size_t(n)}));
+      if (engine.status() == gipusb::Stage::Recovering) {
+        session.write(i, engine.start());
+        engine.started();
+      }
+    }
     auto s = a->parse({b.data(), size_t(n)});
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);

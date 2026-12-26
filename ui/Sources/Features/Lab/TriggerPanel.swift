@@ -104,7 +104,8 @@ private struct TriggerCard: View {
         }.frame(height: 90).padding(10).background(
           .quaternary, in: RoundedRectangle(cornerRadius: 10))
         Text(
-          localized("USB  %ld %%     →     Salida  %ld %%", raw * 100 / 1023, output * 100 / 1023)
+          localized(
+            "Entrada  %ld %%     →     Salida  %ld %%", raw * 100 / 1023, output * 100 / 1023)
         )
         .monospacedDigit()
         adjustment(localized("Zona muerta"), 0, 0...25)

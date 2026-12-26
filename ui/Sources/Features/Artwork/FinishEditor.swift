@@ -34,8 +34,24 @@ struct FinishEditor: View {
         grip = factory.grip
       }
     }
-    Swatches(title: localized("Carcasa"), value: $shell, custom: $custom)
-    Swatches(title: localized("Agarres"), value: $grip, custom: $custom)
+    if let previous = UnassignedArtwork(for: factory.pad),
+      previous.shell != shell || previous.grip != grip || previous.theme != theme
+    {
+      Button {
+        shell = previous.shell
+        grip = previous.grip
+        theme = previous.theme
+        model = previous.model.rawValue
+        custom = true
+      } label: {
+        HStack {
+          Circle().fill(Color(nsColor: Finish.color(previous.shell))).frame(width: 16, height: 16)
+          Text(localized("Recuperar diseño anterior"))
+        }
+      }
+    }
+    Swatches(title: localized("Carcasa"), value: $shell, custom: $custom, theme: $theme)
+    Swatches(title: localized("Agarres"), value: $grip, custom: $custom, theme: $theme)
     Divider()
     ThemePicker(theme: $theme, shell: $shell, grip: $grip, custom: $custom)
     Divider()
@@ -67,6 +83,7 @@ private struct Swatches: View {
   let title: String
   @Binding var value: Int
   @Binding var custom: Bool
+  @Binding var theme: Data
 
   var body: some View {
     VStack(alignment: .leading) {
@@ -74,14 +91,23 @@ private struct Swatches: View {
       HStack(spacing: 9) {
         ForEach(Finish.palette, id: \.self) { rgb in
           Button {
+            theme = Data()
             value = rgb
             custom = true
           } label: {
             Circle().fill(Color(nsColor: Finish.color(rgb))).frame(width: 24, height: 24)
               .overlay(Circle().stroke(.secondary.opacity(0.35)))
               .overlay(
-                Circle().stroke(value == rgb ? Color.primary : .clear, lineWidth: 2).padding(-3))
+                Circle().stroke(value == rgb ? Color.primary : .clear, lineWidth: 2).padding(-3)
+              )
+              .overlay {
+                if value == rgb {
+                  Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+                    .shadow(radius: 2)
+                }
+              }
           }.buttonStyle(.plain).accessibilityLabel(String(format: "#%06X", rgb))
+            .accessibilityAddTraits(value == rgb ? .isSelected : [])
         }
       }
     }

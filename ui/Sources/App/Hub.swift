@@ -19,7 +19,30 @@ import SwiftUI
   }
 
   @Published var detected = [Pad]()
+  @Published private(set) var batteryLevels = [String: Int]()
+  private var power = AccessoryPower()
+
+  func monitorPower() async {
+    guard detected.contains(where: \.isBluetooth) else {
+      power = AccessoryPower()
+      batteryLevels = [:]
+      return
+    }
+    while !Task.isCancelled {
+      let output = await AccessoryPower.read()
+      guard !Task.isCancelled else { return }
+      if let output {
+        let levels = power.levels(output, devices: detected)
+        if levels != batteryLevels { batteryLevels = levels }
+      } else {
+        batteryLevels = [:]
+      }
+      try? await Task.sleep(for: .seconds(30))
+    }
+  }
+
   @Published var membership = ControllerMembership.load()
+  @Published private(set) var remembered = [Pad]()
   @Published var addingController = false
   var pads: [Pad] { detected.filter(membership.contains) }
   var available: [Pad] { detected.filter { !membership.contains($0) } }
@@ -122,7 +145,18 @@ import SwiftUI
   }
 
   private func arrived(_ device: Pad) {
-    do { try device.prepareDraft() } catch {
+    device.migrateArtwork()
+    do {
+      if device.isBluetooth {
+        let doc = try ProfileDocument.read(device)
+        if doc.book.primaryName == nil {
+          let linked = try doc.linked(to: device.title, action: .migration)
+          try linked.settings.write(device, profiles: linked.book)
+        }
+      } else {
+        try device.prepareDraft()
+      }
+    } catch {
       self.error = localized("No se pudo crear el borrador del mando.")
     }
     let draft = device.hasDraft
@@ -151,15 +185,21 @@ import SwiftUI
       if self.pad.id != id { self.select(id) }
       self.profileRequest = id
     }
-    apps.prepare = { [weak self] in
+    apps.bluetoothProfiles = { [weak self] in
+      guard let self else { return [] }
+      return try self.pads.filter { $0.isBluetooth && $0.editable }.map {
+        try BluetoothGameSession(device: $0, settings: ProfileDocument.read($0).settings)
+      }
+    }
+    apps.prepare = { [weak self] executable in
       guard let self else { return false }
       for device in self.pads {
-        if !(await self.sharedReader.prepare(device)) { return false }
+        if !(await self.sharedReader.prepare(device, executable: executable)) { return false }
       }
       return true
     }
     lab.prepare = { [weak self] pad in
-      guard let self, self.temporaryActive else { return }
+      guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
     }
     apps.allowed = { [weak self] in self?.temporaryActive == true }
@@ -207,6 +247,15 @@ import SwiftUI
     }
   }
 
+  func listTitle(_ device: Pad) -> String {
+    guard device.isOffline else { return device.title }
+    let matches = remembered.filter { $0.title == device.title }.sorted { $0.id < $1.id }
+    guard matches.count > 1, let index = matches.firstIndex(where: { $0.id == device.id }) else {
+      return device.title
+    }
+    return device.title + " · " + String(index + 1)
+  }
+
   func refresh() async {
     guard !scanning && !saving else {
       rescan = true
@@ -221,18 +270,31 @@ import SwiftUI
       }
     }
     do {
+      async let offline = Bridge.remembered()
       let list = try await Bridge.scan()
+      if let known = await offline, known != remembered { remembered = known }
       if list != detected {
         let old = pad
+        let activeBeforeScan = active
         let arrivals = list.filter { device in
           !detected.contains {
             $0.id == device.id && $0.connection == device.connection && $0.vid == device.vid
               && $0.pid == device.pid
           }
         }
+        for device in arrivals where device.isBluetooth {
+          device.recoverArtworkIfUnique(membership: membership)
+        }
+        for device in arrivals where device.isBluetooth {
+          if !membership.contains(device) { membership.set(device, included: true) }
+        }
         detected = list
         for device in arrivals { arrived(device) }
-        if old != pad || !list.contains(where: { $0.id == selected }) {
+        if let first = arrivals.first(where: { $0.isBluetooth }),
+          !lab.active && !lab.starting && !activeBeforeScan
+        {
+          select(first.id)
+        } else if old.id != pad.id || !list.contains(where: { $0.id == selected }) {
           select(pad.id)
         }
       }

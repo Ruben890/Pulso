@@ -17,11 +17,6 @@ struct SavedControllers: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Button {
-        hub.addingController = true
-      } label: {
-        Label(localized("Añadir mando"), systemImage: "plus.circle")
-      }
       if !items.isEmpty {
         Text(localized("GUARDADOS")).font(.caption.bold()).foregroundStyle(.secondary)
       }

@@ -7,6 +7,11 @@ void hidTests() {
   assert(a != b && a.back() == 192);
   ControllerState state;
   state.buttons = 1;
+  ControllerConfiguration invalid;
+  invalid.buttonMap = {255};
+  assert(calibrated(state, invalid).buttons == 1);
+  invalid.buttonMap.assign(33, 3);
+  assert(calibrated(state, invalid).buttons == 1);
   state.axes[0] = 33;
   state.axes[1] = 256;
   state.triggers[1] = 1023;

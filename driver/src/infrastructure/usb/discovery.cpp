@@ -24,6 +24,8 @@ void interfaces(Device &dev, int count) {
       put(dev.info, "configError", libusb_error_name(r));
       continue;
     }
+    std::unique_ptr<libusb_config_descriptor, decltype(&libusb_free_config_descriptor)> descriptor(
+        c, libusb_free_config_descriptor);
     for (int x = 0; x < c->bNumInterfaces; x++) {
       auto &iface = c->interface[x];
       for (int a = 0; a < iface.num_altsetting; a++) {
@@ -64,7 +66,6 @@ void interfaces(Device &dev, int count) {
           }
       }
     }
-    libusb_free_config_descriptor(c);
   }
   if (matches > 1) {
     dev.d.protocol = Protocol::Unknown;
@@ -74,9 +75,12 @@ void interfaces(Device &dev, int count) {
 } // namespace
 
 Inventory::Inventory(const Profiles &profiles) {
+  libusb_device **list{};
   auto count = libusb_get_device_list(nullptr, &list);
-  check(count);
-  for (int n = 0; n < count; n++) {
+  if (count < 0)
+    check(static_cast<int>(count));
+  retained.reset(list);
+  for (ssize_t n = 0; n < count; n++) {
     auto usb = list[n];
     libusb_device_descriptor b{};
     if (libusb_get_device_descriptor(usb, &b))
@@ -105,7 +109,7 @@ Inventory::Inventory(const Profiles &profiles) {
     put(j, "configurations", b.bNumConfigurations);
     interfaces(dev, b.bNumConfigurations);
     for (auto &p : native.pads) {
-      if (p.vid != i.vid || p.pid != i.pid)
+      if (p.bluetooth || p.vid != i.vid || p.pid != i.pid)
         continue;
       if (p.published) {
         auto serial = IOHIDDeviceGetProperty(p.handle, CFSTR("SerialNumber"));
@@ -149,8 +153,6 @@ Inventory::Inventory(const Profiles &profiles) {
     devices.push_back(dev);
   }
 }
-
-Inventory::~Inventory() { libusb_free_device_list(list, 1); }
 
 Device &Inventory::find(const std::string &id) {
   for (auto &v : devices)

@@ -13,7 +13,7 @@ enum Screen: String { case library, editor, appearance, launcher }
     }.defaultSize(width: 860, height: 600).defaultLaunchBehavior(.suppressed)
       .restorationBehavior(.disabled)
     Window(localized("Pulso · Personalizar mando"), id: Screen.appearance.rawValue) {
-      Customize(pad: hub.pad).id(hub.pad.id).environmentObject(hub)
+      ControllerAppearance().environmentObject(hub)
     }.defaultSize(width: 960, height: 640).defaultLaunchBehavior(
       CommandLine.arguments.contains("--sample") ? .presented : .suppressed
     ).restorationBehavior(.disabled)

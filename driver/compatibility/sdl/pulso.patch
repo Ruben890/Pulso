@@ -1,0 +1,21 @@
+--- a/src/joystick/hidapi/SDL_hidapi_xboxone.c
++++ b/src/joystick/hidapi/SDL_hidapi_xboxone.c
+@@ -1453,6 +1453,12 @@
++/* Modified by Pulso: transform the physical Xbox BLE report in place. */
++extern void pulso_xbox_ble(const char *path, Uint8 *data, int size);
++
+ static void HIDAPI_DriverXboxOneBluetooth_HandleStatePacket(SDL_Joystick *joystick, SDL_DriverXboxOne_Context *ctx, Uint8 *data, int size)
+ {
+     Sint16 axis;
+     Uint64 timestamp = SDL_GetTicksNS();
++    if (ctx->device->vendor_id == 0x045e && ctx->device->product_id == 0x0b13) {
++        pulso_xbox_ble(ctx->device->path, data, size);
++    }
+-
++
+     if (size == 16) {
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4349 +4349 @@
+-      "SHELL:-Wl,-exported_symbols_list,${PROJECT_SOURCE_DIR}/src/dynapi/SDL_dynapi.exports")
++      "-Wl,-exported_symbols_list,${PROJECT_SOURCE_DIR}/src/dynapi/SDL_dynapi.exports")

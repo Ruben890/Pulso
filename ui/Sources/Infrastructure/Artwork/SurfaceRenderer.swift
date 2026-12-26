@@ -54,7 +54,7 @@ enum SurfaceRenderer {
           guard body || handle else { continue }
           let u = Double(x) * 400 / Double(w)
           let v = Double(y) * 400 / Double(w)
-          if protectFace && abs(u - 299) + abs(v - 92) < 41 { continue }
+          if protectFace && FaceButtons.contains(u, v) { continue }
           let chroma = abs(r - b)
           if (body && shell != Finish.blue)
             || (handle && grip != Finish.orange && (g - b) * 10 < chroma * 7)

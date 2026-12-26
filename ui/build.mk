@@ -2,8 +2,8 @@ UI_SOURCES = $(shell find ui/Sources -name "*.swift" | sort)
 PULSO_APP ?= build/preview.noindex/Pulso.app
 PULSO = $(PULSO_APP)/Contents
 .PHONY: pulso
-build/Pulso: $(UI_SOURCES) ui/build.mk | build
-	swiftc -module-cache-path build/swift-cache -parse-as-library -O $(UI_SOURCES) -o $@
+build/Pulso: $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o ui/build.mk | build
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O -import-objc-header driver/bluetooth/PulsoRadio.h $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o -framework IOKit -framework GameController -framework CoreBluetooth -framework IOBluetooth -lc++ -o $@
 build/Pulso.icns: ui/Pulso.png | build
 	mkdir -p build/Pulso.iconset
 	for n in 16 32 128 256 512; do sips -z $$n $$n $< --out build/Pulso.iconset/icon_$${n}x$${n}.png >/dev/null; sips -z $$((2*n)) $$((2*n)) $< --out build/Pulso.iconset/icon_$${n}x$${n}@2x.png >/dev/null; done
@@ -17,8 +17,12 @@ build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructur
 	swiftc -O -module-cache-path build/swift-cache -parse-as-library $^ -o build/generate-camouflage
 	build/generate-camouflage build
 
-pulso: build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
+pulso: bluetooth-games build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
 	mkdir -p $(PULSO)/MacOS $(PULSO)/Resources/compatibility $(PULSO)/Helpers
+	mkdir -p $(PULSO)/Frameworks
+	cp -L $(PULSO_SDL_LIBRARY) $(PULSO)/Frameworks/PulsoSDL3.dylib
+	codesign --force --sign - $(PULSO)/Frameworks/PulsoSDL3.dylib
+	cp $(PULSO_SDL_SOURCE)/LICENSE.txt $(PULSO)/Resources/SDL3-LICENSE.txt
 	ditto build/usb-adapter $(PULSO)/Resources/usb-adapter
 	cp ui/Info.plist $(PULSO)/
 	cp build/Pulso build/controllerctl $(PULSO)/MacOS/
@@ -34,3 +38,9 @@ ui-test: build/ui-tests
 	build/ui-tests
 build/ui-tests: $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
+
+build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
+	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
+
+build/ControllerLink.o: driver/bluetooth/ControllerLink.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
+	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
