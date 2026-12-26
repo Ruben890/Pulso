@@ -3,6 +3,7 @@ BREW ?= /opt/homebrew
 PREFIX ?= $(HOME)/.local/udc
 CXXFLAGS = -O2 -std=c++20 -Wall -Wextra -Werror -Idriver/src -isystem $(BREW)/include
 LDLIBS = -L$(BREW)/lib -lusb-1.0 -ljson-c -framework Security -framework IOKit -framework CoreFoundation
+APP_LIBS = $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation
 SRC = $(wildcard driver/src/*/*.cpp driver/src/*/*/*.cpp)
 HEADERS = $(wildcard driver/src/*/*.hpp driver/src/*/*/*.hpp)
 all: adapter build/controllerctl
@@ -11,7 +12,7 @@ usb-compat: build/controller-usb
 build:
 	mkdir -p build
 build/controllerctl: $(SRC) $(HEADERS) driver/build.mk | build
-	$(CXX) $(CXXFLAGS) $(SRC) $(LDLIBS) -o $@
+	$(CXX) $(CXXFLAGS) $(SRC) $(APP_LIBS) -o $@
 build/tests: driver/compatibility/usb/filter.cpp driver/compatibility/usb/udc.h $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(HEADERS) $(wildcard driver/tests/*.cpp) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(LDLIBS) -o $@
 test: build/tests build/controllerctl
@@ -55,7 +56,7 @@ $(ADAPTER)/MacOS/controller-adapter: driver/tools/controller-adapter.cpp $(ADAPT
 	cp driver/signing/Info.plist $(ADAPTER)/Info.plist
 	plutil -replace CFBundleIdentifier -string local.udc.controlleradapter $(ADAPTER)/Info.plist
 	cp $(COMPATIBILITY_FILES) $(ADAPTER)/Resources/compatibility/
-	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation -o $@
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(APP_LIBS) -o $@
 
 # Diagnostic only. The launcher and adapter never use this library.
 build/axis-test/libusb-1.0.dylib: driver/probes/axes/usb.cpp driver/probes/axes/clock.hpp driver/probes/axes/target.hpp driver/src/domain/protocol/gip.cpp $(HEADERS)
