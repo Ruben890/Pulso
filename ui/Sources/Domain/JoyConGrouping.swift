@@ -6,12 +6,10 @@ enum JoyConGrouping {
   static let driver = "SDL_JOYSTICK_HIDAPI_JOY_CONS"
 
   static func available(_ pads: [Pad]) -> Bool {
-    let devices = pads.filter {
-      $0.vid == 0x057e && $0.nativeHID == 1 && !$0.isOffline && $0.published != 1
-    }
-    let left = devices.filter { $0.pid == 0x2006 }
-    let right = devices.filter { $0.pid == 0x2007 }
-    return left.count == 1 && right.count == 1 && left.first?.id != right.first?.id
+    let devices = pads.filter { NintendoDevice($0)?.joyCon == true }
+    guard devices.count == 2, devices[0].id != devices[1].id else { return false }
+    let models = Set(devices.compactMap { NintendoDevice($0) })
+    return models == [.left, .right] || models == [.left2, .right2]
   }
 
   static func options(_ pads: [Pad], paired: Bool) -> [String: String] {

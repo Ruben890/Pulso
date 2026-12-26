@@ -16,6 +16,7 @@ import Foundation
     chargeSessionTests()
     inventoryTests()
     joyConGroupingTests()
+    nintendoMotionTests()
     motionTests()
     try stickMotionTests()
     try diagnosticReportTests()

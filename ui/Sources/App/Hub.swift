@@ -237,10 +237,10 @@ import SwiftUI
       guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
     }
-    apps.joyCons = { [weak self] in
+    apps.joyCons = { [weak self] game in
       guard let self else { return [:] }
-      return JoyConGrouping.options(
-        self.detected,
+      return NintendoMotion.options(
+        self.detected, game: game,
         paired: UserDefaults.standard.object(forKey: JoyConGrouping.preference) as? Bool ?? true)
     }
     apps.allowed = { [weak self] in self?.temporaryActive == true }
