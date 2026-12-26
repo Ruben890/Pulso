@@ -7,8 +7,16 @@ enum Glyph: String, CaseIterable, Codable {
   case retro = "device-nintendo"
   case arrows = "device-gamepad-3"
 
+  case joyLeft, joyRight, joyPair, joy2Left, joy2Right, joy2Pair
+
   var label: String {
     switch self {
+    case .joyLeft: "Joy-Con L"
+    case .joyRight: "Joy-Con R"
+    case .joyPair: "Joy-Con L + R"
+    case .joy2Left: "Joy-Con 2 L"
+    case .joy2Right: "Joy-Con 2 R"
+    case .joy2Pair: "Joy-Con 2 L + R"
     case .one: "Xbox One"
     case .ps2: "PS2"
     case .ps4: "PS4"

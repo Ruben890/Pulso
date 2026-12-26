@@ -16,6 +16,15 @@ struct ButtonLegend: Equatable {
 extension Pad {
   var defaultGlyph: Glyph {
     if let visualModel { return visualModel }
+    if vid == 0x057e, let device = NintendoDevice(rawValue: pid) {
+      switch device {
+      case .left: return .joyLeft
+      case .right: return .joyRight
+      case .left2: return .joy2Left
+      case .right2: return .joy2Right
+      case .pro, .pro2: return .retro
+      }
+    }
     if isBluetooth && vid == 0x045e && pid == 0x0b13 { return .series }
     if let name = profile?.appearance?.model, let selection = Glyph(rawValue: name) {
       return selection
@@ -76,7 +85,13 @@ extension Glyph {
         B("L", "l.circle"), B("R", "r.circle"), B("C ↑", "arrow.up.circle", .yellow),
         B("C ↓", "arrow.down.circle", .yellow), start, B("Z", "z.circle"),
       ]
-    case .retro:
+    case .joyLeft, .joy2Left:
+      return [
+        B("↓", "arrow.down.circle"), B("→", "arrow.right.circle"), B("←", "arrow.left.circle"),
+        B("↑", "arrow.up.circle"), B("L", "l.circle"), B("ZL", "zl.rectangle.roundedtop"),
+        analog[0], B("Captura", "square"), B("SL", "l.square"), B("Menos", "minus.circle"),
+      ]
+    case .retro, .joyRight, .joy2Right, .joyPair, .joy2Pair:
       return [
         B("B", "b.circle"), B("A", "a.circle"), B("Y", "y.circle"), B("X", "x.circle"),
         B("L", "l.circle"), B("R", "r.circle"),

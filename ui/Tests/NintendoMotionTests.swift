@@ -11,6 +11,9 @@ func nintendoMotionTests() {
   }
   let left = unit("41", 0x2006)
   let right = unit("42", 0x2007)
+  precondition(left.defaultGlyph == .joyLeft && right.defaultGlyph == .joyRight)
+  precondition(unit("44", 0x2067).defaultGlyph == .joy2Left)
+  precondition(unit("45", 0x2066).defaultGlyph == .joy2Right)
   var profile = NintendoMotion()
   profile.sensitivity = [200, 100, 50]
   profile.inverted[1] = true
