@@ -8,7 +8,9 @@ Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos
 
 **Enlazados y cercanos** permite localizar dispositivos Classic por clase y candidatos LE que anuncian el servicio HID y el nombre exacto de un modelo reconocido. Una marca o un servicio HID por sí solos no bastan. Estos últimos requieren confirmación por macOS. Los dispositivos que no anuncian su nombre o usan un protocolo propio pueden no aparecer en la búsqueda. Abre **Ajustes de Bluetooth** para completar el emparejamiento.
 
-Para cortar la conexión de un mando Classic identificado, pulsa **Desconectar** y confirma. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Quitar el mando de Inicio conserva el vínculo con el Mac.
+En la ficha del mando seleccionado, Pulso consulta el nivel de batería que expone macOS. Si ya tiene permiso de Bluetooth, también puede leer el servicio de batería de un mando conectado. Cuando hay varios mandos iguales, solo usa el dato si puede identificar el dispositivo. **Batería no disponible** indica que no hay una lectura fiable.
+
+Para cortar la conexión desde Inicio, pulsa **Desconectar** en el mando correspondiente y confirma. Pulso comprueba el resultado. Si macOS mantiene la conexión, abre **Ajustes de Bluetooth** desde el aviso y desconecta el mando allí. La desconexión conserva los perfiles y el vínculo. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Los detalles técnicos de conexión se consultan en **Ajustes → Adaptador**.
 
 ## Probar y configurar un Xbox Bluetooth
 

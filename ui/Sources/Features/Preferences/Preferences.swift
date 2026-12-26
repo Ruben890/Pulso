@@ -14,6 +14,9 @@ struct Preferences: View {
         }
       }
       Section(localized("Adaptador")) {
+        if hub.active {
+          LabeledContent(hub.pad.title, value: hub.output)
+        }
         Toggle(localized("Detección en segundo plano"), isOn: $hub.enabled)
         LabeledContent(
           localized("HID del sistema"),

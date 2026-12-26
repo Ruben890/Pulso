@@ -15,7 +15,7 @@ extension Pad {
   }
 
   var bluetoothSummary: String {
-    var details = [brand, hid?.transport ?? "Bluetooth", self.protocol.rawValue].compactMap { $0 }
+    var details = [brand, "Bluetooth"].compactMap { $0 }
     if let buttons = hid?.buttons { details.append(localized("%ld botones", buttons)) }
     if let axes = hid?.axes { details.append(localized("%ld ejes", axes)) }
     return details.joined(separator: " · ")

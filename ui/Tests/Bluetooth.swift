@@ -1,6 +1,10 @@
 import Foundation
 
 func bluetoothTests() throws {
+  precondition(BatteryReading.percent(0.73) == 73 && BatteryReading.percent(.nan) == nil)
+  precondition(BatteryReading.level(Data([0])) == 0 && BatteryReading.level(Data([100])) == 100)
+  precondition(
+    BatteryReading.level(Data([101])) == nil && BatteryReading.level(Data([1, 2])) == nil)
   let input = """
     {"id":"bt-42","connection":"42","medium":"bluetooth","vid":1356,"pid":3302,"product":"Pad",
     "protocol":"HID Gamepad","nativeHID":1,"approved":0,"serial":"ABC",

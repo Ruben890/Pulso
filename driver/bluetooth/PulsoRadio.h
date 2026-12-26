@@ -29,4 +29,7 @@ typedef NS_ENUM(NSInteger, PulsoRadioState) {
 - (void)stop;
 - (void)disconnect:(NSString *)identifier completion:(void (^)(BOOL))completion;
 @end
+@interface PulsoControllerLink : NSObject
++ (void)disconnectRegistry:(uint64_t)registry completion:(void (^)(BOOL))completion;
+@end
 NS_ASSUME_NONNULL_END

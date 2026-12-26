@@ -402,3 +402,9 @@
 "El juego no confirmó el adaptador Bluetooth. Comprueba la entrada en sus ajustes." = "Bluetooth adapter not confirmed. Check the game input settings.";
 "Calibración y botones por mando en SDL3 compatible" = "Per-controller calibration and buttons in compatible SDL3 games";
 "Abre el juego desde Pulso para aplicar la calibración y los botones de cada Xbox en SDL3 compatible. Si reconectas el mando o cambias de perfil, vuelve a abrir el juego." = "Launch compatible SDL3 games from Pulso to apply calibration and buttons for each Xbox controller. Relaunch the game after reconnecting or switching profiles.";
+"Bluetooth conectado" = "Bluetooth connected";
+"Batería" = "Battery";
+"Batería no disponible" = "Battery unavailable";
+"El mando seguirá vinculado y conservará sus perfiles." = "The controller will stay paired and keep its profiles.";
+"Desconecta el mando en Ajustes de Bluetooth." = "Disconnect the controller in Bluetooth Settings.";
+"Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego." = "Launch the game from Pulso to use your profile. Relaunch after switching profiles.";

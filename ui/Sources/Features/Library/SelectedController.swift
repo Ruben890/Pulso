@@ -31,16 +31,13 @@ struct SelectedController: View {
           HStack {
             Circle().fill(.green).frame(width: 8, height: 8)
             Text(hub.status)
+            if hub.pad.isBluetooth {
+              ControllerBattery(pad: hub.pad)
+            }
           }
           HStack(spacing: 4) {
             Text(hub.profileStatus).lineLimit(1).truncationMode(.middle).help(hub.profileStatus)
             HelpIcon(.profile)
-          }
-          if hub.pad.isBluetooth && hub.canEdit {
-            Text(localized("Calibración y botones por mando en SDL3 compatible")).font(
-              .caption
-            ).foregroundStyle(
-              .secondary)
           }
           if hub.canEdit {
             HStack(spacing: 4) {
@@ -66,6 +63,7 @@ struct SelectedController: View {
       }.controlSize(.large)
       HStack {
         TestSummary(pad: hub.pad)
+        if hub.pad.isBluetooth { DisconnectButton(pad: hub.pad) }
         Spacer()
         Button {
           showProfiles = true

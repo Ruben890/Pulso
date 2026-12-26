@@ -34,6 +34,7 @@ struct BluetoothPanel: View {
                 }
               }
               Spacer()
+              DisconnectButton(pad: pad)
               Button(localized("Probar")) {
                 hub.select(pad.id)
                 dismiss()

@@ -42,6 +42,7 @@ struct HomeControllers: View {
                   .help(localized("Abre Bluetooth en Ajustes del Sistema para conectar el mando."))
               } else {
                 if hub.membership.contains(device) {
+                  if device.isBluetooth { DisconnectButton(pad: device) }
                   Button(localized("Seleccionar")) { hub.select(device.id) }.disabled(hub.saving)
                 } else {
                   Button(localized("Añadir")) { hub.register(device, name: device.title) }
@@ -77,7 +78,7 @@ struct HomeControllers: View {
         } else if pad.isBluetooth {
           Text(pad.bluetoothSummary)
         } else {
-          Text("USB · " + pad.protocol.rawValue)
+          Text("USB")
         }
         HStack {
           if pad.isBluetooth {

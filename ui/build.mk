@@ -2,8 +2,8 @@ UI_SOURCES = $(shell find ui/Sources -name "*.swift" | sort)
 PULSO_APP ?= build/preview.noindex/Pulso.app
 PULSO = $(PULSO_APP)/Contents
 .PHONY: pulso
-build/Pulso: $(UI_SOURCES) build/PulsoRadio.o ui/build.mk | build
-	swiftc -module-cache-path build/swift-cache -parse-as-library -O -import-objc-header driver/bluetooth/PulsoRadio.h $(UI_SOURCES) build/PulsoRadio.o -framework CoreBluetooth -framework IOBluetooth -lc++ -o $@
+build/Pulso: $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o ui/build.mk | build
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O -import-objc-header driver/bluetooth/PulsoRadio.h $(UI_SOURCES) build/PulsoRadio.o build/ControllerLink.o -framework IOKit -framework GameController -framework CoreBluetooth -framework IOBluetooth -lc++ -o $@
 build/Pulso.icns: ui/Pulso.png | build
 	mkdir -p build/Pulso.iconset
 	for n in 16 32 128 256 512; do sips -z $$n $$n $< --out build/Pulso.iconset/icon_$${n}x$${n}.png >/dev/null; sips -z $$((2*n)) $$((2*n)) $< --out build/Pulso.iconset/icon_$${n}x$${n}@2x.png >/dev/null; done
@@ -40,4 +40,7 @@ build/ui-tests: $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Source
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
 
 build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
+	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
+
+build/ControllerLink.o: driver/bluetooth/ControllerLink.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
 	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
