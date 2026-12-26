@@ -17,8 +17,8 @@ using Args = std::vector<std::string>;
 
 namespace {
 int execute(const Args &args) {
-  if (args == Args{"paired", "--json"}) {
-    std::cout << dump(bluetooth::systemInventory()) << std::endl;
+  if (args == Args{"paired", "--json"} || args == Args{"paired", "--json", "--all"}) {
+    std::cout << dump(bluetooth::systemInventory(args.size() == 3)) << std::endl;
     return 0;
   }
   if (args == Args{"permissions"}) {
@@ -167,6 +167,11 @@ int execute(const Args &args) {
         continue;
       if (identified && (d.approved || d.state == ControllerConnectionState::Managed))
         put(v.info, "serial", i.serial);
+      if (identified && v.native && d.state == ControllerConnectionState::Native) {
+        for (const auto &pad : inv.native.pads)
+          if (pad.handle == v.native && !pad.serial.empty() && pad.serial.size() <= 100)
+            put(v.info, "transportSerial", pad.serial);
+      }
       if (json)
         append(list, v.info);
       else

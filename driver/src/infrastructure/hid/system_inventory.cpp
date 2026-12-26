@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 namespace bluetooth {
-Json systemInventory() {
+Json systemInventory(bool includeConnected) {
   // Fixed system utility and arguments. No device, profile or user text enters the command.
   auto input = std::unique_ptr<FILE, decltype(&pclose)>(
       popen("/usr/sbin/system_profiler -timeout 4 SPBluetoothDataType -json", "r"), pclose);
@@ -22,6 +22,6 @@ Json systemInventory() {
   }
   if (oversized || ferror(input.get()) || pclose(input.release()) != 0)
     throw std::runtime_error("Bluetooth inventory unavailable");
-  return disconnected(report);
+  return disconnected(report, includeConnected);
 }
 } // namespace bluetooth

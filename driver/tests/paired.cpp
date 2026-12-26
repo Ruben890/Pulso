@@ -2,6 +2,12 @@
 #include <cassert>
 
 void pairedTests() {
+  constexpr auto overlap = R"({"SPBluetoothDataType":[{"device_connected":[
+ {"Controller":{"device_minorType":"Gamepad","device_address":"01:02:03:04:05:06"}}],
+ "device_not_connected":[{"Controller":{"device_minorType":"Gamepad","device_address":"01:02:03:04:05:06"}}]}]})";
+  auto all = bluetooth::disconnected(overlap, true);
+  assert(json_object_array_length(all.get()) == 1);
+  assert(!json_object_get_int(json_object_object_get(json_object_array_get_idx(all.get(), 0), "offline")));
   auto rows = bluetooth::disconnected(R"({"SPBluetoothDataType":[{"device_not_connected":[
  {"Xbox Wireless Controller":{"device_minorType":"Gamepad","device_address":"01:02:03:04:05:06","device_vendorID":"0x045E","device_productID":"0x0B13"}},
  {"Xbox Wireless Controller":{"device_minorType":"Gamepad","device_address":"01:02:03:04:05:07"}},
