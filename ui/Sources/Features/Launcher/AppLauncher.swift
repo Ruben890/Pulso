@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
   var prepare: (URL) async -> Bool = { _ in false }
   var motorProfiles: () throws -> [GameMotorPower] = { [] }
   var bluetoothProfiles: () throws -> [BluetoothGameSession] = { [] }
+  var joyCons: () -> [String: String] = { [:] }
   var allowed: () -> Bool = { false }
 
   func add(_ url: URL) {
@@ -98,6 +99,7 @@ import UniformTypeIdentifiers
       }
       let config = NSWorkspace.OpenConfiguration()
       var environment = ["DYLD_FALLBACK_LIBRARY_PATH": libs.path, "PULSO_SHARE": "1"]
+      environment.merge(joyCons()) { _, new in new }
       environment.merge(bluetooth) { _, new in new }
       let feed = calibrated ? GameProfileFeed(initial: bluetooth) : nil
       environment["PULSO_LIVE_V1"] = feed?.token

@@ -230,6 +230,12 @@ import SwiftUI
       guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
     }
+    apps.joyCons = { [weak self] in
+      guard let self else { return [:] }
+      return JoyConGrouping.options(
+        self.detected,
+        paired: UserDefaults.standard.object(forKey: JoyConGrouping.preference) as? Bool ?? true)
+    }
     apps.allowed = { [weak self] in self?.temporaryActive == true }
     lab.curve = { [weak self] in self?.settings.triggerCurve ?? TriggerCurve.standard }
     Task {

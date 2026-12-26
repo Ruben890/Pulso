@@ -3,6 +3,7 @@ import SwiftUI
 struct AppList: View {
   @EnvironmentObject var hub: Hub
   @ObservedObject var apps: AppLauncher
+  @AppStorage(JoyConGrouping.preference) private var combine = true
   @State private var running = [URL]()
 
   private func refresh() {
@@ -49,6 +50,10 @@ struct AppList: View {
           ? localized("Abre las apps compatibles desde Pulso para usar los perfiles de tus mandos.")
           : localized("Actívalo en Ajustes para abrir apps con tus perfiles.")
       ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      if JoyConGrouping.available(hub.detected) {
+        Toggle(localized("Combinar Joy-Con al abrir juegos SDL compatibles"), isOn: $combine)
+          .disabled(!hub.temporaryActive)
+      }
       ForEach(apps.favorites, id: \.self) { path in
         let url = URL(fileURLWithPath: path)
         let active = running.contains { $0.path == path }
