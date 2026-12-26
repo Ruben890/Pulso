@@ -8,6 +8,22 @@ Se bloquean el borrado, la reescritura y la creación de ambas ramas. Master que
 Mientras trabaje una sola persona, la revisión humana puede hacerla la propia autora del PR.
 Al añadir colaboradores, actualiza las reglas en GitHub y el JSON para exigir otra aprobación.
 
+## Verificaciones de Pulso CI
+
+El [workflow de macOS](../.github/workflows/macos.yml) solicita una máquina ARM64 por ejecución.
+El trabajo `build` comparte la instalación de dependencias y ejecuta en orden los controles de calidad,
+las pruebas, ASan con UBSan, TSan, la cobertura, la simulación SDL, el fuzzing y las mediciones.
+Las mediciones terminan antes de compilar y empaquetar la app para evitar competir por CPU.
+En **Artifacts** encontrarás la cobertura, las métricas SDL y el paquete si se completó cada etapa.
+
+**Pulso CI** solo pasa si `build` finaliza con éxito. Un commit nuevo en el mismo PR cancela la ejecución
+anterior. Los envíos a `main` y las ejecuciones manuales conservan su propia ejecución.
+
+- Si el trabajo se cancela sin ejecutar pasos, revisa **Annotations**. Si GitHub no consiguió asignar una
+  máquina, espera a que termine el flujo y usa **Re-run jobs → Re-run failed jobs**.
+- Si falla un paso, abre su registro y reproduce el comando con la [guía de pruebas](testing.md).
+  El reintento de `build` repite todas las verificaciones de macOS.
+
 ## Entregas de desarrollo
 
 Actualiza la versión comercial y la compilación en `ui/Info.plist` mediante PR para cada nueva entrega.
