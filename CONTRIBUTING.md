@@ -21,8 +21,8 @@ Si una división rompe la compilación o el contrato, explica la excepción e in
 CI avisa al superar la referencia. El revisor puede pedir una división antes de aprobar.
 
 Usa la [plantilla](.github/pull_request_template.md). Mantén la rama al día, resuelve los comentarios y
-espera una aprobación humana independiente sobre la última revisión y el resultado satisfactorio de
-`Pulso CI`. Un cambio posterior exige revisar otra vez. No integres tu propio PR sin otra persona.
+espera el resultado satisfactorio de `Pulso CI`. Mientras haya una sola persona con escritura, puede integrar
+su propio PR tras revisarlo. Al ampliar el equipo, activa una aprobación independiente obligatoria.
 
 ## Uso permitido de IA
 

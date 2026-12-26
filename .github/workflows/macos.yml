@@ -2,7 +2,6 @@ name: Pulso para macOS
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -10,6 +9,8 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -22,15 +23,23 @@ jobs:
         run: make -j4 test bluetooth-game-test BREW="$(brew --prefix)"
       - name: Compilar Pulso
         run: make -j4 pulso BREW="$(brew --prefix)"
-      - name: Validar etiqueta y procedencia
-        if: github.ref_type == 'tag'
-        run: bash driver/tools/release-tag.sh "$GITHUB_REF_NAME" build/preview.noindex/Pulso.app
-      - name: Verificar y empaquetar la app
-        run: zsh driver/tools/package.zsh development build/preview.noindex/Pulso.app
+      - name: Obtener versión de la app compilada
+        id: version
+        run: |
+          app=build/preview.noindex/Pulso.app
+          tag="v$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            bash driver/tools/release-tag.sh "$tag" "$app"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Verificar ZIP y crear DMG
+        run: |
+          zsh driver/tools/package.zsh development build/preview.noindex/Pulso.app
+          zsh driver/tools/dmg.zsh build/packages/run.*/Pulso-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: pulso-development
-          path: build/packages/run.*/Pulso-*.zip*
+          path: build/packages/run.*/Pulso-*-development.*
           if-no-files-found: error
   sanitize:
     runs-on: macos-26
@@ -88,29 +97,48 @@ jobs:
             echo "::warning::Divide el PR o justifica el tamaño e indica el orden de revisión."
           fi
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: gate
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [gate, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency: pulso-release-${{ github.ref }}
+    concurrency: pulso-release-${{ needs.build.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: pulso-development
           path: package
-      - name: Preparar borrador de desarrollo
+      - name: Publicar versión de desarrollo desde el commit verificado
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
           shopt -s nullglob globstar
-          files=(package/**/Pulso-*.zip)
+          files=(package/**/Pulso-"${TAG#v}"-*-development.zip)
           [[ ${#files[@]} == 1 ]]
           cd "$(dirname "${files[0]}")"
           zip=$(basename "${files[0]}")
-          sha256sum -c "$zip.sha256"
-          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
-            --title "Pulso $GITHUB_REF_NAME · Desarrollo" --generate-notes \
-            --notes "Compilación local con firma ad hoc, sin notarización. Solo para pruebas."
+          dmg="${zip%.zip}.dmg"
+          for asset in "$zip" "$dmg"; do
+            [[ "$(sha256sum "$asset")" == "$(cat "$asset.sha256")" ]]
+          done
+          api="repos/$GITHUB_REPOSITORY"
+          releases=$(gh api --paginate "$api/releases" --jq '.[].tag_name')
+          if grep -Fxq "$TAG" <<< "$releases"; then
+            echo "La versión $TAG ya existe. Incrementa la versión para otra entrega."
+            exit 0
+          fi
+          refs=$(gh api "$api/git/matching-refs/tags/$TAG")
+          sha=$(jq -r --arg ref "refs/tags/$TAG" '.[] | select(.ref == $ref) | .object.sha' <<< "$refs")
+          if [[ -z "$sha" ]]; then
+            gh api --method POST "$api/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          elif [[ "$sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::La etiqueta apunta a otra revisión."
+            exit 1
+          fi
+          gh release create "$TAG" "$zip" "$zip.sha256" "$dmg" "$dmg.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Pulso $TAG · Desarrollo" --generate-notes \
+            --notes "Arrastra Pulso a Aplicaciones desde el DMG. Firma ad hoc sin notarización. Solo para pruebas."
