@@ -63,7 +63,7 @@ inline Table parse(std::string_view text) noexcept {
 
 inline void smooth(PulsoMotionState &state, float *out, uint64_t now) noexcept {
   const auto elapsed = now - state.timestamp;
-  if (state.timestamp && elapsed < 100000 && (out[0] || out[1])) {
+  if (state.timestamp && elapsed < 100000 && (out[0] != 0.0f || out[1] != 0.0f)) {
     const auto keep = float(std::exp(-double(elapsed) / 25000.0));
     for (int i = 0; i < 2; ++i)
       out[i] += (state.previous[i] - out[i]) * keep;
