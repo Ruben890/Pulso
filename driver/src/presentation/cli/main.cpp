@@ -1,3 +1,4 @@
+#include "diagnostics.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "features/service/service.hpp"
 #include "infrastructure/hid/lab.hpp"
@@ -14,7 +15,15 @@ int execute(const Args &args) {
     std::cout << dump(bluetooth::systemInventory()) << std::endl;
     return 0;
   }
+  if (args == Args{"permissions"}) {
+    std::cout << dump(diagnostics::permissions()) << std::endl;
+    return 0;
+  }
   Profiles profiles;
+  if (args == Args{"doctor"} || args == Args{"export-diagnostics"}) {
+    std::cout << dump(diagnostics::summary(profiles, Inventory(profiles))) << std::endl;
+    return 0;
+  }
   if (args == Args{"profiles"} || args == Args{"profiles", "reload"} ||
       args == Args{"profiles", "validate"}) {
     std::cout << dump(profiles.all) << std::endl;
@@ -142,7 +151,8 @@ int execute(const Args &args) {
     }
   }
   throw std::runtime_error(
-      "Usage: controllerctl devices [--all] [--json --identified --bluetooth] | "
+      "Usage: controllerctl doctor | permissions | export-diagnostics | devices [--all] [--json --identified "
+      "--bluetooth] | "
       "inspect|diagnose|capabilities|descriptors|share|lab|monitor|capture|initialize|test|serve --device ID "
       "| "
       "serve | "

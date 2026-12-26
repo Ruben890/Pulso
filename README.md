@@ -153,3 +153,7 @@ La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions]
 ## Licencia
 
 [GNU GPL v3](LICENSE). La biblioteca libusb conserva su licencia LGPL y se distribuye con su archivo COPYING. json-c conserva su licencia MIT.
+
+## Diagnóstico local
+
+`build/controllerctl doctor` y `build/controllerctl export-diagnostics` producen JSON con interfaces reconocidas, modelos VID/PID, transporte, protocolo, perfiles habilitados y cantidad publicada. Se excluyen nombres, rutas, números de serie, direcciones, IDs de sesión y reportes. Revisa el resultado antes de compartirlo. `build/controllerctl permissions` solo inspecciona el permiso HID del proceso CLI. Para el helper utiliza la [guía de firma](docs/driverkit.md).
