@@ -1,5 +1,5 @@
 #pragma once
-#include "adapter.hpp"
+#include "gip_identify.hpp"
 
 namespace gipusb {
 enum class Stage {
@@ -8,7 +8,7 @@ enum class Stage {
   TransportReady,
   Initializing,
   Negotiating,
-  Ready,
+  InputActive,
   Recovering,
   Failed
 };
@@ -27,6 +27,7 @@ constexpr uint8_t internal = 32, ackWanted = 16;
 class Engine {
   Stage stage = Stage::Disconnected;
   uint8_t counter{};
+  Identification identification;
 
   uint8_t next() {
     if (++counter == 0)
@@ -37,7 +38,10 @@ class Engine {
 public:
   Stage status() const { return stage; }
 
+  bool hasIdentification() const { return identification.received(); }
+
   void discover() {
+    identification.reset();
     counter = 0;
     stage = Stage::Discovered;
   }
@@ -55,24 +59,40 @@ public:
 
   void started() { stage = stage == Stage::Initializing ? Stage::Negotiating : Stage::Failed; }
 
-  void lost() { stage = Stage::Disconnected; }
+  void lost() {
+    identification.reset();
+    stage = Stage::Disconnected;
+  }
 
   ControllerOutputReport receive(std::span<const uint8_t> data) {
-    if ((stage != Stage::Negotiating && stage != Stage::Ready) || data.size() < 4 || data[3] >= 128 ||
-        data.size() != size_t(data[3]) + 4)
+    if ((stage != Stage::Negotiating && stage != Stage::InputActive) || data.size() < 4)
       return {};
     auto cmd = Command(data[0]);
     auto flags = data[1] & ~ackWanted;
+    if (cmd == Command::Identify) {
+      constexpr unsigned fragment = 128, first = 64;
+      if ((flags & ~(fragment | first)) != internal || !data[2])
+        return {};
+      auto progress = identification.accept(data.subspan(3), flags & fragment, flags & first);
+      if (!progress || !(data[1] & ackWanted))
+        return {};
+      auto [n, remaining] = *progress;
+      return {{uint8_t(Command::Ack), internal, data[2], 9, 0, data[0], internal, uint8_t(n), uint8_t(n >> 8),
+               0, 0, uint8_t(remaining), uint8_t(remaining >> 8)}};
+    }
+    if (data[3] >= 128 || data.size() != size_t(data[3]) + 4)
+      return {};
     switch (cmd) {
     case Command::Announce:
       if (flags != internal || !data[2] || data[3] < 28 || data[10] || data[11])
         return {};
+      identification.reset();
       stage = Stage::Recovering;
       break;
     case Command::Input:
       if (flags || data[3] < 14)
         return {};
-      stage = Stage::Ready;
+      stage = Stage::InputActive;
       break;
     case Command::Guide:
       if (flags != internal || data[3] != 2)
@@ -87,7 +107,7 @@ public:
   }
 
   ControllerOutputReport rumble(uint8_t left, uint8_t right, uint8_t duration) {
-    if (stage != Stage::Ready || left > 100 || right > 100)
+    if (stage != Stage::InputActive || left > 100 || right > 100)
       return {};
     return {{uint8_t(Command::Rumble), 0, next(), 9, 0, 3, 0, 0, left, right, duration, 0, 0}};
   }

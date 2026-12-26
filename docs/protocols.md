@@ -14,7 +14,7 @@ M->>P: Input
 P->>M: ACK si se solicita
 ```
 
-Secuencia local por sesión sin cero. ACK refleja el número recibido. La captura permanece pasiva. La máquina admite mensajes cortos del cliente principal. El estado Ready indica entrada válida. No se interpreta como negociación completa. Quedan pendientes identificación segmentada, accesorios, LED, keep-alive y verificación PDP. No se aplica un pulso de vibración para inicializar otros modelos. El generador de vibración se prueba con fixtures.
+Secuencia local por sesión sin cero. ACK refleja el número recibido. La captura permanece pasiva. La máquina admite mensajes cortos del cliente principal. El estado InputActive indica entrada válida. No se interpreta como negociación completa. Identify admite hasta 4096 bytes ordenados con plazo de dos segundos, ACK acumulativo y cierre vacío. La tabla de offsets se valida sin habilitar salidas. Quedan pendientes negociación activa de capacidades, accesorios, LED, keep-alive y verificación PDP. No se aplica un pulso de vibración para inicializar otros modelos. El generador de vibración se prueba con fixtures.
 
 ## HID genérico
 

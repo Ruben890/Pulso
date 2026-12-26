@@ -16,10 +16,26 @@ void handshakeTests() {
   Bytes input{32, 16, 7, 14};
   assert(a.receive(input).data.empty() && a.status() == Stage::Negotiating);
   input.resize(18);
-  assert(a.receive(input).data[2] == 7 && a.status() == Stage::Ready && gip().parse(input));
+  assert(a.receive(input).data[2] == 7 && a.status() == Stage::InputActive && gip().parse(input));
+  assert(!a.hasIdentification());
+  Bytes first{4, 240, 5, 144, 0, 32};
+  first.resize(22);
+  assert(a.receive(first).data == Bytes({1, 32, 5, 9, 0, 4, 32, 16, 0, 0, 0, 16, 0}));
+  Bytes second{4, 176, 6, 144, 0, 17};
+  second.resize(22);
+  assert(a.receive(second).data.empty());
+  second[5] = 16;
+  assert(a.receive(second).data == Bytes({1, 32, 6, 9, 0, 4, 32, 32, 0, 0, 0, 0, 0}));
+  assert(!a.hasIdentification());
+  assert(!a.receive(Bytes{4, 176, 7, 128, 0, 32}).data.empty() && a.hasIdentification());
+  Identification timeout;
+  auto now = std::chrono::steady_clock::now();
+  assert(timeout.accept(std::span(first).subspan(3), true, true, now));
+  assert(!timeout.accept(std::span(second).subspan(3), true, false, now + std::chrono::seconds(2)));
   for (int i = 0; i < 300; i++)
     assert(a.rumble(30, 20, 1).data[2] != 0);
   assert(b.status() == Stage::Disconnected && b.start().data.empty() && b.status() == Stage::Failed);
   a.lost();
+  assert(!a.hasIdentification());
   assert(a.rumble(1, 1, 1).data.empty());
 }
