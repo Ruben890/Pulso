@@ -129,3 +129,17 @@ analyze:
 	done
 tidy:
 	$(CLANG_TIDY) $(CHECK_SOURCES) -- $(CXXFLAGS) -isysroot $$(xcrun --show-sdk-path)
+
+.PHONY: coverage architecture-test
+architecture-test:
+	@if grep -En '^[[:space:]]*#[[:space:]]*include.*(infrastructure/|presentation/|features/|IOKit/|libusb|json-c|sys/socket)' driver/src/domain/protocol/*.hpp driver/src/domain/protocol/*.cpp; then echo "Protocol dependency violation"; exit 1; else test $$? -eq 1; fi
+
+coverage: architecture-test | build
+	mkdir -p build/coverage
+	$(CXX) $(CXXFLAGS) -O0 -g -fprofile-instr-generate -fcoverage-mapping driver/compatibility/usb/filter.cpp $(filter-out driver/src/presentation/cli/main.cpp,$(SRC)) $(wildcard driver/tests/*.cpp) $(LDLIBS) -o build/tests-coverage
+	@set -e; data=$$(mktemp -d build/coverage/run.XXXXXX); \
+	LLVM_PROFILE_FILE="$$data/%p.profraw" build/tests-coverage; \
+	xcrun llvm-profdata merge -sparse "$$data"/*.profraw -o "$$data/core.profdata"; \
+	xcrun llvm-cov report build/tests-coverage -instr-profile="$$data/core.profdata" driver/src > build/coverage/report.txt; \
+	xcrun llvm-cov show build/tests-coverage -instr-profile="$$data/core.profdata" -format=html -output-dir=build/coverage/html driver/src; \
+	cat build/coverage/report.txt
