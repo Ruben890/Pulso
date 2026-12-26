@@ -22,7 +22,9 @@ struct Laboratory: View {
     let c = lab.coverage
     let value = lab.sample
     let names = (Glyph(rawValue: icon) ?? pad.defaultGlyph).buttons
-    let displayedButtons = max(pad.buttonCount, UInt.bitWidth - UInt(bitPattern: c.buttons).leadingZeroBitCount)
+    let displayedButtons =
+      Array(0..<pad.buttonCount)
+      + Settings.observedExtraButtons(c.buttons).filter { $0 >= pad.buttonCount }
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading) {
@@ -58,15 +60,17 @@ struct Laboratory: View {
         }
         Divider()
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Botones · %ld/%ld", c.testedButtons(pad.buttonCount), pad.buttonCount))
-            .font(
-              .headline)
+          HStack {
+            Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, displayedButtons.count))
+              .font(.headline)
+            ExtraButtonMenu(pad: pad, mask: c.buttons)
+          }
           ScrollView {
             LazyVGrid(
               columns: Array(
                 repeating: GridItem(.flexible(), spacing: 6), count: pad.buttonCount == 10 ? 2 : 3)
             ) {
-              ForEach(0..<displayedButtons, id: \.self) { i in
+              ForEach(displayedButtons, id: \.self) { i in
                 let pressed = compare && (value?.buttons ?? 0) & (1 << i) != 0
                 let tested = c.buttons & (1 << i) != 0
                 let mapped = (value?.mapped ?? 0) & (1 << i) != 0
@@ -110,7 +114,8 @@ struct Laboratory: View {
             VStack {
               MotionReadout(reading: reading, pitch: value.pitch, roll: value.roll)
               HStack {
-                Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(!lab.active)
+                Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(
+                  !lab.active)
                 Button(localized("Restablecer")) { lab.resetGyro() }
               }
               if !lab.gyroStatus.isEmpty { Text(lab.gyroStatus).font(.caption) }

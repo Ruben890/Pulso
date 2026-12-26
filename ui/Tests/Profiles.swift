@@ -2,6 +2,14 @@ import Foundation
 
 func profileTests() throws {
   var extended = Settings()
+  let observed = (1 << 10) | (1 << 63)
+  precondition(Settings.observedExtraButtons(observed) == [10, 63])
+  extended.swapExtraButtons(10, 12, observed: observed)
+  precondition(extended.extraButtons == nil)
+  extended.swapExtraButtons(10, 63, observed: observed)
+  precondition(extended.extraButtons?.first == 63 && extended.extraButtons?.last == 10)
+  extended.swapExtraButtons(63, 10, observed: observed)
+  precondition(extended.extraButtons == nil)
   extended.extraButtons = Array((10..<64).reversed())
   try extended.validate()
   extended.extraButtons = Array(repeating: 10, count: 54)
