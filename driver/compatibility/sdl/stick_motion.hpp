@@ -12,14 +12,16 @@ struct Mapping {
   uint64_t session{};
   unsigned side{}, speed{}, deadzone{}, flags{}, chord{};
 
-  enum Flag : unsigned { InvertX = 1, InvertY = 2, Square = 4, Toggle = 8 };
+  unsigned verticalSpeed{};
+
+  enum Flag : unsigned { InvertX = 1, InvertY = 2, Square = 4, Toggle = 8, Vertical = 16 };
 };
 
 using Table = std::array<Mapping, 16>;
 
 inline Table parse(std::string_view text) noexcept {
   Table table{};
-  if (text.size() > 512)
+  if (text.size() > 1024)
     return {};
   for (auto &entry : table) {
     if (text.empty())
@@ -35,8 +37,11 @@ inline Table parse(std::string_view text) noexcept {
     uint64_t key{};
     if (!field(key) || !key || !field(entry.side) || entry.side > 1 || !field(entry.speed) || !entry.speed ||
         entry.speed > 720 || !field(entry.deadzone) || entry.deadzone > 80 || !field(entry.flags) ||
-        entry.flags > 15 || !field(entry.chord, ';') || entry.chord > 1023 ||
-        ((entry.flags & Mapping::Toggle) && !entry.chord))
+        entry.flags > 31 || !field(entry.chord, (entry.flags & Mapping::Vertical) ? ',' : ';') ||
+        entry.chord > 1023 || ((entry.flags & Mapping::Toggle) && !entry.chord))
+      return {};
+    if ((entry.flags & Mapping::Vertical) &&
+        (!field(entry.verticalSpeed, ';') || !entry.verticalSpeed || entry.verticalSpeed > 720))
       return {};
     for (auto &other : table)
       if (other.session == key)
@@ -65,10 +70,11 @@ inline void axes(const Mapping &m, double x, double y, unsigned buttons, uint8_t
   double fraction = (std::min(distance, 1.0) - dead) / (1 - dead);
   if (m.flags & Mapping::Square)
     fraction *= fraction;
-  double scale = fraction * m.speed * std::numbers::pi / (180 * distance);
+  double scale = fraction * std::numbers::pi / (180 * distance);
   // SDL gyro uses pitch around X and yaw around Y, in radians per second.
-  out[0] = float((m.flags & Mapping::InvertY ? -y : y) * scale);
-  out[1] = float((m.flags & Mapping::InvertX ? -x : x) * scale);
+  auto vertical = (m.flags & Mapping::Vertical) ? m.verticalSpeed : m.speed;
+  out[0] = float((m.flags & Mapping::InvertY ? -y : y) * scale * vertical);
+  out[1] = float((m.flags & Mapping::InvertX ? -x : x) * scale * m.speed);
 }
 
 inline void sample(const Mapping &m, const uint8_t *data, uint8_t &state, float *out) noexcept {

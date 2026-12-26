@@ -4,6 +4,7 @@ struct StickMotion: Codable, Equatable {
   enum Side: Int, Codable { case left, right }
   var stick = Side.right
   var sensitivity = 180.0
+  var verticalSensitivity: Double?
   var deadzone = 0.12
   var invertX = false
   var invertY = false
@@ -18,7 +19,8 @@ struct StickMotion: Codable, Equatable {
   }
 
   var valid: Bool {
-    (0...0.8).contains(deadzone) && (1...720).contains(sensitivity)
+    (1...720).contains(verticalSensitivity ?? sensitivity) && (0...0.8).contains(deadzone)
+      && (1...720).contains(sensitivity)
   }
 
   func record(connection: UInt64) -> String {
@@ -29,16 +31,18 @@ struct StickMotion: Codable, Equatable {
     if invertY { flags |= 2 }
     if quadratic == true { flags |= 4 }
     if toggle == true { flags |= 8 }
-    let fields = [
+    if verticalSensitivity != nil { flags |= 16 }
+    var fields = [
       stick.rawValue, Int(sensitivity.rounded()), Int((deadzone * 100).rounded()), flags,
       activation,
     ]
+    if let verticalSensitivity { fields.append(Int(verticalSensitivity.rounded())) }
     return String(connection) + "," + fields.map(String.init).joined(separator: ",") + ";"
   }
 
   func velocity(_ sample: LabSample, enabled: Bool) -> SIMD2<Double> {
     guard enabled, sample.buttons & activation == activation,
-      (0...0.8).contains(deadzone), (1...720).contains(sensitivity)
+      valid
     else { return .zero }
     let offset = stick == .left ? 0 : 2
     let x = Double(sample.raw[offset]) / 32768
@@ -47,7 +51,8 @@ struct StickMotion: Codable, Equatable {
     guard distance > deadzone else { return .zero }
     var fraction = (min(distance, 1) - deadzone) / (1 - deadzone)
     if quadratic == true { fraction *= fraction }
-    let factor = fraction * sensitivity / distance
-    return SIMD2(invertX ? -x : x, invertY ? -y : y) * factor
+    let factor = fraction / distance
+    return SIMD2(invertX ? -x : x, invertY ? -y : y)
+      * SIMD2(sensitivity, verticalSensitivity ?? sensitivity) * factor
   }
 }

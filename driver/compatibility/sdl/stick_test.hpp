@@ -11,7 +11,16 @@ inline void stickTests() {
                     "9,0,180,0,0,0;9,0,180,0,0,0;", "1,1,180,0,0,0;x"})
     assert(!stickmotion::parse(text)[0].session);
   assert(!setenv("PULSO_STICK_V1", "41,1,180,0,8,1;42,1,180,0,5,0;", 1));
+  for (auto invalid : {"41,1,180,0,16,0;", "41,1,180,0,16,0,0;", "41,1,180,0,16,0,721;"})
+    assert(!stickmotion::parse(invalid)[0].session);
+  auto split = stickmotion::parse("41,1,180,0,16,0,90;42,0,180,0,0,0;");
+  assert(split[1].session == 42);
   uint8_t latch{}, other{};
+  float vertical[3]{};
+  stickmotion::axes(split[0], 0, 1, 0, latch, vertical);
+  assert(vertical[0] > 1.57 && vertical[0] < 1.58);
+  stickmotion::axes(split[0], 1, 0, 0, latch, vertical);
+  assert(vertical[1] > 3.14 && vertical[1] < 3.15);
   std::array<uint8_t, 17> raw{1, 0, 128, 255, 127, 0, 192, 255, 127};
   float out[3]{};
   std::array<int16_t, 4> axes{0, 0, 16384, 0};

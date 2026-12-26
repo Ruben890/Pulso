@@ -40,7 +40,7 @@ private struct StickOptions: View {
   init(lab: LabSession, pad: Pad, game: String, enabled: Bool) {
     self.lab = lab
     self.enabled = enabled
-    count = pad.buttonCount
+    count = min(10, pad.buttonCount)
     canSend = (pad.isBluetooth && pad.editable) || GameMotorPower.registry(pad) != nil
     let key = StickMotion.key(pad.registrationKey, game: game)
     _saved = AppStorage(wrappedValue: Data(), key)
@@ -69,11 +69,21 @@ private struct StickOptions: View {
       Toggle(localized("Invertir Y"), isOn: $profile.invertY)
     }
     HStack {
-      Text(localized("Sensibilidad"))
+      Text(localized("Sensibilidad") + " X")
       Slider(value: $profile.sensitivity, in: 30...720, step: 5)
         .accessibilityLabel(localized("Sensibilidad"))
         .accessibilityValue("\(Int(profile.sensitivity)) °/s")
       Text("\(Int(profile.sensitivity)) °/s")
+    }
+    HStack {
+      Text(localized("Sensibilidad") + " Y")
+      Slider(
+        value: Binding(
+          get: { profile.verticalSensitivity ?? profile.sensitivity },
+          set: { profile.verticalSensitivity = $0 }), in: 30...720, step: 5
+      )
+      .accessibilityLabel(localized("Sensibilidad") + " Y")
+      Text("\(Int(profile.verticalSensitivity ?? profile.sensitivity)) °/s")
     }
     HStack {
       Text(localized("Zona muerta"))
@@ -96,6 +106,7 @@ private struct StickOptions: View {
         }
       }
     }
+    Button(localized("Restaurar")) { profile = StickMotion() }
     let velocity = lab.sample.map { profile.velocity($0, enabled: enabled && lab.active) } ?? .zero
     Text(String(format: "X  %+.1f °/s     Y  %+.1f °/s", velocity.x, velocity.y))
       .monospacedDigit()
