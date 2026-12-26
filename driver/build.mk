@@ -101,7 +101,7 @@ build/corehid: driver/probes/corehid.swift | build
 .PHONY: virtual-test
 virtual-test: build/virtual-test
 	$<
-build/virtual-test: driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
+build/virtual-test: driver/tests/virtual/soak.hpp driver/tests/virtual/main.cpp driver/tests/virtual/virtual_pad.hpp driver/tests/virtual/reentry.hpp driver/compatibility/usb/client.cpp driver/src/infrastructure/share/server.cpp driver/compatibility/usb/udc.h $(HEADERS) | build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -L$(BREW)/lib -lSDL3 -framework Security -framework IOKit -framework CoreFoundation -o $@
 
 .PHONY: sanitize fuzz libfuzzer
@@ -158,3 +158,8 @@ stress: build/virtual-test
 	@set -e; test "$(STRESS_RUNS)" -gt 0; i=0; while [ $$i -lt "$(STRESS_RUNS)" ]; do \
 	  build/virtual-test; i=$$((i + 1)); \
 	done
+
+.PHONY: soak
+SOAK_CYCLES ?= 100
+soak: build/virtual-test
+	build/virtual-test --soak "$(SOAK_CYCLES)"

@@ -1,4 +1,5 @@
 #include "reentry.hpp"
+#include "soak.hpp"
 #include "virtual_pad.hpp"
 #include <algorithm>
 #include <chrono>
@@ -63,6 +64,14 @@ int main(int argc, char **argv) {
   SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
   assert(SDL_Init(SDL_INIT_GAMEPAD));
   reentryTest();
+  if (argc == 3 && std::string_view(argv[1]) == "--soak") {
+    int status = soak(argv[2], [] {
+      simulate<8>(0);
+      SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    });
+    SDL_Quit();
+    return status;
+  }
   bool paced = argc == 2 && std::string_view(argv[1]) == "--paced";
   if (argc > 1 && !paced) {
     SDL_Quit();
