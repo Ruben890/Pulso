@@ -80,10 +80,11 @@ En **Vibración**, compara la salida prevista de ambos motores con lo que siente
 En **Inicio → Mis mandos**, selecciona tu mando y pulsa **Giroscopio**, junto a **Probar**. Se abre una ventana independiente. También puedes llegar desde **Probar → Giroscopio**. Ambas ventanas comparten la lectura del mismo mando.
 
 1. Pulsa **Iniciar prueba** y deja **Fuente → Automática**. Si Pulso recibe datos de movimiento, verás **Sensor físico**. En un Xbox sin IMU, verás **Giroscopio virtual**.
-2. Mueve el stick derecho arriba y abajo. Observa la velocidad de giro y la inclinación. Puedes elegir el izquierdo en esa misma ventana.
-3. Alterna entre **Giroscopio** (°/s) y **Aceleración** (g) para ver las curvas X, Y y Z. Suelta el stick y pulsa **Recentrar** para volver a la postura inicial.
+2. Elige **Virtual → Ambos** y mueve cualquiera de los sticks. La imagen de tu mando conserva el acabado de **Personalizar** y gira con la lectura. Los indicadores L y R muestran cuánto se desplaza cada stick.
+3. Compara las curvas de giro (°/s) y aceleración (g) de los tres ejes. Prueba **Sacudir**, **Inclinar**, **Girar**, **Lanzar** u **Oscilar** y pulsa **Recentrar** para nivelar el mando.
+4. Usa **Exportar CSV** para guardar las lecturas recientes o **Copiar CSV** para pegarlas en una hoja de cálculo.
 
-![Ventana Giroscopio con el stick derecho, la inclinación y las gráficas de giro por eje](docs/images/sensores.png)
+![Prueba de movimiento con mando personalizado, lecturas por eje, gráficas simultáneas y gestos](docs/images/sensores.png)
 
 El stick controla la velocidad de giro. Al soltarlo, el mando virtual conserva la inclinación alcanzada. La aceleración virtual indica cómo se reparte la gravedad entre los tres ejes. En un mando con IMU, deja el mando quieto y usa **Calibrar giroscopio** si deriva. En Nintendo compatibles, **IMU** permite activar el sensor.
 

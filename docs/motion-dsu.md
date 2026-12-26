@@ -11,11 +11,22 @@ Las imágenes muestran vistas nativas con datos de ejemplo. Para ver tu mando, p
 | Fuente     | Comportamiento                                                                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Automática | Prioriza una lectura física de movimiento. Si el lector no recibe datos inerciales utilizables, usa el stick. Esto también puede suceder cuando una IMU está desactivada. |
-| Stick      | Permite probar el giro virtual incluso si el mando dispone de sensores. Selecciona el stick izquierdo o derecho.                                                          |
+| Físico     | Usa únicamente la lectura del sensor. Si no llega, comprueba la conexión y la IMU.                                                                                        |
+| Virtual    | Convierte el desplazamiento de un stick en velocidad de giro.                                                                                                             |
+| Híbrida    | Combina la lectura física con el giro del stick. Cuando falta una lectura física, usa el movimiento virtual.                                                              |
 
-![Vista de Giroscopio durante un movimiento de ejemplo con el stick](images/sensores.png)
+![Prueba de movimiento con el acabado del mando seleccionado y las dos gráficas de ejes](images/sensores.png)
 
-**Prueba con Xbox o PowerA.** Con los ajustes iniciales, mueve el stick derecho en vertical para inclinar y en horizontal para girar alrededor del eje vertical. Un giro horizontal puro puede dejar la gravedad sin cambios. Suelta el stick para detener el giro y pulsa **Recentrar** para nivelar el mando. Las gráficas conservan hasta seis segundos de lecturas. Cambia a **Aceleración** para ver la gravedad virtual en los tres ejes.
+### Probar los sticks y los gestos
+
+1. Selecciona **Virtual** y pulsa **Iniciar prueba**. En **Ambos**, el stick con mayor desplazamiento controla el movimiento. Para aislar un lado, elige **Izquierdo** o **Derecho**.
+2. Observa los porcentajes L y R. Miden la entrada original antes de la zona muerta. Si cambian pero la imagen sigue quieta, supera la zona muerta y revisa las ganancias del perfil predeterminado.
+3. Con los ejes iniciales, mueve el stick en vertical para inclinar y en horizontal para girar alrededor del eje vertical. Un giro horizontal puro puede dejar la gravedad sin cambios. Pulso proyecta las imágenes de **Personalizar** según la orientación del mando y cambia de vista al girar. La vista superior también representa el lado inferior cuando el mando da la vuelta.
+4. Suelta el stick y pulsa **Recentrar**. Prueba **Sacudir**, **Inclinar**, **Girar**, **Lanzar** y **Oscilar**. Estos gestos actúan sobre la vista previa local. Para enviarlos a un cliente, abre DSU y usa **Probar gesto**.
+5. Compara las curvas X, Y y Z de las dos gráficas. El extremo derecho muestra la lectura más reciente. La aceleración incluye la gravedad. Una sacudida puede modificar la aceleración sin cambiar la inclinación.
+6. **Exportar CSV** guarda una instantánea de hasta 120 lecturas con tiempos relativos. **Copiar CSV** coloca los mismos datos en el portapapeles.
+
+El indicador DSU muestra el estado del servidor, la frecuencia configurada, el slot del mando y, mientras está activo, la cantidad de clientes del servidor. Púlsalo para abrir la ventana de configuración. La actividad de un cliente por sí sola no confirma que un juego esté usando este mando.
 
 **Prueba con sensores físicos.** En Nintendo compatibles, abre **IMU → Activar IMU** y espera la confirmación. En modo automático, comprueba que aparezca **Sensor físico**. Si hay deriva, deja el mando quieto y pulsa **Calibrar giroscopio**. Luego colócalo en tu postura de juego y pulsa **Recentrar**. Consulta las [variantes de Nintendo](compatibility-matrix.md#movimiento-nintendo).
 
