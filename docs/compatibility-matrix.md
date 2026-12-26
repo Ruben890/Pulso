@@ -58,3 +58,11 @@ de vibración o de gatillos declarada por el controlador de SDL. Los canales de 
 pueden compartir un motor físico. La prueba automatizada utiliza dos mandos virtuales SDL3 y verifica
 aislamiento, intensidades, cancelación y parada. No demuestra el funcionamiento físico de un modelo.
 Una aplicación que usa su propia SDL controla sus efectos. La prueba del laboratorio no intercepta esos juegos.
+
+## Recuperación USB
+
+Pulso usa transferencias de interrupción asíncronas para entrada y salida. Ante una cancelación sin
+respuesta, conserva el búfer, el contexto y el dispositivo hasta recibir la devolución de libusb.
+Después de 150 ms de gracia, la sesión puede salir. Hay un límite de 128 transferencias simultáneas
+por proceso, incluidas las que siguen esperando devolución. Si el sistema nunca responde, puede
+ser necesario reiniciar el proceso. En el laboratorio compartido, Guía conserva los últimos ejes.

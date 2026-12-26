@@ -1,4 +1,5 @@
 #include "session.hpp"
+#include "context.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
 #include "features/calibration/reload.hpp"
@@ -27,25 +28,48 @@ pid_t authorizedWriter() {
   return result.ec == std::errc{} && result.ptr == end && pid > 0 ? pid : 0;
 }
 
-struct Session {
+struct DeviceLease {
+  UsbContext context;
   libusb_device_handle *h{};
   int claimed = -1;
-  uint8_t stopEndpoint{};
+
+  ~DeviceLease() {
+    if (claimed >= 0)
+      libusb_release_interface(h, claimed);
+    if (h)
+      libusb_close(h);
+  }
+};
+
+struct Session {
+  std::shared_ptr<DeviceLease> lease = std::make_shared<DeviceLease>();
+  std::shared_ptr<UsbEvents> events = UsbEvents::acquire();
+  std::atomic<uint8_t> stopEndpoint{};
+
+  int output(uint8_t endpoint, std::span<uint8_t> bytes, unsigned timeout) noexcept {
+    try {
+      if (!endpoint || (endpoint & LIBUSB_ENDPOINT_IN))
+        return LIBUSB_ERROR_INVALID_PARAM;
+      InterruptInput transfer(lease->h, endpoint, bytes, events, {}, lease, timeout);
+      int sent{};
+      int result = transfer.read(sent, {});
+      if (result)
+        return result;
+      return sent == int(bytes.size()) ? 0 : LIBUSB_ERROR_IO;
+    } catch (...) {
+      return LIBUSB_ERROR_IO;
+    }
+  }
 
   ~Session() {
-    if (h) {
-      if (stopEndpoint) {
-        uint8_t stop[]{9, 0, 1, 9, 0, 3, 0, 0, 0, 0, 0, 0, 0};
-        int sent{};
-        libusb_interrupt_transfer(h, stopEndpoint, stop, sizeof stop, &sent, 100);
-      }
-      if (claimed >= 0)
-        libusb_release_interface(h, claimed);
-      libusb_close(h);
+    if (stopEndpoint) {
+      uint8_t stop[]{9, 0, 1, 9, 0, 15, 0, 0, 0, 0, 0, 0, 0};
+      output(stopEndpoint, stop, 100);
     }
   }
 
   void open(Device &v) {
+    auto &h = lease->h;
     auto i = v.d.port;
     check(libusb_open(v.usb, &h));
     int config;
@@ -59,17 +83,14 @@ struct Session {
     if (active == 1)
       throw std::runtime_error("Native driver active");
     check(libusb_claim_interface(h, i.number));
-    claimed = i.number;
+    lease->claimed = i.number;
   }
 
   void write(Interface i, ControllerOutputReport report) {
     auto &b = report.data;
     if (b.empty())
       return;
-    int n;
-    check(libusb_interrupt_transfer(h, i.out, b.data(), b.size(), &n, 1000));
-    if (n != int(b.size()))
-      throw std::runtime_error("Short USB write");
+    check(output(i.out, b, 1000));
   }
 };
 } // namespace
@@ -117,9 +138,14 @@ void run(Device &v, Mode mode, std::stop_token stop) {
           [&](std::span<const uint8_t> bytes) {
             if (mode != Mode::Share || v.d.protocol != Protocol::Gip || !share::rumble(bytes) || !i.out)
               return;
-            int sent = 0;
-            libusb_interrupt_transfer(session.h, i.out, const_cast<uint8_t *>(bytes.data()), bytes.size(),
-                                      &sent, 100);
+            std::array<uint8_t, 13> command{};
+            std::copy(bytes.begin(), bytes.end(), command.begin());
+            session.stopEndpoint = i.out;
+            if (session.output(i.out, command, 100)) {
+              std::fill(command.begin() + 6, command.end(), 0);
+              command[5] = 15;
+              session.output(i.out, command, 100);
+            }
           },
           mode == Mode::Share ? authorizedWriter() : 0,
           mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
@@ -150,7 +176,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
   Bytes b(i.size);
-  InterruptInput input(session.h, i.in, b);
+  InterruptInput input(session.lease->h, i.in, b, session.events, {}, session.lease);
   int packets = 0;
   LabStream stream;
   while ((mode != Mode::Test && !sampling) || std::chrono::steady_clock::now() < until) {
@@ -188,7 +214,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       session.write(i, engine.requestIdentity());
     }
     auto s = a->parse({b.data(), size_t(n)});
-    if (useGip && !sampling && mode != Mode::Share)
+    if (useGip && !sampling)
       s = engine.mergeGuide(s);
     if (mode == Mode::Share && !s) {
       server->publish({b.data(), size_t(n)}, nullptr);
