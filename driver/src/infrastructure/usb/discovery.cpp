@@ -1,5 +1,6 @@
 #include "discovery.hpp"
 #include "domain/protocol/adapter.hpp"
+#include "domain/protocol/receiver.hpp"
 #include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/calibration.hpp"
 #include <stdexcept>
@@ -61,6 +62,12 @@ void interfaces(Device &dev, int count) {
           } else {
             ambiguous |= i.out != 0;
             i.out = e.bEndpointAddress;
+          }
+        }
+        if (!ambiguous && count == 1) {
+          if (auto slot = xboxreceiver::slot(dev.d.identity, i)) {
+            dev.receiverPorts[*slot] = i;
+            put(j, "receiverSlot", int(*slot + 1));
           }
         }
         if (!i.alt && !ambiguous)

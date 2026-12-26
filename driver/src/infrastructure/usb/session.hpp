@@ -5,3 +5,5 @@ enum class Mode { Initialize, Monitor, Test, Serve, Capture, Center, Circle, Lab
 void run(Device &, Mode, std::stop_token = {});
 
 void usbPulse(Device &, const std::string &, const haptics::Effect &);
+
+void receiverLab(Device &, unsigned, const std::string &);

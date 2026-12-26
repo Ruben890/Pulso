@@ -102,3 +102,18 @@ la sesión, el perfil habilitado, el protocolo y los endpoints antes de reclamar
 El codificador USB admite además motores de gatillos en 045E:0B12 y la trama de cuerpo de
 Xbox 360 045E:028E. Este último exige un perfil autorizado que no se distribuye por defecto.
 Ambos requieren validación física.
+
+## Receptores USB
+
+| Familia                                           | Ruta                                                               | Evidencia                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Microsoft 045E:0719, 0291, 02A9                   | Interfaz FF/5D/81 con par de endpoints de interrupción por jugador | Presencia, capacidad de vibración declarada, entrada y desconexión en pruebas de protocolo. Falta hardware. |
+| Xbox Wireless Adapter                             | Protocolo de radio distinto del receptor 360                       | Sin inicialización ni emparejamiento implementados                                                          |
+| Logitech, GameSir, 8BitDo, PowerA y otros 2,4 GHz | Enumeración HID si el receptor expone un mando estándar            | Sin deducir jugadores ni comandos propietarios de la marca                                                  |
+
+Para la prueba del receptor 360, consulta `controllerctl devices --all --json`. Usa el número
+`receiverSlot` de la interfaz y los campos `connection` e `id` del receptor con
+`controllerctl receiver-lab SLOT CONNECTION --device ID`. La prueba dura hasta 30 segundos, consulta
+presencia y capacidades en ese puerto y devuelve entradas de laboratorio. No publica mandos ni
+activa vibración. Una ranura identifica la conexión actual y puede cambiar de jugador tras reconectar.
+La implementación se basa en SDL3, archivos SDL_hidapi_xbox360w.c y usb_ids.h de la revisión fijada.

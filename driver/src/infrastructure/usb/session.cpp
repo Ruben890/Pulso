@@ -2,6 +2,7 @@
 #include "context.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_session.hpp"
+#include "domain/protocol/receiver.hpp"
 #include "domain/protocol/usb_haptics.hpp"
 #include "features/calibration/reload.hpp"
 #include "features/haptics/play.hpp"
@@ -339,4 +340,54 @@ void usbPulse(Device &device, const std::string &registry, const haptics::Effect
 
   if (!haptics::play(motor, effect, haptics::Session::wait))
     throw std::runtime_error("USB pulse rejected");
+}
+
+void receiverLab(Device &device, unsigned slot, const std::string &connection) {
+  using namespace xboxreceiver;
+  if (slot >= device.receiverPorts.size() || device.native ||
+      device.d.state != ControllerConnectionState::Unknown || device.d.protocol != Protocol::Unknown ||
+      !libusb_get_session_data(device.usb) ||
+      std::to_string(libusb_get_session_data(device.usb)) != connection)
+    throw std::runtime_error("Receiver unavailable");
+  const auto port = device.receiverPorts[slot];
+  if (xboxreceiver::slot(device.d.identity, port) != slot)
+    throw std::runtime_error("Receiver interface mismatch");
+  auto selected = device;
+  selected.d.port = port;
+  Session session;
+  session.open(selected);
+  auto send = [&](auto command) { check(session.output(port.out, command, 250)); };
+  std::array<uint8_t, 32> buffer{};
+  InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
+  Slot player;
+  LabStream stream;
+  send(inquiry);
+  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+  bool received = false;
+  while (std::chrono::steady_clock::now() < until) {
+    int length{};
+    int status = input.read(length, {});
+    if (status == LIBUSB_ERROR_TIMEOUT)
+      continue;
+    check(status);
+    switch (player.consume({buffer.data(), size_t(length)})) {
+    case Slot::Event::RequestCapabilities:
+      send(capabilities);
+      break;
+    case Slot::Event::Capabilities:
+      std::cerr << "Receiver slot " << slot + 1 << " rumble " << player.rumble << "\n";
+      break;
+    case Slot::Event::Input:
+      received = true;
+      stream.send(player.state, player.state);
+      break;
+    case Slot::Event::Disconnected:
+      stream.send({}, {});
+      return;
+    default:
+      break;
+    }
+  }
+  if (!received)
+    throw std::runtime_error("No receiver input");
 }

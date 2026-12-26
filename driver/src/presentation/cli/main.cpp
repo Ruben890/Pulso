@@ -166,6 +166,11 @@ int execute(const Args &args) {
     auto &d = v.d;
     auto &i = d.identity;
     auto cmd = args.front();
+    if (cmd == "receiver-lab" && args.size() == 5 && args[1].size() == 1 && args[1][0] >= '1' &&
+        args[1][0] <= '4') {
+      receiverLab(v, unsigned(args[1][0] - '1'), args[2]);
+      return 0;
+    }
     if (args.size() == 4 && cmd == "profiles" && args[1] == "generate") {
       auto j = object();
       put(j, "vid", i.vid);

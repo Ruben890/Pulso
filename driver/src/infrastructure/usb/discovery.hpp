@@ -9,6 +9,7 @@ struct Device {
   ControllerDescriptor d;
   Json info = object();
   IOHIDDeviceRef native{};
+  std::array<Interface, 4> receiverPorts{};
 };
 
 struct Inventory {

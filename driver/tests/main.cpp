@@ -34,6 +34,7 @@ void triggerTests();
 void triggerIsolationTests();
 void compensationTests();
 void gipTests();
+void receiverTests();
 void xboxTests();
 void hidTests();
 void policyTests();
@@ -71,6 +72,7 @@ int main(int argc, char **argv) {
   triggerIsolationTests();
   compensationTests();
   gipTests();
+  receiverTests();
   xboxTests();
   hidTests();
   policyTests();
