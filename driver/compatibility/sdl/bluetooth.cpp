@@ -1,4 +1,5 @@
 #include "domain/model.hpp"
+#include "live.hpp"
 #include "stick_motion.hpp"
 #include <array>
 #include <charconv>
@@ -25,12 +26,8 @@ std::optional<uint64_t> number(std::string_view token) {
   return value;
 }
 
-Profiles readProfiles() {
+Profiles readProfiles(std::string_view input) {
   Profiles profiles{};
-  auto raw = std::getenv("PULSO_BLE_V1");
-  if (!raw)
-    return {};
-  std::string_view input(raw);
   if (input.size() > 4096)
     return {};
   for (auto &profile : profiles) {
@@ -92,6 +89,86 @@ Profiles readProfiles() {
   return profiles;
 }
 
+std::string_view environment(const char *key) {
+  auto value = std::getenv(key);
+  return value ? value : "";
+}
+
+using Table = std::array<std::pair<uint64_t, uint8_t>, 16>;
+
+Table readLevels(std::string_view input) {
+  Table table{};
+  if (input.size() > 512)
+    return {};
+  for (auto &entry : table) {
+    if (input.empty())
+      break;
+    auto end = input.find(';');
+    auto separator = input.find(',');
+    if (end == input.npos || separator >= end)
+      return {};
+    auto id = number(input.substr(0, separator));
+    auto level = number(input.substr(separator + 1, end - separator - 1));
+    if (!id || !*id || !level || *level > 100)
+      return {};
+    for (auto other : table)
+      if (other.first == *id)
+        return {};
+    entry = {*id, uint8_t(*level)};
+    input.remove_prefix(end + 1);
+  }
+  return input.empty() ? table : Table{};
+}
+
+struct Snapshot {
+  Profiles profiles;
+  Table power;
+  stickmotion::Table motion;
+
+  static std::shared_ptr<const Snapshot> decode(std::string_view text) {
+    auto a = text.find('\n');
+    if (a == text.npos)
+      return {};
+    auto b = text.find('\n', a + 1);
+    if (b == text.npos)
+      return {};
+    auto first = text.substr(0, a), second = text.substr(a + 1, b - a - 1), third = text.substr(b + 1);
+    auto next = std::make_shared<Snapshot>(
+        Snapshot{readProfiles(first), readLevels(second), stickmotion::parse(third)});
+    if (!next->power.front().first || (!first.empty() && !next->profiles.front().registry) ||
+        (!third.empty() && !next->motion.front().session))
+      return {};
+    const auto initial = readLevels(environment("PULSO_HAPTICS_V1"));
+    for (auto [id, value] : next->power) {
+      if (id && std::none_of(initial.begin(), initial.end(), [id](auto pair) { return pair.first == id; }))
+        return {};
+    }
+    for (auto [id, value] : initial) {
+      if (id &&
+          std::none_of(next->power.begin(), next->power.end(), [id](auto pair) { return pair.first == id; }))
+        return {};
+    }
+    const auto original = readProfiles(environment("PULSO_BLE_V1"));
+    for (size_t i = 0; i < original.size(); ++i)
+      if (next->profiles[i].registry != original[i].registry)
+        return {};
+    for (auto binding : next->motion)
+      if (binding.session && std::none_of(original.begin(), original.end(),
+                                          [binding](const auto &p) { return p.registry == binding.session; }))
+        return {};
+    return next;
+  }
+};
+
+std::shared_ptr<const Snapshot> snapshot() noexcept {
+  try {
+    static live::Reader<Snapshot> reader;
+    return reader.snapshot();
+  } catch (...) {
+    return {};
+  }
+}
+
 void apply(uint8_t *data, const ControllerConfiguration &config) {
   auto read = [&](size_t offset) { return int(data[offset]) | (int(data[offset + 1]) << 8); };
   auto write = [&](size_t offset, int value) {
@@ -139,7 +216,9 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
   if (!id || !*id)
     return;
   try {
-    static const Profiles profiles = readProfiles();
+    static const Profiles original = readProfiles(environment("PULSO_BLE_V1"));
+    auto latest = snapshot();
+    const auto &profiles = latest ? latest->profiles : original;
     for (const auto &profile : profiles) {
       if (profile.registry == *id) {
         apply(data, profile.config);
@@ -158,35 +237,10 @@ extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *s
   const auto key = number(std::string_view(path).substr(prefix.size()));
   if (!key || !*key)
     return;
-  using Table = std::array<std::pair<uint64_t, uint8_t>, 16>;
-  static const auto levels = []() -> Table {
-    Table table{};
-    auto raw = std::getenv("PULSO_HAPTICS_V1");
-    if (!raw)
-      return {};
-    std::string_view input(raw);
-    if (input.size() > 512)
-      return {};
-    for (auto &entry : table) {
-      if (input.empty())
-        break;
-      auto end = input.find(';');
-      auto separator = input.find(',');
-      if (end == input.npos || separator >= end)
-        return {};
-      auto id = number(input.substr(0, separator));
-      auto level = number(input.substr(separator + 1, end - separator - 1));
-      if (!id || !*id || !level || *level > 100)
-        return {};
-      for (auto other : table)
-        if (other.first == *id)
-          return {};
-      entry = {*id, uint8_t(*level)};
-      input.remove_prefix(end + 1);
-    }
-    return input.empty() ? table : Table{};
-  }();
-  for (auto [id, power] : levels) {
+  static const auto levels = readLevels(environment("PULSO_HAPTICS_V1"));
+  auto latest = snapshot();
+  const auto &powers = latest ? latest->power : levels;
+  for (auto [id, power] : powers) {
     if (id != *key)
       continue;
     auto scale = [power](uint16_t value) { return uint16_t((unsigned(value) * power + 50) / 100); };
@@ -208,7 +262,9 @@ extern "C" bool pulso_stick_sensor(const char *path, const uint8_t *data, int si
     auto env = std::getenv("PULSO_STICK_V1");
     return stickmotion::parse(env ? env : "");
   }();
-  for (const auto &binding : bindings) {
+  auto latest = snapshot();
+  const auto &active = latest ? latest->motion : bindings;
+  for (const auto &binding : active) {
     if (binding.session != *id)
       continue;
     if (!data)

@@ -18,7 +18,7 @@ $(PULSO_SDL_SOURCE)/.configured: $(PULSO_SDL_SOURCE).tar.gz $(PULSO_SDL)/pulso.p
 	cmake -S $(PULSO_SDL_SOURCE) -B build/sdl-out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DPULSO_ROOT="$(CURDIR)"
 	touch $@
 
-$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/stick_motion.hpp $(PULSO_SDL)/bluetooth.cpp driver/src/domain/configuration.cpp driver/src/domain/model.hpp
+$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/live.hpp $(PULSO_SDL)/stick_motion.hpp $(PULSO_SDL)/bluetooth.cpp driver/src/domain/configuration.cpp driver/src/domain/model.hpp
 	cmake --build build/sdl-out --target SDL3-shared --parallel 5
 	touch -h $@
 

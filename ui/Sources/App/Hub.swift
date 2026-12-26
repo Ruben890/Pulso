@@ -190,7 +190,6 @@ import SwiftUI
       return try self.pads.compactMap { device in
         guard let registry = GameMotorPower.registry(device) else { return nil }
         let power = try ProfileDocument.read(device).settings.motorPower
-        guard power != 100 else { return nil }
         return GameMotorPower(connection: registry, percent: power)
       }
     }

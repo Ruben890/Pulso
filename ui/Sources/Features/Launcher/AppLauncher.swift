@@ -60,14 +60,15 @@ import UniformTypeIdentifiers
     }
     busy = true
     message = localized("Abriendo ") + url.deletingPathExtension().lastPathComponent
-    Task {
+    Task { [self] in
       defer { busy = false }
       var bluetooth = [String: String]()
       var calibrated = false
       do {
         let sessions = try bluetoothProfiles()
         let motors = try motorProfiles()
-        if !sessions.isEmpty || !motors.isEmpty, let library = BluetoothRuntime.library(for: bundle) {
+        if !sessions.isEmpty || !motors.isEmpty, let library = BluetoothRuntime.library(for: bundle)
+        {
           bluetooth = try BluetoothGameSession.environment(
             sessions, library: library, motors: motors, game: url.path)
           calibrated = true
@@ -98,9 +99,19 @@ import UniformTypeIdentifiers
       let config = NSWorkspace.OpenConfiguration()
       var environment = ["DYLD_FALLBACK_LIBRARY_PATH": libs.path, "PULSO_SHARE": "1"]
       environment.merge(bluetooth) { _, new in new }
+      let feed = calibrated ? GameProfileFeed(initial: bluetooth) : nil
+      environment["PULSO_LIVE_V1"] = feed?.token
       config.environment = environment
       do {
         let app = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
+        if let path = bluetooth["SDL3_DYNAMIC_API"] {
+          feed?.follow(app) { [weak self] in
+            guard let self, self.allowed() else { return nil }
+            return try BluetoothGameSession.environment(
+              self.bluetoothProfiles(), library: URL(fileURLWithPath: path),
+              motors: self.motorProfiles(), game: url.path)
+          }
+        }
         try await Task.sleep(for: .seconds(3))
         if calibrated {
           let loaded = await Self.loaded(
@@ -116,7 +127,10 @@ import UniformTypeIdentifiers
         } else {
           inspect(app, libs: libs)
         }
-      } catch { message = error.localizedDescription }
+      } catch {
+        feed?.close()
+        message = error.localizedDescription
+      }
     }
   }
 
@@ -124,7 +138,7 @@ import UniformTypeIdentifiers
     let pid = app.processIdentifier
     let expected = libs.appendingPathComponent("libusb-1.0.dylib").resolvingSymlinksInPath().path
     let name = app.localizedName ?? localized("Aplicación")
-    Task {
+    Task { [self] in
       let loaded = await Self.loaded(expected, pid: pid)
       message =
         name
