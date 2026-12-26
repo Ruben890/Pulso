@@ -18,8 +18,14 @@ import SwiftUI
     window?.makeKeyAndOrderFront(nil)
   }
 
+  func windowDidChangeOcclusionState(_ notification: Notification) {
+    guard let panel = notification.object as? NSWindow, panel === window else { return }
+    session.setVisible(panel.occlusionState.contains(.visible) || panel.attachedSheet != nil)
+  }
+
   func windowWillClose(_ notification: Notification) {
     session.stop()
+    session.setVisible(true)
     window = nil
   }
 }

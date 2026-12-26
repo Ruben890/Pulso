@@ -12,11 +12,11 @@ fs::path defaultDirectory() {
   if (_NSGetExecutablePath(path, &size))
     throw std::runtime_error("Executable path too long");
   auto root = fs::canonical(path).parent_path().parent_path();
-  auto dir = root / "profiles";
+  auto dir = root / "compatibility";
   if (fs::canonical(path).parent_path().filename() == "build")
-    dir = root / "shared" / "profiles";
+    dir = root / "shared" / "compatibility";
   if (root.filename() == "Contents")
-    dir = root / "Resources" / "profiles";
+    dir = root / "Resources" / "compatibility";
   return dir;
 }
 } // namespace

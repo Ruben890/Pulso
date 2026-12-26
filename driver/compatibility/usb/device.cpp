@@ -58,7 +58,8 @@ extern "C" void udc_configure(libusb_device *dev, udc_input_filter *filter, unsi
     Dl_info info{};
     if (!dladdr(reinterpret_cast<const void *>(&udc_configure), &info) || !info.dli_fname)
       return;
-    Profiles profiles(std::filesystem::canonical(info.dli_fname).parent_path().parent_path() / "profiles");
+    Profiles profiles(std::filesystem::canonical(info.dli_fname).parent_path().parent_path() /
+                      "compatibility");
     ControllerDescriptor controller;
     controller.protocol = Protocol::Gip;
     auto &id = controller.identity;

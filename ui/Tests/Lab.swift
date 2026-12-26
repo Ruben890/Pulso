@@ -1,6 +1,13 @@
 func labTests() {
   precondition(LabSample("0 0") == nil)
   precondition(LabSample("1 2 0 0 0 0 1 0 0 0 0 1 9 0 0") == nil)
+  let idle = LabSample("1 1000 0 0 0 0 0 0 0 0 0 0 8 0 0")!
+  let later = LabSample("2 2000 0 0 0 0 0 0 0 0 0 0 8 0 0")!
+  let pressed = LabSample("1 1000 0 0 0 0 0 0 0 0 0 0 8 0 1")!
+  precondition(idle.sameInput(as: later) && !idle.sameInput(as: pressed))
+  var partial = LabCoverage()
+  partial.record(idle)
+  precondition(partial.sameIndicators(as: LabCoverage()))
   var center = CenterCheck()
   center.record(LabSample("1 0 370 -2055 1099 -2242 0 0 0 0 0 0 8 0 0")!)
   precondition(center.verdict == .stable)

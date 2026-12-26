@@ -16,7 +16,7 @@ struct ProfileManager: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
-        Art(hub.pad).frame(width: 88, height: 62)
+        Art(hub.pad, compact: true).frame(width: 88, height: 62)
         VStack(alignment: .leading) {
           Text(localized("Perfiles de ") + hub.pad.title).font(.title2.bold()).lineLimit(2)
             .fixedSize(horizontal: false, vertical: true).help(hub.pad.title)

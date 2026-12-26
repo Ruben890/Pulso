@@ -10,7 +10,6 @@ struct AngleImage: View {
   @AppStorage var grip: Int
   @AppStorage var theme: Data
   let store: AppearanceStore
-  var points: [CGPoint] { pad.profile?.appearance?.frontPoints ?? [] }
 
   init(pad: Pad, angle: Angle, focus: Int) {
     self.pad = pad
@@ -38,11 +37,11 @@ struct AngleImage: View {
         if let image {
           Image(nsImage: image).resizable().scaledToFit().overlay {
             GeometryReader { g in
-              if selected == pad.defaultGlyph && angle == .front && points.indices.contains(focus) {
-                let size = g.size.width * ([6, 7].contains(focus) ? 0.142 : 0.083)
-                Circle().stroke(.mint, lineWidth: 3).frame(width: size, height: size).shadow(
-                  color: .mint, radius: 5
-                ).position(x: g.size.width * points[focus].x, y: g.size.height * points[focus].y)
+              if angle == .front, let marker = selected.frontMarkers[focus] {
+                let size = g.size.width * marker.diameter
+                Circle().stroke(.mint, lineWidth: max(1.5, min(3, g.size.width / 150)))
+                  .frame(width: size, height: size).shadow(color: .black.opacity(0.5), radius: 2)
+                  .position(x: g.size.width * marker.center.x, y: g.size.height * marker.center.y)
               } else if angle == .top && markers.count == 2 && labels.count > 5 {
                 ForEach([4, 5], id: \.self) { i in
                   Text(labels[i].name).font(
@@ -75,7 +74,7 @@ struct AngleImage: View {
     if angle == .top && setup.count > 5 {
       return setup[4].name + localized(" y ") + setup[5].name + localized(" · Botones superiores")
     }
-    if [6, 7].contains(focus) && setup.indices.contains(focus) { return setup[focus].name }
+    if setup.indices.contains(focus) { return setup[focus].name }
     return localized("Vista frontal")
   }
 }

@@ -1,4 +1,4 @@
-PROFILE_FILES = $(wildcard shared/profiles/*.json shared/profiles/*/*.json)
+COMPATIBILITY_FILES = $(wildcard shared/compatibility/*.json)
 BREW ?= /opt/homebrew
 PREFIX ?= $(HOME)/.local/udc
 CXXFLAGS = -O2 -std=c++20 -Wall -Wextra -Werror -Idriver/src -isystem $(BREW)/include
@@ -18,19 +18,19 @@ test: build/tests build/controllerctl
 	build/tests
 	build/controllerctl profiles validate
 install: all usb-compat
-	install -d "$(PREFIX)/bin" "$(PREFIX)/profiles"
-	install -d "$(PREFIX)/bin/usb-adapter/lib" "$(PREFIX)/bin/usb-adapter/profiles"
+	install -d "$(PREFIX)/bin" "$(PREFIX)/compatibility"
+	install -d "$(PREFIX)/bin/usb-adapter/lib" "$(PREFIX)/bin/usb-adapter/compatibility"
 	install $(USB_LIBRARY) "$(PREFIX)/bin/usb-adapter/lib/"
 	install -m 644 $(USB_PRIVATE)/COPYING "$(PREFIX)/bin/usb-adapter/"
-	install -m 644 $(PROFILE_FILES) "$(PREFIX)/bin/usb-adapter/profiles/"
+	install -m 644 $(COMPATIBILITY_FILES) "$(PREFIX)/bin/usb-adapter/compatibility/"
 	install build/controller-usb "$(PREFIX)/bin/"
 	install build/controllerctl "$(PREFIX)/bin/controllerctl"
-	install -m 644 $(PROFILE_FILES) "$(PREFIX)/profiles/"
+	install -m 644 $(COMPATIBILITY_FILES) "$(PREFIX)/compatibility/"
 uninstall:
-	rm -f "$(PREFIX)/bin/usb-adapter/lib/libusb-1.0.dylib" "$(PREFIX)/bin/usb-adapter/COPYING" $(foreach f,$(PROFILE_FILES),"$(PREFIX)/bin/usb-adapter/profiles/$(notdir $(f))")
-	-rmdir "$(PREFIX)/bin/usb-adapter/lib" "$(PREFIX)/bin/usb-adapter/profiles" "$(PREFIX)/bin/usb-adapter"
-	rm -f "$(PREFIX)/bin/controller-usb" "$(PREFIX)/bin/controllerctl" "$(PREFIX)/bin/gamecontroller" "$(PREFIX)/bin/sdl2" "$(PREFIX)/bin/sdl3" $(foreach f,$(PROFILE_FILES),"$(PREFIX)/profiles/$(notdir $(f))")
-	-rmdir "$(PREFIX)/bin" "$(PREFIX)/profiles" "$(PREFIX)"
+	rm -f "$(PREFIX)/bin/usb-adapter/lib/libusb-1.0.dylib" "$(PREFIX)/bin/usb-adapter/COPYING" $(foreach f,$(COMPATIBILITY_FILES),"$(PREFIX)/bin/usb-adapter/compatibility/$(notdir $(f))")
+	-rmdir "$(PREFIX)/bin/usb-adapter/lib" "$(PREFIX)/bin/usb-adapter/compatibility" "$(PREFIX)/bin/usb-adapter"
+	rm -f "$(PREFIX)/bin/controller-usb" "$(PREFIX)/bin/controllerctl" "$(PREFIX)/bin/gamecontroller" "$(PREFIX)/bin/sdl2" "$(PREFIX)/bin/sdl3" $(foreach f,$(COMPATIBILITY_FILES),"$(PREFIX)/compatibility/$(notdir $(f))")
+	-rmdir "$(PREFIX)/bin" "$(PREFIX)/compatibility" "$(PREFIX)"
 probes: build/corehid build/gamecontroller build/sdl2 build/sdl3
 build/gamecontroller: driver/probes/gamecontroller.cpp | build
 	$(CXX) $(CXXFLAGS) $< -framework GameController -framework Foundation -framework CoreFoundation -lobjc -o $@
@@ -50,11 +50,11 @@ ADAPTER = build/ControllerAdapter.app/Contents
 ADAPTER_SRC = $(filter-out driver/src/presentation/cli/main.cpp driver/src/features/diagnostics/compatibility.cpp,$(SRC))
 .PHONY: adapter
 adapter: $(ADAPTER)/MacOS/controller-adapter
-$(ADAPTER)/MacOS/controller-adapter: driver/tools/controller-adapter.cpp $(ADAPTER_SRC) $(HEADERS) driver/build.mk driver/signing/Info.plist $(PROFILE_FILES)
-	mkdir -p $(ADAPTER)/MacOS $(ADAPTER)/Resources/profiles
+$(ADAPTER)/MacOS/controller-adapter: driver/tools/controller-adapter.cpp $(ADAPTER_SRC) $(HEADERS) driver/build.mk driver/signing/Info.plist $(COMPATIBILITY_FILES)
+	mkdir -p $(ADAPTER)/MacOS $(ADAPTER)/Resources/compatibility
 	cp driver/signing/Info.plist $(ADAPTER)/Info.plist
 	plutil -replace CFBundleIdentifier -string local.udc.controlleradapter $(ADAPTER)/Info.plist
-	cp $(PROFILE_FILES) $(ADAPTER)/Resources/profiles/
+	cp $(COMPATIBILITY_FILES) $(ADAPTER)/Resources/compatibility/
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) $(BREW)/lib/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation -o $@
 
 # Diagnostic only. The launcher and adapter never use this library.
@@ -85,11 +85,11 @@ $(USB_SOURCE)/.configured: $(USB_ARCHIVE) driver/compatibility/usb/libusb.patch 
 	cp driver/compatibility/usb/udc.h $(USB_SOURCE)/libusb/
 	cd $(USB_SOURCE) && ./configure --disable-shared --enable-static > configure.log
 	touch $@
-$(USB_LIBRARY): driver/build.mk $(USB_SOURCE)/.configured $(USB_ADAPTER_SRC) $(HEADERS) $(PROFILE_FILES)
+$(USB_LIBRARY): driver/build.mk $(USB_SOURCE)/.configured $(USB_ADAPTER_SRC) $(HEADERS) $(COMPATIBILITY_FILES)
 	$(MAKE) -C $(USB_SOURCE)/libusb
-	mkdir -p $(USB_PRIVATE)/lib $(USB_PRIVATE)/profiles
+	mkdir -p $(USB_PRIVATE)/lib $(USB_PRIVATE)/compatibility
 	cp $(USB_SOURCE)/COPYING $(USB_PRIVATE)/COPYING
-	cp $(PROFILE_FILES) $(USB_PRIVATE)/profiles/
+	cp $(COMPATIBILITY_FILES) $(USB_PRIVATE)/compatibility/
 	$(CXX) $(CXXFLAGS) -fvisibility=hidden -dynamiclib $(USB_ADAPTER_SRC) -Wl,-force_load,$(USB_SOURCE)/libusb/.libs/libusb-1.0.a $(BREW)/lib/libjson-c.a -framework Security -framework IOKit -framework CoreFoundation -lobjc -install_name @rpath/libusb-1.0.dylib -o $@.new
 	mv $@.new $@
 

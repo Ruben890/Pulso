@@ -30,15 +30,22 @@ import SwiftUI
   private var measuring: Date?
   private var check = CenterCheck()
   private var recorded = false
-  private var scheduled = false
+  private var scheduled: Task<Void, Never>?
+  private var visible = true
   private var pending: LabSample?
   private var progress = LabCoverage()
 
-  private func flush() {
+  func setVisible(_ value: Bool) {
+    visible = value
+    if visible { flush() }
+  }
+
+  private func flush(force: Bool = false) {
     guard let pending else { return }
     if debug.enabled, let current { debug.publish(pending, pad: current, curve: curve()) }
-    sample = pending
-    coverage = progress
+    guard visible || force else { return }
+    if sample?.sameInput(as: pending) != true { sample = pending }
+    if !coverage.sameIndicators(as: progress) { coverage = progress }
     self.pending = nil
   }
 
@@ -52,7 +59,9 @@ import SwiftUI
   func stop() {
     connection?.cancel()
     connection = nil
-    flush()
+    scheduled?.cancel()
+    scheduled = nil
+    flush(force: true)
     if active, !recorded, let current, sample != nil {
       result(
         localized(
@@ -98,7 +107,7 @@ import SwiftUI
         result(localized("Última medición · desviación de %ld %% en reposo", percent))
       case .stable:
         result(
-          coverage.complete(current.buttonCount)
+          progress.complete(current.buttonCount)
             ? localized("Recorrido y centro comprobados")
             : localized("Centro estable · prueba parcial"))
       }
@@ -111,17 +120,19 @@ import SwiftUI
       active = true
     }
     last = Date()
+    let previous = pending ?? sample
     pending = value
     let complete = progress.complete(pad.buttonCount)
     progress.record(value)
-    if sample?.buttons != value.buttons || sample?.hat != value.hat {
-      flush()
-    } else if !scheduled {
-      scheduled = true
-      Task {
-        try? await Task.sleep(for: .milliseconds(16))
-        scheduled = false
+    if visible || debug.enabled {
+      if previous?.buttons != value.buttons || previous?.hat != value.hat {
         flush()
+      } else if scheduled == nil {
+        scheduled = Task {
+          do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+          scheduled = nil
+          flush()
+        }
       }
     }
     if measuring != nil {
@@ -171,11 +182,12 @@ import SwiftUI
       while reader === process {
         try? await Task.sleep(for: .seconds(1))
         guard reader === process else { return }
-        if Date().timeIntervalSince(last) > 1 && coverage.rate != 0 {
-          coverage.rate = 0
-          coverage.interval = 0
+        if Date().timeIntervalSince(last) > 1 && progress.rate != 0 {
+          progress.rate = 0
+          progress.interval = 0
+          if visible { coverage = progress }
         }
-        if sample == nil && Date().timeIntervalSince(last) > 6 {
+        if sample == nil && pending == nil && Date().timeIntervalSince(last) > 6 {
           fail(localized("Sin reportes · mueve el mando y repite"))
         }
       }

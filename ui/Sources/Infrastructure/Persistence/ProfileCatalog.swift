@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProfileCatalog {
-  static let bundled = read(Bundle.main.resourceURL?.appendingPathComponent("profiles"))
+  static let bundled = read(Bundle.main.resourceURL?.appendingPathComponent("compatibility"))
 
   static func read(_ root: URL?) -> [DeviceProfile] {
     guard let root else { return [] }

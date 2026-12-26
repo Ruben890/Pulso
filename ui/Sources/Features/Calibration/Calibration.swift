@@ -32,12 +32,28 @@ struct Calibration: View {
             hub.calibrated ? localized("Volver a medir el centro") : localized("Medir el centro")
           ) {
             Task {
-              await hub.calibrate()
-              draft = hub.settings
-              saved = hub.error.isEmpty
+              notice = ""
+              saved = false
+              notice = await hub.calibrate()
+              if notice.isEmpty {
+                draft = hub.settings
+                saved = true
+              }
             }
-          }.disabled(!hub.canEdit || hub.service != nil || draft != hub.settings)
-          if hub.saving { ProgressView(localized("Midiendo el centro…")) }
+          }.frame(maxWidth: .infinity, alignment: .leading).disabled(
+            hub.saving || !hub.canEdit || hub.service != nil || draft != hub.settings)
+          if hub.saving {
+            ProgressView(localized("Midiendo el centro…"))
+          } else if !notice.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+              Label(notice, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+              Text(
+                hub.calibrated
+                  ? localized("Se conserva la calibración anterior.")
+                  : localized("Se conservan los ajustes anteriores.")
+              ).foregroundStyle(.secondary)
+            }.fixedSize(horizontal: false, vertical: true)
+          }
         } else {
           Label(
             left == nil ? localized("1 de 2 · Izquierdo") : localized("2 de 2 · Derecho"),
@@ -78,10 +94,6 @@ struct Calibration: View {
               }), in: 0...35, step: 1
           ).disabled(hub.saving || left != nil)
         }
-        Text(localized("Libera el mando antes de medir. El ajuste entre sticks se conserva.")).font(
-          .caption
-        )
-        .foregroundStyle(.secondary)
       }
     }
   }

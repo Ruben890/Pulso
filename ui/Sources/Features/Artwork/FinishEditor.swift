@@ -47,7 +47,7 @@ struct FinishEditor: View {
           custom = true
         } label: {
           VStack {
-            if let image = item.reference(.front) {
+            if let image = item.reference(.front, compact: true) {
               Image(nsImage: image).resizable().scaledToFit().frame(height: 46)
             }
             Text(item.label).font(.caption)

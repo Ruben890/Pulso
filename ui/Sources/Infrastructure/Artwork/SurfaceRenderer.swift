@@ -10,64 +10,73 @@ enum SurfaceRenderer {
     }
   }
 
-  private static func camo(_ x: Double, _ y: Double) -> Int {
-    // Warp two independent fields so islands wrap around the grips without repeating stripes.
-    let u = x + 6 * sin(y * 0.13 + x * 0.05) + 4 * cos(y * 0.18 - x * 0.08)
-    let v = y + 7 * cos(x * 0.115) + 3 * sin(y * 0.21 + x * 0.14)
-    let shadow =
-      sin(u * 0.08 + v * 0.115) + cos(u * 0.052 - v * 0.14) + 0.5 * sin(u * 0.17 + v * 0.03)
-    let light =
-      cos(u * 0.095 + v * 0.09) + sin(v * 0.166 - u * 0.039) + 0.45 * cos(u * 0.17 - v * 0.11)
-    func edge(_ value: Double) -> Double {
-      let t = max(0, min(1, 0.5 + value * 5))
-      return t * t * (3 - 2 * t)
-    }
-    let dark = edge(shadow - 0.42)
-    let bright = edge(light - 1.04)
-    return Int(224 * bright - (1 - bright) * (153 * dark + 37 * edge(shadow + 0.48)))
-  }
-
-  static func draw(_ image: CGImage, mask: CGImage, theme: ControllerTheme, protectFace: Bool)
-    -> CGImage
-  {
+  static func draw(
+    _ image: CGImage, shell: Int, grip: Int, theme: ControllerTheme?, cleanAlpha: Bool,
+    protectFace: Bool
+  ) -> CGImage {
     let w = image.width
     let h = image.height
-    func surface(_ input: CGImage) -> CGContext? {
-      guard
-        let ctx = CGContext(
-          data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-          space: CGColorSpaceCreateDeviceRGB(),
-          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      else { return nil }
-      ctx.draw(input, in: CGRect(x: 0, y: 0, width: w, height: h))
-      return ctx
-    }
-    guard let output = surface(image), let original = surface(mask),
-      let accent = ControllerTheme.rgb(theme.accent)
+    // Materialize only the selected quadrant. A cropped CGImage otherwise retains the entire sheet.
+    guard
+      let output = CGContext(
+        data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     else { return image }
-    let art = ThemeCanvas.render(theme, width: w, height: h)
-    return withExtendedLifetime((original, art)) {
+    output.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    guard cleanAlpha || shell != Finish.blue || grip != Finish.orange || theme != nil else {
+      return output.makeImage() ?? image
+    }
+    let weights =
+      theme?.pattern == .camo && w == Camouflage.width && h == Camouflage.height
+      ? Camouflage.weights : nil
+    let accent = theme.flatMap { ControllerTheme.rgb($0.accent) } ?? 0
+    let art = theme.flatMap { ThemeCanvas.render($0, width: w, height: h) }
+    return withExtendedLifetime(art) {
       let decal = art?.data?.assumingMemoryBound(to: UInt8.self)
-      guard let dest = output.data?.assumingMemoryBound(to: UInt8.self),
-        let src = original.data?.assumingMemoryBound(to: UInt8.self)
-      else { return image }
+      guard let dest = output.data?.assumingMemoryBound(to: UInt8.self) else { return image }
       let tint = [accent >> 16, (accent >> 8) & 255, accent & 255]
       for y in 0..<h {
         for x in 0..<w {
           let i = (y * w + x) * 4
-          let r = Int(src[i])
-          let g = Int(src[i + 1])
-          let b = Int(src[i + 2])
-          let u = Double(x) * 400 / Double(w)
-          let v = Double(y) * 400 / Double(w)
-          if protectFace && abs(u - 299) + abs(v - 92) < 41 {
-            for c in 0..<4 { dest[i + c] = src[i + c] }
-            continue
+          let originalAlpha = Int(dest[i + 3])
+          if originalAlpha == 0 { continue }
+          if cleanAlpha && originalAlpha < 253 {
+            let mask = max(0, originalAlpha * 12 - 2780)
+            for c in 0..<4 { dest[i + c] = UInt8(Int(dest[i + c]) * mask / 255) }
+            if mask == 0 { continue }
           }
+          let r = Int(dest[i])
+          let g = Int(dest[i + 1])
+          let b = Int(dest[i + 2])
           let body = b > g && g >= r
           let handle = r > g && g > b
-          guard dest[i + 3] > 12, body || handle, abs(r - b) > 15 else { continue }
-          let weight = theme.pattern == .camo ? camo(u, v) : blend(theme.pattern, Int(u), Int(v))
+          guard body || handle else { continue }
+          let u = Double(x) * 400 / Double(w)
+          let v = Double(y) * 400 / Double(w)
+          if protectFace && abs(u - 299) + abs(v - 92) < 41 { continue }
+          let chroma = abs(r - b)
+          if (body && shell != Finish.blue)
+            || (handle && grip != Finish.orange && (g - b) * 10 < chroma * 7)
+          {
+            let rgb = body ? shell : grip
+            let strength = min(255, chroma * 7)
+            for c in 0..<3 {
+              let channel = (rgb >> (16 - 8 * c)) & 255
+              let target = min(r, b) + (channel * chroma + 127) / 255
+              let base = Int(dest[i + c])
+              dest[i + c] = UInt8(base + (target - base) * strength / 255)
+            }
+          }
+          guard let theme, dest[i + 3] > 12, chroma > 15 else { continue }
+          let weight: Int
+          if let weights {
+            weight = Int(weights[i / 4])
+          } else if theme.pattern == .camo {
+            weight = Camouflage.weight(u, v)
+          } else {
+            weight = blend(theme.pattern, Int(u), Int(v))
+          }
           let strength = min(100, (abs(r - b) - 15) * 2)
           let opacity = 100 - (100 - theme.opacity) * strength / 100
           let alpha = Int(dest[i + 3])

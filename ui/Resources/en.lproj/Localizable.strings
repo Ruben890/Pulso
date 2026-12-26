@@ -134,7 +134,6 @@
 "Las apps compatibles pueden seguir usando el mando." = "Compatible apps can keep using this controller.";
 "Lateral" = "Side";
 "Lectura interrumpida · revisa la conexión o cierra la app que usa el mando" = "Input interrupted · Check the connection or close the app using the controller";
-"Libera el mando antes de medir. El ajuste entre sticks se conserva." = "Release both sticks before measuring. Cross-stick compensation is preserved.";
 "Lineal" = "Linear";
 "Listo" = "Done";
 "Los cambios se guardan automáticamente" = "Changes are saved automatically";
@@ -170,7 +169,6 @@
 "No se pudo iniciar el lector" = "Could not start reader";
 "No se pudo iniciar el servicio." = "Could not start service.";
 "No se pudo leer el perfil guardado." = "Cannot read the saved profile.";
-"No se pudo medir el centro. Libera el USB y deja ambos sticks en reposo. Se conservó el ajuste anterior." = "Could not measure the center. Release both sticks and try again. Previous settings were preserved.";
 "No se pudo verificar el servicio" = "Could not verify service";
 "Nombre del perfil" = "Profile name";
 "Nuevo borrador. Abre Perfiles para configurarlo." = "New draft. Open Profiles to set it up.";
@@ -332,3 +330,10 @@
 "No se pudieron eliminar los datos del mando." = "Could not delete the controller data.";
 "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos." = "All profiles, including the primary one, calibration, name and test history will be removed. Appearance shared with other controllers will be preserved.";
 "Última comprobación" = "Last checked";
+"No se pudo acceder al mando. Comprueba la conexión USB." = "Could not access the controller. Check its USB connection.";
+"El mando cambió o se desconectó. Vuelve a seleccionarlo." = "Controller changed or disconnected. Select it again.";
+"Llegaron muy pocas lecturas. Mueve y suelta los sticks antes de repetir la prueba." = "Too few readings. Move and release the sticks before retrying.";
+"La lectura varía demasiado o está lejos del centro. Repite con los sticks en reposo." = "Readings vary too much or are far from center. Retry with both sticks at rest.";
+"No se pudo guardar la calibración." = "Could not save the calibration.";
+"Se conserva la calibración anterior." = "Previous calibration retained.";
+"Se conservan los ajustes anteriores." = "Previous settings retained.";

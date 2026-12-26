@@ -12,7 +12,7 @@ targets:
       - path: driver/tools/controller-adapter.cpp
       - path: driver/signing
         buildPhase: none
-      - path: shared/profiles
+      - path: shared/compatibility
         type: folder
         buildPhase: resources
     settings:

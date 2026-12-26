@@ -5,8 +5,10 @@ struct Art: View {
   let store: AppearanceStore
   @AppStorage private var icon: String
   let editor: Bool
+  let compact: Bool
 
-  init(_ pad: Pad, editor: Bool = false, angle: Angle = .front) {
+  init(_ pad: Pad, editor: Bool = false, angle: Angle = .front, compact: Bool = false) {
+    self.compact = compact
     self.pad = pad
     let location = AppearanceStore(pad: pad, angle: angle)
     store = location
@@ -22,7 +24,7 @@ struct Art: View {
     if editor {
       FinishEditor(pad: pad, model: $icon)
     } else {
-      ReferenceImage(pad: pad, model: selected, angle: store.angle)
+      ReferenceImage(pad: pad, model: selected, angle: store.angle, compact: compact)
     }
   }
 

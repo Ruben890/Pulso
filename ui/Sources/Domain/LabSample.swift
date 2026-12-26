@@ -4,6 +4,11 @@ struct LabSample {
   let count, micros, buttons, mapped, hat: Int
   let raw, axes, triggers: [Int]
 
+  func sameInput(as other: LabSample) -> Bool {
+    buttons == other.buttons && mapped == other.mapped && hat == other.hat
+      && raw == other.raw && axes == other.axes && triggers == other.triggers
+  }
+
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
@@ -31,6 +36,11 @@ struct LabCoverage {
   var interval = 0.0
   private var elapsed = 0
   private var packets = 0
+
+  func sameIndicators(as other: LabCoverage) -> Bool {
+    buttons == other.buttons && directions == other.directions && triggers == other.triggers
+      && travel == other.travel && rate == other.rate && interval == other.interval
+  }
 
   mutating func record(_ sample: LabSample) {
     buttons |= sample.buttons

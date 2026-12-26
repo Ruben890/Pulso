@@ -26,7 +26,7 @@ struct ControllerGrid: View {
       if !selected { hub.select(device.id) }
     } label: {
       VStack(spacing: 4) {
-        Art(device).frame(width: 72, height: 48)
+        Art(device, compact: true).frame(width: 72, height: 48)
         Text(device.title).font(.callout.weight(.medium)).lineLimit(1)
           .truncationMode(.tail)
       }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 88)

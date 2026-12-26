@@ -1,4 +1,6 @@
 #include "virtual_pad.hpp"
+#include <algorithm>
+#include <chrono>
 #include <iostream>
 
 namespace simulation {
@@ -7,7 +9,10 @@ template <int players> void simulate() {
   std::array<ControllerState, players> states{};
   for (int i = 0; i < players; i++)
     pads[i] = std::make_unique<VirtualPad>((uint64_t(getpid()) << 32) + i + 1);
+  using Clock = std::chrono::steady_clock;
+  std::array<double, rounds> elapsed{};
   for (int tick = 0; tick < rounds; tick++) {
+    const auto start = Clock::now();
     for (int i = 0; i < players; i++) {
       auto &s = states[i];
       s = {};
@@ -23,7 +28,11 @@ template <int players> void simulate() {
     SDL_UpdateGamepads();
     for (int i = 0; i < players; i++)
       pads[i]->check(states[i]);
+    elapsed[tick] = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
   }
+  std::sort(elapsed.begin(), elapsed.end());
+  std::cout << "SDL3 batch " << players << " (us) median " << elapsed[rounds / 2] << " p95 "
+            << elapsed[rounds * 95 / 100] << '\n';
   pads[0].reset();
   SDL_UpdateGamepads();
   for (int i = 1; i < players; i++) {

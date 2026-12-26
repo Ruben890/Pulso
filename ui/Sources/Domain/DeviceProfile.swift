@@ -16,14 +16,4 @@ struct DeviceProfile: Decodable {
 struct Appearance: Decodable {
   let name, model: String?
   let theme: FactoryTheme?
-  let points, shoulders: [[Double]]?
-  var frontPoints: [CGPoint] { validated(points) }
-  var shoulderPoints: [CGPoint] { validated(shoulders) }
-
-  private func validated(_ values: [[Double]]?) -> [CGPoint] {
-    guard let values,
-      values.allSatisfy({ pair in pair.count == 2 && pair.allSatisfy { (0...1).contains($0) } })
-    else { return [] }
-    return values.map { CGPoint(x: $0[0], y: $0[1]) }
-  }
 }

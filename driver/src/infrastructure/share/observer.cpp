@@ -43,7 +43,7 @@ bool observeShared(Device &device, Mode mode) {
         return true;
     }
   }
-  if (samples < 30)
+  if (mode == Mode::Circle && samples < 30)
     throw std::runtime_error("Insufficient samples");
   return true;
 }

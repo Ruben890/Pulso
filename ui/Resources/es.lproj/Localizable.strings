@@ -134,7 +134,6 @@
 "Las apps compatibles pueden seguir usando el mando." = "Las apps compatibles pueden seguir usando el mando.";
 "Lateral" = "Lateral";
 "Lectura interrumpida · revisa la conexión o cierra la app que usa el mando" = "Lectura interrumpida · revisa la conexión o cierra la app que usa el mando";
-"Libera el mando antes de medir. El ajuste entre sticks se conserva." = "Libera el mando antes de medir. El ajuste entre sticks se conserva.";
 "Lineal" = "Lineal";
 "Listo" = "Listo";
 "Los cambios se guardan automáticamente" = "Los cambios se guardan automáticamente";
@@ -170,7 +169,6 @@
 "No se pudo iniciar el lector" = "No se pudo iniciar el lector";
 "No se pudo iniciar el servicio." = "No se pudo iniciar el servicio.";
 "No se pudo leer el perfil guardado." = "No se pudo leer el perfil guardado.";
-"No se pudo medir el centro. Libera el USB y deja ambos sticks en reposo. Se conservó el ajuste anterior." = "No se pudo medir el centro. Libera el USB y deja ambos sticks en reposo. Se conservó el ajuste anterior.";
 "No se pudo verificar el servicio" = "No se pudo verificar el servicio";
 "Nombre del perfil" = "Nombre del perfil";
 "Nuevo borrador. Abre Perfiles para configurarlo." = "Nuevo borrador. Abre Perfiles para configurarlo.";
@@ -332,3 +330,10 @@
 "No se pudieron eliminar los datos del mando." = "No se pudieron eliminar los datos del mando.";
 "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos." = "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. Se conservará la apariencia compartida con otros mandos.";
 "Última comprobación" = "Última comprobación";
+"No se pudo acceder al mando. Comprueba la conexión USB." = "No se pudo acceder al mando. Comprueba la conexión USB.";
+"El mando cambió o se desconectó. Vuelve a seleccionarlo." = "El mando cambió o se desconectó. Vuelve a seleccionarlo.";
+"Llegaron muy pocas lecturas. Mueve y suelta los sticks antes de repetir la prueba." = "Llegaron muy pocas lecturas. Mueve y suelta los sticks antes de repetir la prueba.";
+"La lectura varía demasiado o está lejos del centro. Repite con los sticks en reposo." = "La lectura varía demasiado o está lejos del centro. Repite con los sticks en reposo.";
+"No se pudo guardar la calibración." = "No se pudo guardar la calibración.";
+"Se conserva la calibración anterior." = "Se conserva la calibración anterior.";
+"Se conservan los ajustes anteriores." = "Se conservan los ajustes anteriores.";

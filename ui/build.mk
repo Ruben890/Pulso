@@ -8,14 +8,23 @@ build/Pulso.icns: ui/Pulso.png | build
 	mkdir -p build/Pulso.iconset
 	for n in 16 32 128 256 512; do sips -z $$n $$n $< --out build/Pulso.iconset/icon_$${n}x$${n}.png >/dev/null; sips -z $$((2*n)) $$((2*n)) $< --out build/Pulso.iconset/icon_$${n}x$${n}@2x.png >/dev/null; done
 	iconutil -c icns build/Pulso.iconset -o $@
-pulso: usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
-	mkdir -p $(PULSO)/MacOS $(PULSO)/Resources/profiles $(PULSO)/Helpers
+THUMBNAILS = $(patsubst ui/Assets/%.png,build/thumbnails/Small%.png,$(wildcard ui/Assets/Views*.png))
+build/thumbnails/Small%.png: ui/Assets/%.png ui/build.mk | build
+	mkdir -p build/thumbnails
+	sips -Z 384 "$<" --out "$@" >/dev/null
+
+build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructure/Artwork/Camouflage.swift | build
+	swiftc -O -module-cache-path build/swift-cache -parse-as-library $^ -o build/generate-camouflage
+	build/generate-camouflage build
+
+pulso: build/Camouflage.bin $(THUMBNAILS) usb-compat adapter build/controllerctl build/Pulso build/Pulso.icns
+	mkdir -p $(PULSO)/MacOS $(PULSO)/Resources/compatibility $(PULSO)/Helpers
 	ditto build/usb-adapter $(PULSO)/Resources/usb-adapter
 	cp ui/Info.plist $(PULSO)/
 	cp build/Pulso build/controllerctl $(PULSO)/MacOS/
-	cp build/Pulso.icns ui/Assets/*.png $(PULSO)/Resources/
+	cp build/Pulso.icns build/Camouflage.bin ui/Assets/*.png $(THUMBNAILS) $(PULSO)/Resources/
 	ditto ui/Resources $(PULSO)/Resources
-	ditto shared/profiles $(PULSO)/Resources/profiles
+	ditto shared/compatibility $(PULSO)/Resources/compatibility
 	if [ -n "$(SIGNED_ADAPTER)" ]; then codesign --verify --strict "$(SIGNED_ADAPTER)" && ditto "$(SIGNED_ADAPTER)" $(PULSO)/Helpers/ControllerAdapter.app; else ditto build/ControllerAdapter.app $(PULSO)/Helpers/ControllerAdapter.app && codesign --force --sign - $(PULSO)/Helpers/ControllerAdapter.app; fi
 	codesign --force --sign - $(PULSO_APP)
 	codesign --verify --deep --strict $(PULSO_APP)

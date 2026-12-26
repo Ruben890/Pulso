@@ -115,7 +115,7 @@ La primera compilación descarga y verifica libusb. El [flujo de GitHub Actions]
 
 - `ui/` contiene la interfaz SwiftUI, recursos e idiomas.
 - `driver/` contiene el lector, la corrección de entradas, la distribución local y los adaptadores.
-- `shared/` contiene reglas de compatibilidad USB que no añaden mandos a Inicio. Los perfiles de usuario se administran desde la interfaz.
+- `shared/compatibility/` identifica el hardware por fabricante y producto USB. Las reglas incluidas permiten al controlador validar el protocolo y elegir valores iniciales. No registran mandos en Inicio. Crea los perfiles en **Inicio → Añadir mando** y administra cada uno desde **Perfiles**. No hace falta editar archivos del proyecto.
 
 ## Licencia
 

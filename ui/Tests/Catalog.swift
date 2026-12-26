@@ -1,12 +1,12 @@
 import Foundation
 
 func catalogTests() throws {
-  let profiles = ProfileCatalog.read(URL(fileURLWithPath: "shared/profiles"))
+  let profiles = ProfileCatalog.read(URL(fileURLWithPath: "shared/compatibility"))
   guard let item = profiles.first(where: { $0.vid == 8406 && $0.pid == 8204 }),
     let art = item.appearance
   else { throw CocoaError(.fileReadCorruptFile) }
   precondition(
-    item.zones == [12, 15] && art.frontPoints.count == 10 && art.shoulderPoints.count == 2)
+    item.zones == [12, 15] && art.model == Glyph.one.rawValue)
   precondition(art.theme == .camoBlue)
 }
 
@@ -19,7 +19,7 @@ func controllerTests() throws {
   precondition(decoded.pad == saved.pad)
   precondition(!ControllerDesign(version: 2, name: "Test", model: .one).valid)
   precondition(
-    ProfileCatalog.read(URL(fileURLWithPath: "shared/profiles")).contains {
+    ProfileCatalog.read(URL(fileURLWithPath: "shared/compatibility")).contains {
       $0.vid == 1118 && $0.pid == 2834 && $0.appearance?.model == Glyph.series.rawValue
     })
 }

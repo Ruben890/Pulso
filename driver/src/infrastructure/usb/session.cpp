@@ -161,7 +161,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     if (mode == Mode::Test)
       return;
   }
-  if (sampling && packets >= 30)
+  if (mode == Mode::Center || (mode == Mode::Circle && packets >= 30))
     return;
   throw std::runtime_error("No valid input in 5 seconds");
 }

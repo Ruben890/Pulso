@@ -16,19 +16,3 @@ extension Glyph {
     }
   }
 }
-
-extension Glyph {
-  var shoulderMarkers: [CGPoint] {
-    let left: CGPoint
-    switch self {
-    case .ps2: left = CGPoint(x: 0.20, y: 0.50)
-    case .ps4, .ps5: left = CGPoint(x: 0.19, y: 0.50)
-    case .one, .series, .xbox360: left = CGPoint(x: 0.21, y: 0.47)
-    case .gc: left = CGPoint(x: 0.21, y: 0.45)
-    case .n64, .retro: left = CGPoint(x: 0.20, y: 0.55)
-    case .modern, .classic: left = CGPoint(x: 0.20, y: 0.52)
-    case .arrows: return []
-    }
-    return [left, CGPoint(x: 1 - left.x, y: left.y)]
-  }
-}
