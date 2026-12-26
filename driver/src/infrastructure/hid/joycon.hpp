@@ -2,6 +2,7 @@
 #include "domain/protocol/switch.hpp"
 #include "infrastructure/usb/lab.hpp"
 #include "native.hpp"
+#include "switch_command.hpp"
 #include <algorithm>
 #include <stdexcept>
 
@@ -11,6 +12,9 @@ class JoyConInput {
   nintendo::Model model;
   nintendo::Pair &pair;
   LabStream &stream;
+  nintendo::Imu imu{};
+  nintendo::CombinedImu &combined;
+  nintendo::Source source;
   std::array<uint8_t, 512> buffer{};
 
   static void removed(void *context, IOReturn, void *) noexcept {
@@ -33,7 +37,13 @@ class JoyConInput {
     self.observed = true;
     auto state = self.pair.combined();
     try {
-      self.stream.send(state, state);
+      const auto frames =
+          self.imu.process(self.model, *self.pair.current(self.model), LabStream::timeMicros());
+      if (auto selected = self.combined.submit(self.model, self.source, frames)) {
+        for (const auto &frame : *selected)
+          self.stream.send(state, state, frame.reading, frame.micros);
+      } else
+        self.stream.send(state, state);
     } catch (...) {
       removed(context, 0, nullptr);
     }
@@ -43,12 +53,14 @@ public:
   bool observed{}, disconnected{};
 
   JoyConInput(const Native &inventory, const std::string &registry, nintendo::Model side,
-              nintendo::Pair &pair, LabStream &stream)
-      : device(nullptr), model(side), pair(pair), stream(stream) {
+              nintendo::Pair &pair, LabStream &stream, nintendo::CombinedImu &combined,
+              nintendo::Source source)
+      : device(nullptr), model(side), pair(pair), stream(stream), combined(combined), source(source) {
     for (const auto &pad : inventory.pads) {
       auto key = json_object_object_get(pad.info.get(), "registryID");
       if (pad.bluetooth && !pad.published && nintendo::model(pad.vid, pad.pid) == side && key &&
           registry == json_object_get_string(key)) {
+        imu.calibration = factoryScale(pad);
         device = pad.handle;
         break;
       }
@@ -69,14 +81,15 @@ public:
   }
 };
 
-inline void joyConLab(const std::string &left, const std::string &right) {
+inline void joyConLab(const std::string &left, const std::string &right, nintendo::Source source) {
   if (left.empty() || right.empty() || left == right)
     throw std::invalid_argument("Two distinct Joy-Con IDs required");
   Native inventory;
   nintendo::Pair pair;
   LabStream stream;
-  JoyConInput l(inventory, left, nintendo::Model::Left, pair, stream);
-  JoyConInput r(inventory, right, nintendo::Model::Right, pair, stream);
+  nintendo::CombinedImu combined;
+  JoyConInput l(inventory, left, nintendo::Model::Left, pair, stream, combined, source);
+  JoyConInput r(inventory, right, nintendo::Model::Right, pair, stream, combined, source);
   CFRunLoopRunInMode(kCFRunLoopDefaultMode, 30, false);
   stream.send({}, {});
   if (!l.observed || !r.observed || l.disconnected || r.disconnected)

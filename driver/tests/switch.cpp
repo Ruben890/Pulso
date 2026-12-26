@@ -1,7 +1,9 @@
 #include "domain/protocol/switch.hpp"
+#include "switch_imu.hpp"
 #include <cassert>
 
 void switchTests() {
+  switchImuTests();
   using namespace nintendo;
   static_assert(model(0x057e, 0x2006) == Model::Left);
   static_assert(model(0x057e, 0x2007) == Model::Right);

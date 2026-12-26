@@ -164,3 +164,44 @@
 @@ -4349 +4349 @@
 -      "SHELL:-Wl,-exported_symbols_list,${PROJECT_SOURCE_DIR}/src/dynapi/SDL_dynapi.exports")
 +      "-Wl,-exported_symbols_list,${PROJECT_SOURCE_DIR}/src/dynapi/SDL_dynapi.exports")
+--- a/src/joystick/SDL_sysjoystick.h
++++ b/src/joystick/SDL_sysjoystick.h
+@@ -137,0 +138 @@
++#include "nintendo_motion.h"
+@@ -139,0 +141 @@
++    PulsoImu pulso_imu;
+--- a/src/joystick/SDL_joystick.c
++++ b/src/joystick/SDL_joystick.c
+@@ -2349,0 +2350 @@
++    pulso_imu_open(&joystick->pulso_imu, joystick->path, SDL_getenv("PULSO_IMU_V1"));
+@@ -5126,0 +5128,2 @@
++static void Pulso_DeliverSensor(Uint64 timestamp, SDL_Joystick *joystick, SDL_SensorType type, Uint64 sensor_timestamp, const float *data, int num_values);
++
+@@ -5127,0 +5131,27 @@
++{
++    SDL_AssertJoysticksLocked();
++    float filtered[3];
++    PulsoImu *imu = &joystick->pulso_imu;
++    if (imu->active && num_values == 3 && data) {
++        if (imu->left) {
++            if (type == SDL_SENSOR_GYRO || type == SDL_SENSOR_ACCEL) {
++                return;
++            }
++            if (type == SDL_SENSOR_GYRO_L || type == SDL_SENSOR_ACCEL_L) {
++                Pulso_DeliverSensor(timestamp, joystick, type, sensor_timestamp, data, 3);
++                type = type == SDL_SENSOR_GYRO_L ? SDL_SENSOR_GYRO : SDL_SENSOR_ACCEL;
++            }
++        }
++        if (type == SDL_SENSOR_GYRO) {
++            Uint32 buttons = 0;
++            for (int i = 0; joystick->buttons && i < SDL_min(32, joystick->nbuttons); ++i) {
++                if (joystick->buttons[i]) buttons |= 1u << i;
++            }
++            pulso_imu_filter(imu, sensor_timestamp ? sensor_timestamp : timestamp, buttons, data, filtered);
++            data = filtered;
++        }
++    }
++    Pulso_DeliverSensor(timestamp, joystick, type, sensor_timestamp, data, num_values);
++}
++
++static void Pulso_DeliverSensor(Uint64 timestamp, SDL_Joystick *joystick, SDL_SensorType type, Uint64 sensor_timestamp, const float *data, int num_values)

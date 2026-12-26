@@ -536,3 +536,17 @@
 "Aceptar" = "OK";
 "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas." = "Shares buttons with another shortcut. Priority only resolves simultaneous matches.";
 "Colocar marcador" = "Place marker";
+"IMU activada" = "IMU enabled";
+"IMU desactivada" = "IMU disabled";
+"El mando no confirmó la orden." = "The controller did not acknowledge the command.";
+"Movimiento Nintendo" = "Nintendo motion";
+"Activar IMU" = "Enable IMU";
+"Desactivar IMU" = "Disable IMU";
+"Perfil para juegos SDL3" = "SDL3 game profile";
+"Los cambios se aplican al volver a abrir el juego con Pulso." = "Changes apply the next time you open the game with Pulso.";
+"Sensor principal" = "Primary sensor";
+"Invertir" = "Invert";
+"Suavizado" = "Smoothing";
+"Mantén todos los botones SDL marcados. Sin selección, siempre activo." = "Hold all selected SDL buttons. Leave empty for always on.";
+"Lectura del laboratorio · La recepción en el juego se comprueba por separado" = "Lab reading · Check reception separately in the game";
+"Recentrar" = "Recenter";

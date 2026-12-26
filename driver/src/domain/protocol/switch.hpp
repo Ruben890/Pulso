@@ -81,6 +81,8 @@ public:
     return true;
   }
 
+  const std::optional<Reading> &current(Model side) const { return side == Model::Left ? left : right; }
+
   void disconnect(Model side) {
     if (side == Model::Left)
       left.reset();

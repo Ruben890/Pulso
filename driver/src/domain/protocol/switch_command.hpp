@@ -3,7 +3,7 @@
 #include <bitset>
 
 namespace nintendo {
-enum class Command : uint8_t { Full = 3, Lights = 0x30, Motion = 0x40, Vibration = 0x48 };
+enum class Command : uint8_t { Full = 3, Factory = 0x10, Lights = 0x30, Motion = 0x40, Vibration = 0x48 };
 enum class Reply { Waiting, Accepted, Rejected };
 using Output = std::array<uint8_t, 49>;
 
@@ -21,6 +21,10 @@ public:
       if (value != 0x30 && value != 0x3f)
         return {};
       break;
+    case Command::Factory:
+      if (value != 0x20)
+        return {};
+      break;
     case Command::Lights:
       if (value > 15)
         return {};
@@ -34,6 +38,10 @@ public:
       return {};
     }
     Output packet{1, counter, 0, 1, 64, 64, 0, 1, 64, 64, uint8_t(command), value};
+    if (command == Command::Factory) {
+      packet[12] = 0x60;
+      packet[15] = 24;
+    }
     counter = (counter + 1) & 15;
     return packet;
   }

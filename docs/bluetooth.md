@@ -60,9 +60,9 @@ El lanzador exige una arquitectura Mach-O común entre ejecutable, biblioteca SD
 
 ## Nintendo Switch
 
-El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales sin calibrar. El laboratorio muestra la última muestra inercial del reporte. Los subcomandos se solicitan explícitamente desde la herramienta de diagnóstico.
+El lector reconoce el reporte completo 0x30 de 49 bytes de Switch Pro y Joy-Con izquierdo y derecho de primera generación. Extrae botones, cruceta, sticks de 12 bits, gatillos digitales, nivel de batería por intervalos y tres muestras inerciales. El laboratorio procesa las tres y solicita la calibración de fábrica por Bluetooth. Consulta [movimiento Nintendo](adr/0004-movimiento-nintendo.md) para configurar la IMU y los perfiles por juego.
 
-Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO`. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
+Para probar dos Joy-Con ya conectados, obtener sus identificadores con `controllerctl native status` y ejecutar `controllerctl joycon-lab ID_IZQUIERDO ID_DERECHO [left|right|rigid]`. Usa `rigid` solo con ambas mitades fijas. La prueba une sus entradas durante 30 segundos. El estado permanece neutro hasta recibir ambos lados, se neutraliza al retirar uno y las sesiones se separan al salir. No crea dispositivos en juegos. Si el firmware no entrega el reporte completo, la prueba devuelve un error. Se verificaron vectores y rechazo de identificadores repetidos. Falta hardware.
 
 ## Probar vibración
 
@@ -100,7 +100,7 @@ estado físico antes de volver a intentar.
 - `player-1`, `player-2`, `player-3` y `player-4` cambian las luces de jugador.
 - `vibration-on` y `vibration-off` cambian la habilitación de vibración. No envían efectos.
 
-Las órdenes solo se envían por petición explícita. No se escribe en la memoria de calibración.
+Las órdenes que cambian el estado requieren una petición explícita. No se escribe en la memoria de calibración.
 La respuesta física de estos modelos sigue pendiente de prueba.
 
 ### Confirmaciones de Nintendo

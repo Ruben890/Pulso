@@ -536,3 +536,17 @@
 "Aceptar" = "Aceptar";
 "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas." = "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas.";
 "Colocar marcador" = "Colocar marcador";
+"IMU activada" = "IMU activada";
+"IMU desactivada" = "IMU desactivada";
+"El mando no confirmó la orden." = "El mando no confirmó la orden.";
+"Movimiento Nintendo" = "Movimiento Nintendo";
+"Activar IMU" = "Activar IMU";
+"Desactivar IMU" = "Desactivar IMU";
+"Perfil para juegos SDL3" = "Perfil para juegos SDL3";
+"Los cambios se aplican al volver a abrir el juego con Pulso." = "Los cambios se aplican al volver a abrir el juego con Pulso.";
+"Sensor principal" = "Sensor principal";
+"Invertir" = "Invertir";
+"Suavizado" = "Suavizado";
+"Mantén todos los botones SDL marcados. Sin selección, siempre activo." = "Mantén todos los botones SDL marcados. Sin selección, siempre activo.";
+"Lectura del laboratorio · La recepción en el juego se comprueba por separado" = "Lectura del laboratorio · La recepción en el juego se comprueba por separado";
+"Recentrar" = "Recentrar";

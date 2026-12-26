@@ -130,13 +130,17 @@ struct Laboratory: View {
               HStack {
                 Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }.disabled(
                   !lab.active)
+                Button(localized("Recentrar")) { lab.recenter() }.disabled(!lab.active)
                 Button(localized("Restablecer")) { lab.resetGyro() }
               }
               if !lab.gyroStatus.isEmpty { Text(lab.gyroStatus).font(.caption) }
             }.padding(.bottom)
           }
         }
-        if value?.sensors == nil {
+        if let model = NintendoDevice(pad) {
+          NintendoMotionButton(
+            pad: pad, model: model, pads: hub.detected, games: hub.apps.favorites)
+        } else if value?.sensors == nil {
           Button {
             previewMotion = true
           } label: {

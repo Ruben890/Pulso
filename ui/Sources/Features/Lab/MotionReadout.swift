@@ -27,7 +27,9 @@ struct MotionReadout: View {
       if let touch = reading.secondTouch {
         Text(localized("Contacto") + " 2 · \(touch.x), \(touch.y)")
       }
-      Text(localized("Escala nominal · Sin calibración de fábrica")).font(.caption).foregroundStyle(
+      Text(
+        localized("Lectura del laboratorio · La recepción en el juego se comprueba por separado")
+      ).font(.caption).foregroundStyle(
         .secondary)
     }.monospacedDigit().padding().frame(width: 398)
   }

@@ -87,8 +87,7 @@ envían los 16 bits inferiores. Los clientes con v3-wide reciben los 64 bits.
 
 En **Probar**, abre **Sensores** cuando haya reportes extendidos. Las unidades son grados por segundo
 y múltiplos de la gravedad. La inclinación combina la velocidad angular y la gravedad con un filtro
-complementario. Una pausa superior a 100 ms reinicia la referencia. Se usan escalas nominales y
-corrección lenta del sesgo en reposo. Un reporte Nintendo puede contener ceros con la IMU apagada.
+complementario. Una pausa superior a 100 ms reinicia la referencia. Se aplica una corrección lenta del sesgo en reposo. En Nintendo Bluetooth de primera generación se intenta leer la calibración de fábrica antes de usar las escalas nominales. Un reporte Nintendo puede contener ceros con la IMU apagada.
 La recepción de reportes no confirma que el sensor esté activo. Pendiente de validación física.
 
 ### Prueba de salida directa
@@ -142,3 +141,13 @@ La salida directa reconoce los formatos de DualShock 4 (05C4 y 09CC), DualSense 
 El propietario comprobó sticks y botones con Xbox Series X|S 045E:0B12 mediante GameController en USB. Confirmó que se reanuda la prueba del laboratorio al pasar a 045E:0B13 por Bluetooth y al volver al cable. Se validó la correspondencia de serie entre ambas rutas. La deduplicación de inventarios superpuestos se prueba por separado con dos unidades iguales. Falta validar el cambio durante una partida.
 
 Con un único Joy-Con izquierdo y uno derecho, el lanzador permite solicitar a SDL que los combine o los mantenga separados. Esta preferencia se aplica al iniciar la aplicación compatible. El ayudante de vibración los abre individualmente. Falta comprobar ambas rutas con mandos físicos.
+
+## [Movimiento Nintendo](adr/0004-movimiento-nintendo.md)
+
+| Mando                       | Transporte | Lector de Pulso                                 | Juegos SDL3                                       | Validación física |
+| --------------------------- | ---------- | ----------------------------------------------- | ------------------------------------------------- | ----------------- |
+| Switch Pro                  | Bluetooth  | Tres muestras, lectura de fábrica y activación  | Sensor nativo y perfil por registro               | Pendiente         |
+| Switch Pro                  | USB        | Informe 0x30 si está disponible, escala nominal | Controlador SDL                                   | Pendiente         |
+| Joy-Con izquierdo y derecho | Bluetooth  | Individual, par y promedio rígido por CLI       | Separados o combinados con selección de mano      | Pendiente         |
+| Switch 2 Pro y Joy-Con 2    | USB        | Sin comandos propios                            | Controlador SDL3 con libusb, sujeto a enumeración | Pendiente         |
+| Switch 2 Pro y Joy-Con 2    | Bluetooth  | Sin protocolo validado                          | Inicialización rechazada por SDL3                 | Sin soporte       |
