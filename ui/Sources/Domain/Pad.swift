@@ -51,8 +51,19 @@ struct Pad: Identifiable, Decodable, Equatable {
     return profile?.appearance?.name ?? brand
       ?? localized(isBluetooth ? "Mando Bluetooth" : "Mando USB")
   }
+  enum Reading: String { case lab, center, circle }
+
+  func arguments(for reading: Reading) -> [String] {
+    if isBluetooth, let connection { return ["bluetooth", reading.rawValue, connection] }
+    return [reading.rawValue, "--device", id]
+  }
+
   var editable: Bool {
-    (approved == 1 || published == 1) && self.protocol == .gip && !(serial ?? "").isEmpty
+    if isBluetooth {
+      return !isOffline && nativeHID == 1 && connection != nil && vid == 0x045e && pid == 0x0b13
+        && (serial?.utf8.count ?? 0) <= 100
+    }
+    return (approved == 1 || published == 1) && self.protocol == .gip && !(serial ?? "").isEmpty
       && (serial?.utf8.count ?? 0) <= 100
   }
   var key: String {

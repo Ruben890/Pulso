@@ -47,10 +47,12 @@ struct Editor: View {
             case .summary:
               Text(localized("Perfil del mando")).font(.title2.bold())
               Text(hub.pad.product)
-              Text("USB · " + hub.pad.protocol.rawValue)
+              Text((hub.pad.isBluetooth ? "Bluetooth · " : "USB · ") + hub.pad.protocol.rawValue)
               Text(
                 localized(
-                  "El servicio HID lee el perfil de cada mando y aplica sus ajustes al recibir datos."
+                  hub.pad.isBluetooth
+                    ? "Los ajustes se aplican en Probar al iniciar la lectura. Los juegos reciben la entrada nativa de macOS."
+                    : "El servicio HID lee el perfil de cada mando y aplica sus ajustes al recibir datos."
                 )
               )
               Spacer()

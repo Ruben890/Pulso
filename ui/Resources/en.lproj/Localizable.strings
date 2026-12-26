@@ -377,3 +377,12 @@
 "Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo." = "Turn on the controller. If it does not connect, choose it in Bluetooth settings. To unpair, select Forget This Device.";
 "Buscar por Bluetooth" = "Find via Bluetooth";
 "Mandos conectados" = "Connected controllers";
+"Añadir y probar" = "Add and test";
+"Perfil local · Se aplica en Probar" = "Local profile · Applied in Test";
+"No se pudo acceder al mando. Comprueba la conexión." = "Cannot access the controller. Check the connection.";
+"Pulso no reconoce el formato HID de este mando." = "Pulso does not recognize this HID layout.";
+"Los ajustes se aplican en Probar al iniciar la lectura. Los juegos reciben la entrada nativa de macOS." = "Settings apply when you start a test. Games receive native macOS input.";
+"Entrada" = "Input";
+"Comparar entrada" = "Compare input";
+"Naranja · Entrada original     Verde · Salida corregida" = "Orange · Original input     Green · Corrected output";
+"Entrada  %ld %%     →     Salida  %ld %%" = "Input  %ld %%     →     Output  %ld %%";

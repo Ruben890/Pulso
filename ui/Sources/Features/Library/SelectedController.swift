@@ -36,6 +36,10 @@ struct SelectedController: View {
             Text(hub.profileStatus).lineLimit(1).truncationMode(.middle).help(hub.profileStatus)
             HelpIcon(.profile)
           }
+          if hub.pad.isBluetooth && hub.canEdit {
+            Text(localized("Perfil local · Se aplica en Probar")).font(.caption).foregroundStyle(
+              .secondary)
+          }
           if hub.canEdit {
             HStack(spacing: 4) {
               Text(

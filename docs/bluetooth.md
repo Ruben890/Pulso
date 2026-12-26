@@ -10,6 +10,14 @@ Abre **Añadir mando → Buscar por Bluetooth**. La búsqueda dura diez segundos
 
 Para cortar la conexión de un mando Classic identificado, pulsa **Desconectar** y confirma. Si quieres borrar el vínculo del Mac, elige **Olvidar este dispositivo** en [los ajustes de Bluetooth de macOS](https://support.apple.com/es-es/guide/mac-help/blth1004/mac). Quitar el mando de Inicio conserva el vínculo con el Mac.
 
+## Probar y configurar un Xbox Bluetooth
+
+Con el Xbox Wireless Controller 045E:0B13 encendido, pulsa **Añadir y probar** en Inicio. Si ya lo añadiste, selecciónalo en la barra lateral y pulsa **Probar**. Inicia la lectura y mueve los sticks, pulsa botones, recorre la cruceta y aprieta ambos gatillos. **Comparar entrada** superpone la lectura original y la salida del perfil.
+
+**Configurar** permite ajustar el mapa de botones, las zonas muertas y el recorrido. Guarda los cambios y reinicia la lectura para cargar el perfil. En **Gatillos** ajusta las curvas. **Personalizar** cambia el aspecto del mando en Pulso. Si el mando está apagado, enciéndelo antes de probar o calibrar.
+
+La CLI admite `build/controllerctl bluetooth lab ID`, `bluetooth center ID` y `bluetooth circle ID` con el identificador de registro de la conexión activa. La captura de centro dura hasta cinco segundos y la de recorrido, ocho. Si el mando deja de emitir reportes en reposo, la calibración puede requerir otro intento.
+
 ## Límites de la integración
 
 La ruta HID nativa evita publicar una segunda copia. Los juegos reciben la entrada de macOS. Los perfiles locales no modifican esa entrada globalmente. El identificador del registro dura una conexión. Sin serie estable puede ser necesario añadir de nuevo el mando. No se unen dos mandos por compartir fabricante o nombre.

@@ -9,6 +9,12 @@ func bluetoothTests() throws {
   let device = try JSONDecoder().decode(Pad.self, from: Data(input.utf8))
   precondition(device.isBluetooth && !device.editable && device.batteryLevel == 74)
   precondition(device.hid?.buttons == 12 && device.hid?.axes == 6)
+  precondition(device.arguments(for: .lab) == ["bluetooth", "lab", "42"])
+  let xboxData = input.replacingOccurrences(of: "1356", with: "1118").replacingOccurrences(
+    of: "3302", with: "2835")
+  let xbox = try JSONDecoder().decode(Pad.self, from: Data(xboxData.utf8))
+  precondition(xbox.editable && xbox.key == "1118-2835-bt-414243")
+  precondition(xbox.arguments(for: .circle) == ["bluetooth", "circle", "42"])
   var usb = device
   usb.medium = .usb
   precondition(usb.registrationKey != device.registrationKey)

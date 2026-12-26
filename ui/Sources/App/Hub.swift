@@ -160,7 +160,7 @@ import SwiftUI
       return true
     }
     lab.prepare = { [weak self] pad in
-      guard let self, self.temporaryActive else { return }
+      guard let self, !pad.isBluetooth, self.temporaryActive else { return }
       _ = await self.sharedReader.prepare(pad)
     }
     apps.allowed = { [weak self] in self?.temporaryActive == true }

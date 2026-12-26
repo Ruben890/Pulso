@@ -38,6 +38,12 @@ struct HomeControllers: View {
                 Button(localized("Conectar…")) { RadioModel.openSettings() }
                   .help(localized("Abre Bluetooth en Ajustes del Sistema para conectar el mando."))
               } else {
+                if device.isBluetooth {
+                  Button(localized("Añadir y probar")) {
+                    hub.register(device, name: device.title)
+                    if hub.pad.id == device.id { hub.showLab() }
+                  }.disabled(hub.saving)
+                }
                 Button(localized("Añadir")) { hub.register(device, name: device.title) }
               }
               Button {

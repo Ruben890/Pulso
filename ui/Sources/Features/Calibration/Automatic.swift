@@ -2,8 +2,8 @@ import Foundation
 
 extension Hub {
   func calibrate() async -> String {
-    guard canEdit && service == nil else {
-      return localized("No se pudo acceder al mando. Comprueba la conexión USB.")
+    guard canEdit && (pad.isBluetooth || service == nil) else {
+      return localized("No se pudo acceder al mando. Comprueba la conexión.")
     }
     let current = pad
     saving = true
@@ -11,12 +11,16 @@ extension Hub {
     error = ""
     let data: Data
     do {
-      data = try await Bridge.run(["center", "--device", current.id])
-      guard try await Bridge.scan().contains(current), pad == current else {
+      data = try await Bridge.run(current.arguments(for: .center))
+      guard
+        try await Bridge.scan().contains(where: {
+          $0.id == current.id && $0.registrationKey == current.registrationKey
+        }), pad == current
+      else {
         return localized("El mando cambió o se desconectó. Vuelve a seleccionarlo.")
       }
     } catch {
-      return localized("No se pudo acceder al mando. Comprueba la conexión USB.")
+      return localized("No se pudo acceder al mando. Comprueba la conexión.")
     }
     do {
       var copy = settings

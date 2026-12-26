@@ -111,10 +111,10 @@ struct Laboratory: View {
         horizontal: false, vertical: true)
       HStack {
         HelpIcon(.input)
-        Toggle(localized("Comparar con USB"), isOn: $compare).toggleStyle(.switch)
+        Toggle(localized("Comparar entrada"), isOn: $compare).toggleStyle(.switch)
         Text(
           compare
-            ? localized("Naranja · USB original     Verde · Salida corregida")
+            ? localized("Naranja · Entrada original     Verde · Salida corregida")
             : localized("Verde · Salida corregida del perfil"))
         Spacer()
         Text(localized("Las apps compatibles pueden seguir usando el mando."))

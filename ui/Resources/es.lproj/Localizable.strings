@@ -377,3 +377,12 @@
 "Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo." = "Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo.";
 "Buscar por Bluetooth" = "Buscar por Bluetooth";
 "Mandos conectados" = "Mandos conectados";
+"Añadir y probar" = "Añadir y probar";
+"Perfil local · Se aplica en Probar" = "Perfil local · Se aplica en Probar";
+"No se pudo acceder al mando. Comprueba la conexión." = "No se pudo acceder al mando. Comprueba la conexión.";
+"Pulso no reconoce el formato HID de este mando." = "Pulso no reconoce el formato HID de este mando.";
+"Los ajustes se aplican en Probar al iniciar la lectura. Los juegos reciben la entrada nativa de macOS." = "Los ajustes se aplican en Probar al iniciar la lectura. Los juegos reciben la entrada nativa de macOS.";
+"Entrada" = "Entrada";
+"Comparar entrada" = "Comparar entrada";
+"Naranja · Entrada original     Verde · Salida corregida" = "Naranja · Entrada original     Verde · Salida corregida";
+"Entrada  %ld %%     →     Salida  %ld %%" = "Entrada  %ld %%     →     Salida  %ld %%";

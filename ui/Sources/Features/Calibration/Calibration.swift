@@ -41,7 +41,8 @@ struct Calibration: View {
               }
             }
           }.frame(maxWidth: .infinity, alignment: .leading).disabled(
-            hub.saving || !hub.canEdit || hub.service != nil || draft != hub.settings)
+            hub.saving || !hub.canEdit || (hub.service != nil && !hub.pad.isBluetooth)
+              || draft != hub.settings)
           if hub.saving {
             ProgressView(localized("Midiendo el centro…"))
           } else if !notice.isEmpty {
@@ -67,7 +68,7 @@ struct Calibration: View {
             ProgressView(timerInterval: started...started.addingTimeInterval(8), countsDown: false)
           } else {
             Button(localized("Medir ") + stick.name) { Task { await measure() } }.disabled(
-              !hub.canEdit || hub.service != nil)
+              !hub.canEdit || (hub.service != nil && !hub.pad.isBluetooth))
           }
           if !notice.isEmpty { Text(notice).foregroundStyle(.secondary) }
           if left != nil && !hub.saving {
@@ -99,7 +100,7 @@ struct Calibration: View {
   }
 
   func measure() async {
-    guard hub.canEdit, hub.service == nil else { return }
+    guard hub.canEdit, hub.pad.isBluetooth || hub.service == nil else { return }
     hub.lab.stop()
     hub.saving = true
     saved = false
@@ -123,6 +124,6 @@ struct Calibration: View {
       notice =
         localized("Recorrido incompleto. Gira solo el stick ") + stick.name
         + localized(" hasta los extremos y repite.")
-    } catch { notice = localized("No hay datos. Cierra el juego y comprueba la conexión USB.") }
+    } catch { notice = localized("No se pudo acceder al mando. Comprueba la conexión.") }
   }
 }
