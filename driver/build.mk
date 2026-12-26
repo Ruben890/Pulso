@@ -114,11 +114,11 @@ FUZZ_RUNS ?= 20000
 FUZZ_ENGINE ?=
 FUZZ_SANITIZER = $(if $(FUZZ_ENGINE),fuzzer-no-link,fuzzer)
 libfuzzer: | build
-	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=$(FUZZ_SANITIZER),address,undefined -fno-sanitize-recover=all driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp $(FUZZ_ENGINE) -o build/fuzz-parsers
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=$(FUZZ_SANITIZER),address,undefined -fno-sanitize-recover=all driver/tests/fuzz/parsers.cpp driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp $(FUZZ_ENGINE) -o build/fuzz-parsers
 	build/fuzz-parsers -artifact_prefix=build/ -runs=$(FUZZ_RUNS) -max_len=2048
 
 fuzz: | build
-	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp -o build/mutate-parsers
+	$(CXX) $(CXXFLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all driver/tests/fuzz/*.cpp driver/src/domain/protocol/gip.cpp driver/src/domain/protocol/x360.cpp -o build/mutate-parsers
 	build/mutate-parsers
 
 CLANG_FORMAT ?= clang-format

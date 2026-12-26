@@ -1,7 +1,9 @@
 #include "domain/protocol/gip_session.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
+#include "domain/protocol/receiver.hpp"
 #include "domain/protocol/sony.hpp"
 #include "domain/protocol/switch.hpp"
+#include "domain/protocol/switch_command.hpp"
 #include "infrastructure/share/wire.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -12,11 +14,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (auto &array : layout->arrays)
       (void)array.visit(bytes, [](uint32_t) {});
   }
-  for (auto model : {sony::Family::DualSense, sony::Family::DualShock4})
+  for (auto model : {sony::Family::DualSense, sony::Family::DualShock4, sony::Family::DualShock3})
     (void)sony::decode(model, sony::Link::USB, bytes);
   (void)sony::bluetooth(sony::Family::DualSense, bytes);
   (void)sony::bluetooth(sony::Family::DualShock4, bytes);
   (void)nintendo::decode(nintendo::Model::Pro, bytes);
+  xboxreceiver::Slot slot;
+  (void)slot.consume(std::array<uint8_t, 2>{8, 128});
+  (void)slot.consume(bytes);
+  nintendo::ResponseWindow ack(nintendo::Command::Motion);
+  ack.arm();
+  (void)ack.receive(bytes);
   gipusb::Engine engine;
   engine.discover();
   engine.opened();
