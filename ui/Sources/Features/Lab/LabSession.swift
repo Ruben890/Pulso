@@ -22,6 +22,7 @@ import SwiftUI
   @Published var message = ""
   let debug = LocalDebug()
   var curve: () -> [Int] = { TriggerCurve.standard }
+  var inventory: () -> [Pad] = { [] }
   var prepare: (Pad) async -> Void = { _ in }
   private var connection: Task<Void, Never>?
   private var reader: Process?
@@ -215,7 +216,40 @@ import SwiftUI
     connection = Task {
       await prepare(pad)
       guard !Task.isCancelled else { return }
-      connect(pad, native: native)
+      if pad.needsGameController {
+        await readGameController(pad)
+      } else {
+        connect(pad, native: native)
+      }
+    }
+  }
+
+  private func readGameController(_ pad: Pad) async {
+    NativeGamepadReader.monitor(true)
+    defer { NativeGamepadReader.monitor(false) }
+    var count = 0
+    var previous = DispatchTime.now().uptimeNanoseconds
+    var attempts = 0
+    while !Task.isCancelled {
+      guard let controller = NativeGamepadReader.match(pad, devices: inventory()) else {
+        if attempts >= 20 {
+          fail(localized("No se pudo identificar un mando único en macOS."))
+          return
+        }
+        attempts += 1
+        try? await Task.sleep(for: .milliseconds(100))
+        continue
+      }
+      attempts = 0
+      let now = DispatchTime.now().uptimeNanoseconds
+      count += 1
+      if let value = NativeGamepadReader.read(
+        controller, count: count, micros: Int((now - previous) / 1000))
+      {
+        update(value, pad: pad)
+      }
+      previous = now
+      try? await Task.sleep(for: .milliseconds(16))
     }
   }
 

@@ -18,6 +18,11 @@ struct Laboratory: View {
       AppearanceStore(pad: pad, angle: .front).prefix + "icon")
   }
 
+  private var idleText: String {
+    pad.needsGameController && lab.active
+      ? localized("Entrada de macOS") : localized("Sin actividad reciente")
+  }
+
   var body: some View {
     let c = lab.coverage
     let value = lab.sample
@@ -34,13 +39,13 @@ struct Laboratory: View {
         Spacer()
         VStack(alignment: .trailing, spacing: 3) {
           Text(
-            c.rate == 0 || !lab.active
-              ? localized("Sin actividad reciente")
+            pad.needsGameController || c.rate == 0 || !lab.active
+              ? idleText
               : "\(c.rate) Hz  ·  "
                 + String(format: localized("%.2f ms entre reportes"), c.interval)
           )
           .monospacedDigit()
-          if lab.active, let jitter = c.jitter {
+          if !pad.needsGameController, lab.active, let jitter = c.jitter {
             Text(String(format: localized("Variación · %.2f ms"), jitter))
               .font(.caption).monospacedDigit().foregroundStyle(.secondary)
           }

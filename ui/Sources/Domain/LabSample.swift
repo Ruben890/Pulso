@@ -12,6 +12,17 @@ struct LabSample {
       && sensors == other.sensors && pitch == other.pitch && roll == other.roll
   }
 
+  init(count: Int, micros: Int, buttons: Int, axes: [Int], hat: Int, triggers: [Int]) {
+    self.count = count
+    self.micros = micros
+    self.buttons = buttons
+    mapped = buttons
+    raw = axes
+    self.axes = axes
+    self.hat = hat
+    self.triggers = triggers
+  }
+
   init?(_ line: String) {
     let parts = line.split(separator: " ")
     let v = parts.compactMap { Int($0) }
