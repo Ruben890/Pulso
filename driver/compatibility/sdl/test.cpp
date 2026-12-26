@@ -1,0 +1,31 @@
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdlib>
+
+extern "C" void pulso_xbox_ble(const char *, uint8_t *, int) noexcept;
+
+int main() {
+  const char *profiles = "41,35,35,100,100,100,100,100,100,100,100,0,40,100,0,100,100,0,1,0,2,3,4,5,6,7,8,9;"
+                         "42,0,0,100,80,100,100,100,100,100,100,0,100,100,0,100,100,0,0,1,2,3,4,5,6,7,8,9;";
+  assert(setenv("PULSO_BLE_V1", profiles, 1) == 0);
+  const std::array<uint8_t, 17> raw{1, 0, 144, 255, 127, 0, 128, 255, 127, 0, 2, 0, 0, 4, 1, 16, 1};
+  for (int i = 0; i < 1000; ++i) {
+    auto first = raw, second = raw;
+    pulso_xbox_ble("DevSrvsID:42", second.data(), 17);
+    pulso_xbox_ble("DevSrvsID:41", first.data(), 17);
+    assert(first[1] == 0 && first[2] == 128 && first[9] == 255 && first[10] == 3 && first[14] == 2);
+    assert(second[1] == 0 && second[2] == 148 && second[9] == 0 && second[10] == 2 && second[14] == 1);
+    assert(first[13] == 4 && first[15] == 16 && first[16] == 1);
+  }
+  for (auto path : {"DevSrvsID:43", "DevSrvsID:41X", "41", ""}) {
+    auto input = raw;
+    pulso_xbox_ble(path, input.data(), 17);
+    assert(input == raw);
+  }
+  for (int length = 0; length < 17; ++length) {
+    auto input = raw;
+    pulso_xbox_ble("DevSrvsID:41", input.data(), length);
+    assert(input == raw);
+  }
+}

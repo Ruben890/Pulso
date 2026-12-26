@@ -1,0 +1,31 @@
+PULSO_SDL_REV = c7d312e3b2b3fc5cd68019c9e511631fc4ed1f25
+PULSO_SDL_HASH = d76174bf0c91605162098f5481bd23b37aad25c9c8d94aa85baa64ebce65d393
+PULSO_SDL_SOURCE = build/sdl-$(PULSO_SDL_REV)
+PULSO_SDL_LIBRARY = build/sdl-out/libSDL3.dylib
+PULSO_SDL = driver/compatibility/sdl
+
+$(PULSO_SDL_SOURCE).tar.gz: | build
+	curl -fsSL https://codeload.github.com/libsdl-org/SDL/tar.gz/$(PULSO_SDL_REV) -o $@.part
+	echo "$(PULSO_SDL_HASH)  $@.part" | shasum -a 256 -c -
+	mv $@.part $@
+
+$(PULSO_SDL_SOURCE)/.configured: $(PULSO_SDL_SOURCE).tar.gz $(PULSO_SDL)/pulso.patch $(PULSO_SDL)/target.cmake $(PULSO_SDL)/build.mk
+	echo "$(PULSO_SDL_HASH)  $<" | shasum -a 256 -c -
+	mkdir -p $(PULSO_SDL_SOURCE)
+	tar -xzf $< --strip-components=1 -C $(PULSO_SDL_SOURCE)
+	patch -d $(PULSO_SDL_SOURCE) -p1 < $(PULSO_SDL)/pulso.patch
+	cat $(PULSO_SDL)/target.cmake >> $(PULSO_SDL_SOURCE)/CMakeLists.txt
+	cmake -S $(PULSO_SDL_SOURCE) -B build/sdl-out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DPULSO_ROOT="$(CURDIR)"
+	touch $@
+
+$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/bluetooth.cpp driver/src/domain/configuration.cpp driver/src/domain/model.hpp
+	cmake --build build/sdl-out --target SDL3-shared --parallel 5
+	touch -h $@
+
+.PHONY: bluetooth-games
+bluetooth-games: $(PULSO_SDL_LIBRARY)
+
+.PHONY: bluetooth-game-test
+bluetooth-game-test: | build
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/test.cpp driver/src/domain/configuration.cpp -o build/bluetooth-game-test
+	build/bluetooth-game-test

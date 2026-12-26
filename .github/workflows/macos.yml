@@ -13,9 +13,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: brew install libusb json-c
+      - run: brew install libusb json-c cmake ninja
       - name: Ejecutar pruebas
-        run: make -j4 test BREW="$(brew --prefix)"
+        run: make -j4 test bluetooth-game-test BREW="$(brew --prefix)"
       - name: Compilar Pulso
         run: make -j4 pulso BREW="$(brew --prefix)"
       - name: Verificar y empaquetar la app
