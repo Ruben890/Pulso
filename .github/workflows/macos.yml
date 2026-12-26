@@ -37,3 +37,19 @@ jobs:
             build/Pulso-*.zip
             build/Pulso-*.zip.sha256
           if-no-files-found: error
+  sanitize:
+    runs-on: macos-26
+    strategy:
+      matrix:
+        sanitizer: ['address,undefined', 'thread']
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb json-c
+      - run: make sanitize SANITIZER="${{ matrix.sanitizer }}" BREW="$(brew --prefix)"
+  simulation:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libusb sdl3
+      - run: make virtual-test BREW="$(brew --prefix)"
+      - run: make fuzz BREW="$(brew --prefix)"

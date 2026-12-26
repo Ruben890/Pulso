@@ -35,7 +35,9 @@ inline bool prepare(int fd) {
   uid_t uid;
   gid_t gid;
   int on = 1;
-  return peer(fd) > 0 && !getpeereid(fd, &uid, &gid) && uid == getuid() &&
+  int flags = fcntl(fd, F_GETFL);
+  return flags >= 0 && fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0 && peer(fd) > 0 &&
+         !getpeereid(fd, &uid, &gid) && uid == getuid() &&
          !setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on)) && fcntl(fd, F_SETFD, FD_CLOEXEC) == 0;
 }
 

@@ -1,8 +1,10 @@
+#include <iostream>
+void slowClientTests();
+void permissionTests();
 void publicationTests();
 void descriptorTests();
 void handshakeTests();
 void wireTests();
-#include <iostream>
 void activityTests();
 void sharingTests();
 void stickTests();
@@ -18,6 +20,8 @@ void usbFilterTests();
 void preferenceTests();
 
 int main() {
+  slowClientTests();
+  permissionTests();
   publicationTests();
   descriptorTests();
   handshakeTests();
