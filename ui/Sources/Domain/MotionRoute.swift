@@ -63,6 +63,9 @@ struct MotionRoute: Codable, Equatable {
   var source = MotionMode.automatic
   var plane = RotationPlane.pitchYaw
   var right = true
+  var absoluteTilt: Bool?
+  var verticalStart: Bool?
+  var tiltLimit: Int?
   var quadratic = false
   var gain = [180.0, 180, 180]
   var deadzone = 0.12
@@ -97,7 +100,8 @@ struct MotionRoute: Codable, Equatable {
   }
 
   var valid: Bool {
-    (0...3).contains(cooldown) && gain.count == 3 && gain.allSatisfy { (-720...720).contains($0) }
+    (5...90).contains(tiltLimit ?? 45) && (0...3).contains(cooldown) && gain.count == 3
+      && gain.allSatisfy { (-720...720).contains($0) }
       && (0...0.8).contains(deadzone) && (0...0.5).contains(smoothing)
       && (0.1...4).contains(duration)
       && (0...3).contains(intensity) && (1...12).contains(cycles)

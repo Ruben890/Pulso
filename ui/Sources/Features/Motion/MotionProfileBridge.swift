@@ -1,6 +1,9 @@
 extension MotionRoute {
   var bridgeProfile: PulsoProfile {
     var profile = PulsoProfile()
+    profile.absoluteTilt = absoluteTilt == true ? 1 : 0
+    profile.verticalStart = verticalStart == true ? 1 : 0
+    profile.tiltLimit = UInt8(clamping: tiltLimit ?? 45)
     profile.gate = gate
     profile.modifier = modifier
     profile.trigger = trigger

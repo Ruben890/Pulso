@@ -12,9 +12,9 @@
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleVersion</key>
-  <string>32</string>
+  <string>33</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.2.18</string>
+  <string>1.2.19</string>
   <key>CFBundleIconFile</key><string>Pulso.icns</string>
   <key>LSUIElement</key>
   <true/>

@@ -53,6 +53,19 @@ Elige un stick y dos rotaciones. Un valor negativo invierte el eje. El modificad
 
 ![Opciones del perfil DSU con los tres ejes y el gesto Sacudir](images/movimiento.png)
 
+### Mantener una inclinación con el stick
+
+En **Aplicación**, elige el emulador y selecciona el stick que usarás para el movimiento.
+Activa **Inclinación absoluta** para que el desplazamiento fije un ángulo en vez de seguir girando.
+Al soltar el stick, la orientación vuelve al centro. **Inclinación máxima** permite elegir de 5° a 90°
+respecto al centro, con 45° de forma predeterminada. El límite también se aplica en diagonal.
+
+Activa **Posición inicial vertical (90°)** cuando el juego pida sostener el mando de pie.
+Esta opción también funciona con giro continuo. **Recentrar** recupera la postura inicial elegida.
+En **Automática**, el sensor físico tiene prioridad. Selecciona **Stick** para usar siempre la simulación.
+El perfil específico se activa al traer el emulador al frente. Para comprobar la posición en reposo,
+observa la aceleración, ya que la velocidad angular vuelve a cero al dejar de cambiar el ángulo.
+
 ### Ajustar el apuntado y compartirlo
 
 1. Empieza con **Aplicación → Predeterminado**. Para guardar una variante, elige un juego de la lista antes de hacer cambios. Su perfil se activa cuando el juego pasa a primer plano.

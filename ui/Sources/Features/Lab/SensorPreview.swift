@@ -43,6 +43,9 @@ final class SensorPreview: ObservableObject {
     let now = DispatchTime.now().uptimeNanoseconds
     let elapsed = Double(now - (previous ?? now)) / 1e9
     previous = now
+    if !useSensor && elapsed == 0 && route.verticalStart == true {
+      pose.advance(rate: .zero, elapsed: 0, tilt: SIMD2(90, 0))
+    }
     if useSensor {
       reading = sample.sensors
       pitch = sample.pitch

@@ -35,16 +35,19 @@ struct MotionOptions: View {
           Text(localized("Izquierdo")).tag(false)
           Text(localized("Derecho")).tag(true)
         }.pickerStyle(.segmented)
-        Picker(localized("Ejes"), selection: $route.plane) {
-          Text("Pitch / Yaw").tag(RotationPlane.pitchYaw)
-          Text("Pitch / Roll").tag(RotationPlane.pitchRoll)
-          Text("Yaw / Roll").tag(RotationPlane.yawRoll)
-        }
-        ForEach(0..<3, id: \.self) { i in
-          HStack {
-            Text(["Pitch", "Yaw", "Roll"][i]).frame(width: 42, alignment: .leading)
-            Slider(value: $route.gain[i], in: -720...720, step: 10)
-            Text("\(Int(route.gain[i])) °/s").monospacedDigit().frame(width: 78)
+        TiltOptions(route: $route)
+        if route.absoluteTilt != true {
+          Picker(localized("Ejes"), selection: $route.plane) {
+            Text("Pitch / Yaw").tag(RotationPlane.pitchYaw)
+            Text("Pitch / Roll").tag(RotationPlane.pitchRoll)
+            Text("Yaw / Roll").tag(RotationPlane.yawRoll)
+          }
+          ForEach(0..<3, id: \.self) { i in
+            HStack {
+              Text(["Pitch", "Yaw", "Roll"][i]).frame(width: 42, alignment: .leading)
+              Slider(value: $route.gain[i], in: -720...720, step: 10)
+              Text("\(Int(route.gain[i])) °/s").monospacedDigit().frame(width: 78)
+            }
           }
         }
         Toggle(localized("Curva cuadrática"), isOn: $route.quadratic)
@@ -55,7 +58,9 @@ struct MotionOptions: View {
           Text(localized("Suavizado") + " \(Int(route.smoothing*1000)) ms")
         }
         buttons("Activación", mask: $route.gate)
-        buttons("Cambiar al tercer eje", mask: $route.modifier)
+        if route.absoluteTilt != true {
+          buttons("Cambiar al tercer eje", mask: $route.modifier)
+        }
         Divider()
         Picker(localized("Gesto"), selection: $route.gesture) {
           ForEach(MotionGesture.allCases, id: \.self) { gesture in
