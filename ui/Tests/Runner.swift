@@ -22,6 +22,7 @@ import Foundation
     motionTests()
     controllerPoseTests()
     motionRouteTests()
+    tiltRouteTests()
     try motionArchiveTests()
     try stickMotionTests()
     try diagnosticReportTests()

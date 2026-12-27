@@ -15,6 +15,7 @@ typedef struct PulsoProfile {
   uint64_t gate, modifier, trigger;
   uint8_t source, plane, right, quadratic, gesture, triggerLeft, triggerRight, triggerStick;
   double pitch, yaw, roll, deadzone, smoothing, duration, intensity, cycles, cooldown;
+  uint8_t absoluteTilt, verticalStart, tiltLimit;
 } PulsoProfile;
 
 typedef struct PulsoPreview PulsoPreview;

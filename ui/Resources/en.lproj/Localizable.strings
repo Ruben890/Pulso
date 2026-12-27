@@ -631,3 +631,7 @@
 "Pulsa Iniciar para enviar el movimiento." = "Click Start to send motion.";
 "En el emulador, activa Cemuhook y usa estos valores." = "Enable Cemuhook in the emulator and use these settings.";
 "DSU · Cemuhook" = "DSU · Cemuhook";
+"Inclinación absoluta" = "Absolute tilt";
+"Posición inicial vertical (90°)" = "Start upright (90°)";
+"Inclinación máxima" = "Maximum tilt";
+"El stick fija la inclinación. Al soltarlo, vuelves a la posición inicial." = "Hold the stick to maintain a tilt. Release it to return to the starting position.";

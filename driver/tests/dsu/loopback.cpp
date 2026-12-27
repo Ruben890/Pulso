@@ -1,6 +1,7 @@
 #include "infrastructure/dsu/bridge.h"
 #include "infrastructure/dsu/server.hpp"
 #include "preview.hpp"
+#include "tilt.hpp"
 #include <cassert>
 #include <chrono>
 #include <poll.h>
@@ -153,6 +154,7 @@ void publish(uint16_t port) {
 
 int main() {
   previewTests();
+  tiltTests();
   const auto port = uint16_t(40000 + getpid() % 20000);
   subscriptions(port);
   publish(port);
