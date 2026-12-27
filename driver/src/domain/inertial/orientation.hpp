@@ -12,11 +12,15 @@ struct Orientation {
   void advance(Vector degrees, double seconds) {
     if (!(seconds > 0 && seconds <= 0.1))
       return;
+    rotate({degrees[0] * seconds, degrees[1] * seconds, degrees[2] * seconds});
+  }
+
+  void rotate(Vector degrees) {
     const auto [a, b, c] = degrees;
     const double length = std::hypot(a, b, c);
     if (!std::isfinite(length) || length < 1e-10)
       return;
-    const double half = length * seconds * std::numbers::pi / 360;
+    const double half = length * std::numbers::pi / 360;
     const double scale = std::sin(half) / length, real = std::cos(half);
     Orientation q{w * real - scale * (x * a + y * b + z * c), x * real + scale * (w * a + y * c - z * b),
                   y * real + scale * (w * b + z * a - x * c), z * real + scale * (w * c + x * b - y * a)};

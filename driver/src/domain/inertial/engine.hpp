@@ -1,5 +1,6 @@
 #pragma once
 #include "gesture.hpp"
+#include "tilt.hpp"
 
 namespace inertial {
 enum class Source : uint8_t { Stick, Physical, Hybrid, Automatic };
@@ -13,6 +14,8 @@ struct Profile {
   bool quadratic{};
   uint64_t gate{}, modifier{}, trigger{};
   GestureProfile gesture{};
+  bool absolute{}, vertical{};
+  double tiltLimit = 45;
 };
 
 struct Input {
@@ -26,7 +29,7 @@ class Engine {
   Orientation pose{};
   Vector velocity{};
   GesturePlayer player{};
-  bool pressed{};
+  bool pressed{}, initialized{};
 
   static double safe(double number, double limit) {
     return std::isfinite(number) ? std::clamp(number, -limit, limit) : 0;
@@ -66,6 +69,10 @@ public:
     }
     pressed = on;
     if (profile.source != Source::Physical) {
+      if (!initialized) {
+        pose = neutralPose(profile.vertical);
+        initialized = true;
+      }
       const double x = safe(input.x, 1), y = safe(input.y, 1), distance = std::hypot(x, y);
       const double dead = std::abs(safe(profile.deadzone, 0.95));
       Vector desired{};
@@ -73,18 +80,25 @@ public:
         double scale = (std::min(distance, 1.) - dead) / (1 - dead);
         if (profile.quadratic)
           scale *= scale;
-        const size_t vertical = profile.plane == Plane::YawRoll ? 1 : 0;
-        size_t horizontal = profile.plane == Plane::PitchYaw ? 1 : 2;
-        if (profile.modifier && (input.buttons & profile.modifier) == profile.modifier)
-          horizontal = 3 - vertical - horizontal;
+        size_t vertical = 0, horizontal = 1;
+        if (!profile.absolute) {
+          vertical = profile.plane == Plane::YawRoll ? 1 : 0;
+          horizontal = profile.plane == Plane::PitchYaw ? 1 : 2;
+          if (profile.modifier && (input.buttons & profile.modifier) == profile.modifier)
+            horizontal = 3 - vertical - horizontal;
+        }
         desired[horizontal] = x * scale / distance;
         desired[vertical] = y * scale / distance;
       }
       const double tau = std::abs(safe(profile.smoothing, 1));
       const double alpha = tau > 0 ? 1 - std::exp(-dt / tau) : 1;
-      for (size_t axis = 0; axis < 3; ++axis) {
-        velocity[axis] += (desired[axis] * safe(profile.gain[axis], 1080) - velocity[axis]) * alpha;
-        output.gyro[axis] += velocity[axis];
+      if (profile.absolute) {
+        output.gyro = tiltRate(pose, profile.vertical, desired[1], desired[0], profile.tiltLimit, alpha, dt);
+      } else {
+        for (size_t axis = 0; axis < 3; ++axis) {
+          velocity[axis] += (desired[axis] * safe(profile.gain[axis], 1080) - velocity[axis]) * alpha;
+          output.gyro[axis] += velocity[axis];
+        }
       }
       player.apply(output, dt);
     }

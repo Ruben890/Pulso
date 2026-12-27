@@ -1,6 +1,7 @@
 #include "bridge.h"
 #include "domain/inertial/engine.hpp"
 #include "server.hpp"
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -11,6 +12,12 @@
 
 namespace {
 using Clock = std::chrono::steady_clock;
+
+void configureTilt(inertial::Profile &profile, PulsoProfile settings) {
+  profile.absolute = settings.absoluteTilt != 0;
+  profile.vertical = settings.verticalStart != 0;
+  profile.tiltLimit = settings.tiltLimit ? std::min<unsigned>(settings.tiltLimit, 90) : 45;
+}
 
 struct Slot {
   inertial::Engine engine{};
@@ -83,6 +90,7 @@ PulsoInput pulso_preview_step(PulsoPreview *preview, PulsoProfile settings, Puls
   if (!preview || settings.plane > uint8_t(inertial::Plane::YawRoll))
     return {};
   inertial::Profile profile{};
+  configureTilt(profile, settings);
   profile.plane = inertial::Plane(settings.plane);
   profile.gain = {settings.pitch, settings.yaw, settings.roll};
   profile.deadzone = settings.deadzone;
@@ -186,6 +194,7 @@ void pulso_configure(PulsoServer *server, uint8_t index, PulsoProfile settings) 
                   settings.trigger,
                   {inertial::Gesture(settings.gesture), settings.duration, settings.intensity,
                    settings.cycles, settings.cooldown}};
+  configureTilt(slot.profile, settings);
 }
 
 void pulso_input(PulsoServer *server, uint8_t index, PulsoInput input) {
