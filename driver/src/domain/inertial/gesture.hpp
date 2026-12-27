@@ -45,6 +45,8 @@ public:
     remaining = active.duration + std::clamp(profile.cooldown, 0., 3.);
   }
 
+  bool turning() const { return active.kind == Gesture::Turn && elapsed < active.duration; }
+
   void apply(Sample &sample, double dt) {
     remaining = std::max(0., remaining - dt);
     if (elapsed >= active.duration || active.kind == Gesture::None)

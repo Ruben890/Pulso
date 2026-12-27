@@ -14,6 +14,17 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 void configureTilt(inertial::Profile &profile, PulsoProfile settings) {
+  if (settings.horizontalRight)
+    profile.rotation = inertial::Rotation::Right;
+  else if (settings.horizontalLeft)
+    profile.rotation = inertial::Rotation::Left;
+  else
+    profile.rotation = inertial::Rotation::Flat;
+  profile.invertX = settings.invertX != 0;
+  profile.invertY = settings.invertY != 0;
+  profile.edgeBoost = settings.edgeBoost != 0;
+  profile.horizontalAxis = inertial::tiltAxis(settings.horizontalAxis);
+  profile.verticalAxis = inertial::tiltAxis(settings.verticalAxis);
   profile.absolute = settings.absoluteTilt != 0;
   profile.vertical = settings.verticalStart != 0;
   profile.tiltLimit = settings.tiltLimit ? std::min<unsigned>(settings.tiltLimit, 90) : 45;
