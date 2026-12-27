@@ -1,3 +1,4 @@
+#include "axis_routes.hpp"
 #include "infrastructure/dsu/bridge.h"
 #include "infrastructure/dsu/server.hpp"
 #include "preview.hpp"
@@ -102,6 +103,18 @@ void subscriptions(uint16_t port) {
   assert(server.tick(devices, 6000000) == 1);
   b.receive(100);
   assert(b.response[31] == 1);
+
+  // A second subscriber must still get data after 200 renewals in the same budget window.
+  for (unsigned tick = 1; tick <= 50; ++tick) {
+    for (unsigned renewal = 0; renewal < 4; ++renewal)
+      b.request(2, 1, 2);
+    server.tick(devices, 6000000 + tick * 10000);
+    b.receive(100);
+  }
+  a.request(2, 1, 0);
+  assert(server.tick(devices, 6510000) == 2);
+  a.receive(100);
+  assert(a.response[20] == 0 && a.response[31] == 1);
 }
 
 void publish(uint16_t port) {
@@ -155,6 +168,7 @@ void publish(uint16_t port) {
 int main() {
   previewTests();
   tiltTests();
+  axisRouteTests();
   const auto port = uint16_t(40000 + getpid() % 20000);
   subscriptions(port);
   publish(port);

@@ -21,11 +21,19 @@ struct MotionServerScreen: View {
           VStack(alignment: .leading, spacing: 12) {
 
             HStack {
-              Text("127.0.0.1")
+              Text("localhost:")
               TextField(
                 localized("Puerto"), value: $server.port, format: .number.grouping(.never)
               )
-              .frame(width: 75).disabled(server.running)
+              .frame(width: 64).disabled(server.running)
+              Button {
+                let clipboard = NSPasteboard.general
+                clipboard.clearContents()
+                clipboard.setString("127.0.0.1:\(server.port)", forType: .string)
+              } label: {
+                Image(systemName: "doc.on.doc")
+              }.help(localized("Copiar host y puerto"))
+                .accessibilityLabel(localized("Copiar host y puerto"))
               Picker("Hz", selection: $server.rate) {
                 ForEach([30, 60, 100, 120, 200], id: \.self) { Text("\($0)").tag($0) }
               }.disabled(server.running)
@@ -86,7 +94,7 @@ struct MotionServerScreen: View {
             Divider()
             Text(localized("En el emulador, activa Cemuhook y usa estos valores.")).foregroundStyle(
               .secondary)
-            Text("127.0.0.1  ·  \(String(server.port))  ·  Slot \(slot)").monospacedDigit()
+            Text("localhost:\(String(server.port))  ·  Slot \(slot)").monospacedDigit()
               .textSelection(.enabled)
           } else if let free = (0..<4).first(where: { !server.assignments.values.contains($0) }) {
             Text(localized("Abre Sin asignar en Slot del mando o usa el primer slot libre."))

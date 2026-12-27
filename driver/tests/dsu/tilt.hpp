@@ -66,5 +66,35 @@ inline void tiltTests() {
   assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).ax - 0.5) < 1e-8);
   pulso_preview_center(preview);
   assert(std::abs(pulso_preview_step(preview, settings, {}, 0.01).az + 1) < 1e-8);
+  settings.verticalStart = 0;
+  auto checkAxes = [&](double sign) {
+    pulso_preview_center(preview);
+    for (int direction : {-1, 1}) {
+      input.lx = int16_t(direction * 16384);
+      input.ly = 0;
+      for (int i = 0; i < 40; ++i)
+        pulso_preview_step(preview, settings, input, 0.01);
+      const double expected = sign * direction * std::sin(std::numbers::pi / 12);
+      assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).az - expected) < 1e-8);
+      input.ly = input.lx;
+      input.lx = 0;
+      for (int i = 0; i < 40; ++i)
+        pulso_preview_step(preview, settings, input, 0.01);
+      assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).ax - expected) < 1e-8);
+    }
+  };
+  settings.horizontalRight = 1;
+  settings.edgeBoost = 1;
+  checkAxes(1);
+  settings.invertX = settings.invertY = 1;
+  checkAxes(-1);
+  settings.invertX = settings.invertY = settings.horizontalRight = 0;
+  settings.horizontalLeft = 1;
+  checkAxes(-1);
+  settings.tiltLimit = 20;
+  input.ly = -32768;
+  for (int i = 0; i < 40; ++i)
+    pulso_preview_step(preview, settings, input, 0.01);
+  assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).ax - std::sqrt(0.5)) < 1e-8);
   pulso_preview_free(preview);
 }

@@ -6,6 +6,8 @@ namespace inertial {
 enum class Source : uint8_t { Stick, Physical, Hybrid, Automatic };
 enum class Plane : uint8_t { PitchYaw, PitchRoll, YawRoll };
 
+enum class Rotation : uint8_t { Flat, Right, Left };
+
 struct Profile {
   Source source{};
   Plane plane{};
@@ -14,8 +16,10 @@ struct Profile {
   bool quadratic{};
   uint64_t gate{}, modifier{}, trigger{};
   GestureProfile gesture{};
-  bool absolute{}, vertical{};
+  bool absolute{}, vertical{}, invertX{}, invertY{}, edgeBoost{};
+  Rotation rotation{};
   double tiltLimit = 45;
+  TiltAxis horizontalAxis{}, verticalAxis{};
 };
 
 struct Input {
@@ -29,7 +33,7 @@ class Engine {
   Orientation pose{};
   Vector velocity{};
   GesturePlayer player{};
-  bool pressed{}, initialized{};
+  bool pressed{}, initialized{}, returningFromTurn{};
 
   static double safe(double number, double limit) {
     return std::isfinite(number) ? std::clamp(number, -limit, limit) : 0;
@@ -93,7 +97,33 @@ public:
       const double tau = std::abs(safe(profile.smoothing, 1));
       const double alpha = tau > 0 ? 1 - std::exp(-dt / tau) : 1;
       if (profile.absolute) {
-        output.gyro = tiltRate(pose, profile.vertical, desired[1], desired[0], profile.tiltLimit, alpha, dt);
+        const double x = profile.invertX ? -desired[1] : desired[1];
+        const double y = profile.invertY ? -desired[0] : desired[0];
+        Vector horizontal{}, vertical{-y, 0, 0};
+        horizontal[profile.vertical ? 1 : 2] = -x;
+        if (!profile.vertical && profile.rotation != Rotation::Flat) {
+          const double sign = profile.rotation == Rotation::Right ? 1. : -1.;
+          horizontal = {-sign * x, 0, 0};
+          vertical = {0, 0, sign * y};
+        }
+        auto offset = axisOffset(profile.horizontalAxis, x, horizontal);
+        const auto upDown = axisOffset(profile.verticalAxis, y, vertical);
+        for (size_t i = 0; i < offset.size(); ++i)
+          offset[i] += upDown[i];
+        // Preserve the original curve until the last quarter of radial travel.
+        const double edge = std::clamp((distance - 0.75) * 4, 0., 1.);
+        const double extra = profile.edgeBoost ? 25 * edge * edge : 0;
+        // Let a turn finish before absolute positioning starts to recenter the pose.
+        if (player.turning()) {
+          returningFromTurn = true;
+        } else {
+          output.gyro = tiltRate(pose, profile.vertical, offset, profile.tiltLimit + extra, alpha, dt);
+          if (returningFromTurn) {
+            constexpr double returnRate = 90;
+            returningFromTurn = std::abs(output.gyro[1]) > returnRate;
+            output.gyro[1] = safe(output.gyro[1], returnRate);
+          }
+        }
       } else {
         for (size_t axis = 0; axis < 3; ++axis) {
           velocity[axis] += (desired[axis] * safe(profile.gain[axis], 1080) - velocity[axis]) * alpha;

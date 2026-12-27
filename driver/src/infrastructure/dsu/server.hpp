@@ -18,6 +18,9 @@ class Server {
   uint32_t identity;
   std::array<Client, 8> clients{};
   uint64_t reset{};
+  // Emulators can renew a subscription on every input poll, independently of the output rate.
+  static constexpr unsigned requestsPerSecond = 2048;
+  static constexpr unsigned requestsPerTick = 64;
   unsigned budget{};
 
   void send(const sockaddr_in &peer, const Packet &packet) const {
@@ -74,10 +77,10 @@ public:
     if (fd < 0)
       return 0;
     if (now >= reset) {
-      budget = 128;
+      budget = requestsPerSecond;
       reset = now + 1000000;
     }
-    for (int n = 0; n < 16 && budget; ++n) {
+    for (unsigned n = 0; n < requestsPerTick && budget; ++n) {
       std::array<uint8_t, 29> bytes{};
       sockaddr_in peer{};
       socklen_t length = sizeof(peer);
