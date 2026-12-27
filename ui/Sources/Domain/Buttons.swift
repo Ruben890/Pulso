@@ -101,3 +101,15 @@ extension Glyph {
     }
   }
 }
+
+extension Pad {
+  var motionButtonTitles: [String] {
+    let legends = defaultGlyph.buttons
+    return (0..<min(UInt64.bitWidth, max(buttonCount, 12))).map { index in
+      if index == 10 && self.protocol == .gip { return localized("Guía") }
+      let title = inputTitle(index, legends: legends)
+      if title.hasPrefix("#") { return localized("Botón ") + String(index + 1) }
+      return title
+    }
+  }
+}
