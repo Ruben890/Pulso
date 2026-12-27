@@ -13,7 +13,7 @@ inline Vector tiltRate(const Orientation &current, bool vertical, double x, doub
                        double alpha, double dt) {
   auto target = neutralPose(vertical);
   const double angle = std::isfinite(limit) ? std::clamp(limit, 1., 90.) : 45.;
-  Vector offset{y * angle, 0, 0};
+  Vector offset{-y * angle, 0, 0};
   offset[vertical ? 1 : 2] = -x * angle;
   target.rotate(offset);
   const auto [a, b, c, d] = current;

@@ -34,7 +34,13 @@ inline void tiltTests() {
       assert(std::abs(std::abs(diagonal[vertical ? 2 : 1]) - std::sqrt(0.5)) < 1e-8);
       input.x = 0;
       profile.tiltLimit = 30;
+      assert(std::abs(settle()[vertical ? 1 : 2] - 0.5) < 1e-8);
+      input.y = -1;
+      assert(engine.step(profile, input, 1 / hz).gyro[0] > 0);
       assert(std::abs(settle()[vertical ? 1 : 2] + 0.5) < 1e-8);
+      input.y = 1;
+      assert(engine.step(profile, input, 1 / hz).gyro[0] < 0);
+      assert(std::abs(settle()[vertical ? 1 : 2] - 0.5) < 1e-8);
       input.y = 0.05;
       const auto released = settle();
       for (size_t i = 0; i < 3; ++i)
