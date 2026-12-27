@@ -93,18 +93,19 @@ struct MotionOptions: View {
   }
 
   private func buttons(_ label: String, mask: Binding<UInt64>) -> some View {
-    DisclosureGroup(localized(label) + " · \(mask.wrappedValue.nonzeroBitCount)") {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6)) {
-        ForEach(0..<min(64, max(pad.buttonCount, 12)), id: \.self) { i in
+    let titles = pad.motionButtonTitles
+    return DisclosureGroup(localized(label) + " · \(mask.wrappedValue.nonzeroBitCount)") {
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 86))]) {
+        ForEach(titles.indices, id: \.self) { i in
           let bit = UInt64(1) << i
           Toggle(
-            "\(i+1)",
+            titles[i],
             isOn: Binding(
               get: { mask.wrappedValue & bit != 0 },
               set: { on in
                 if on { mask.wrappedValue |= bit } else { mask.wrappedValue &= ~bit }
               })
-          ).toggleStyle(.button)
+          ).toggleStyle(.button).help(titles[i])
         }
       }
     }

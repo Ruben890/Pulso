@@ -4,6 +4,7 @@ import Foundation
   static func main() async throws {
     placementTests()
     auxiliaryControlTests()
+    motionButtonTests()
     accessoryPowerTests()
     transportTests()
     try shortcutTests()
