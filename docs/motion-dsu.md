@@ -37,7 +37,7 @@ El indicador DSU muestra el estado del servidor, la frecuencia configurada, el s
 ![DSU en el Mac con puerto 26760 y frecuencia de 100 Hz](images/dsu.png)
 
 1. Selecciona un mando en Inicio y abre **Giroscopio → DSU…** o **Probar → DSU…**. Activa la detección de mandos en Pulso.
-2. Junto a **Slot del mando**, pulsa **Sin asignar** y elige **Slot 0** si está libre. También puedes pulsar **Asignar Slot 0** en el panel derecho. El botón propone el primer número disponible del 0 al 3. Pulso guarda la selección automáticamente. Para un segundo mando, elige otro slot. Para liberar el del mando actual, vuelve a elegir **Sin asignar**. El icono ⓘ junto al selector explica estos pasos.
+2. Comprueba **Slot del mando**. Pulso asigna el primer slot libre del 0 al 3. Cada mando conserva su número mientras esté conectado. Al desconectarlo, otro puede usarlo. Elige Sin asignar para excluirlo hasta que vuelvas a asignarlo. Si los cuatro están ocupados, el siguiente mando espera a que se libere uno. Los perfiles de movimiento se conservan por mando y aplicación.
 3. Deja el puerto en `26760` y empieza con 100 Hz. Pulsa **Iniciar**. Si el puerto está ocupado, elige otro entre 1024 y 65535 y cámbialo también en el cliente.
 4. Los perfiles nuevos usan **Automática**. Los perfiles existentes conservan la fuente guardada. Elige **Stick** si quieres forzar la entrada virtual. **Sensor físico** necesita muestras inerciales. **Híbrida** añade rotación y gestos sobre los sensores y usa la orientación virtual cuando faltan.
 5. En reposo, comprueba una aceleración de aproximadamente 1 g de magnitud y velocidad angular cercana a cero. Prueba un giro y pulsa **Recentrar**. Para corregir el sesgo del sensor físico usa **Giroscopio → Calibrar giroscopio**.
@@ -85,7 +85,7 @@ observa la aceleración, ya que la velocidad angular vuelve a cero al dejar de c
 
 1. Empieza con **Aplicación → Predeterminado**. Para guardar una variante, elige un juego de la lista antes de hacer cambios. Su perfil se activa cuando el juego pasa a primer plano.
 2. Con **Pitch / Yaw**, mueve el stick en vertical para inclinar y en horizontal para girar. Si la mira tiembla en reposo, sube un poco la zona muerta. Si tarda en responder, reduce el suavizado.
-3. Para repetir el ajuste en otro mando, usa **Transferir perfil → Copiar perfil DSU**. Selecciona el otro mando y la aplicación de destino, abre **Pegar perfil DSU…** y revisa la propuesta antes de pulsar **Reemplazar**. El portapapeles contiene el perfil en JSON. Asigna el slot del segundo mando por separado.
+3. Para repetir el ajuste en otro mando, usa **Transferir perfil → Copiar perfil DSU**. Selecciona el otro mando y la aplicación de destino, abre **Pegar perfil DSU…** y revisa la propuesta antes de pulsar **Reemplazar**. El portapapeles contiene el perfil en JSON. Comprueba el slot asignado al segundo mando.
 
 ## Conectar un emulador
 
