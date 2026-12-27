@@ -20,6 +20,7 @@ struct MotionOptions: View {
         }
         MotionTransfer(route: $route)
       }
+      MotionStyleOptions(route: $route)
       Picker(localized("Perfil lógico"), selection: $route.representation) {
         ForEach(LogicalController.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }
       }
@@ -65,6 +66,11 @@ struct MotionOptions: View {
         Picker(localized("Gesto"), selection: $route.gesture) {
           ForEach(MotionGesture.allCases, id: \.self) { gesture in
             Text(localized(gestures[Int(gesture.rawValue)])).tag(gesture)
+          }
+        }
+        if !game.isEmpty {
+          Button(localized("Copiar gesto y botones del perfil predeterminado")) {
+            route.copyGesture(from: MotionRoute.load(pad.sharedKey, game: ""))
           }
         }
         buttons("Botones del gesto", mask: $route.trigger)

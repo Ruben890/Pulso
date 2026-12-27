@@ -1,6 +1,13 @@
 extension MotionRoute {
   var bridgeProfile: PulsoProfile {
     var profile = PulsoProfile()
+    profile.horizontalAxis = (horizontalAxis ?? .automatic).rawValue
+    profile.verticalAxis = (verticalAxis ?? .automatic).rawValue
+    profile.horizontalRight = tiltOrientation == .right ? 1 : 0
+    profile.horizontalLeft = tiltOrientation == .left ? 1 : 0
+    profile.invertX = invertTiltX == true ? 1 : 0
+    profile.invertY = invertTiltY == true ? 1 : 0
+    profile.edgeBoost = boostEnabled ? 1 : 0
     profile.absoluteTilt = absoluteTilt == true ? 1 : 0
     profile.verticalStart = verticalStart == true ? 1 : 0
     profile.tiltLimit = UInt8(clamping: tiltLimit ?? 45)

@@ -56,6 +56,21 @@ Elige un stick y dos rotaciones. Un valor negativo invierte el eje. El modificad
 ### Mantener una inclinación con el stick
 
 En **Aplicación**, elige el emulador y selecciona el stick que usarás para el movimiento.
+Elige un perfil para la aplicación. Ambos conservan el stick elegido y las asignaciones de botones y gestos.
+
+- **Equilibrio** usa Precisión con una base de 20° y hasta 45° al borde. Prueba este ajuste en los minijuegos de equilibrio de Mario Party. Selecciona la orientación que corresponda al mando emulado.
+- **Aventura** usa Normal con una inclinación máxima de 45° y ejes sin rotar. Es un punto de partida para Super Mario Galaxy y otros juegos. La inclinación no emula un puntero infrarrojo.
+
+En **Respuesta** puedes cambiar entre Precisión, Normal y Rápido (65°). Si ajustas los valores manualmente, Pulso muestra Personalizado cuando dejan de coincidir con un perfil. Al cambiar de juego dentro del mismo emulador, elige el perfil manualmente.
+
+Con la posición vertical desactivada, **Orientación** permite elegir Joy-Con derecho horizontal, izquierdo horizontal, el par L + R o una posición sin rotación. El par utiliza una sola señal de inclinación. Para dos señales independientes, asigna dos mandos a slots diferentes. **Invertir X** e **Invertir Y** cambian cada dirección antes de la rotación.
+
+Los selectores **Izquierda y derecha** y **Arriba y abajo** permiten elegir un eje de salida para cada dirección. Automática conserva el mapeo de la orientación seleccionada. Con Joy-Con derecho horizontal, prueba Pitch + Roll para el eje vertical si el juego ignora Roll. La combinación añade una componente de Pitch y puede producir movimiento cruzado en algunos juegos.
+
+Cada aplicación tiene sus propios gestos. En el perfil del emulador, usa **Copiar gesto y botones del perfil predeterminado** o elige Girar y asigna RB en **Botones del gesto**. La copia conserva el stick y los ajustes de inclinación. El icono de copia del servidor coloca la dirección IPv4 local y el puerto en el portapapeles.
+
+**Más inclinación al borde** conserva la curva inicial hasta el 75 % del recorrido. En el último cuarto aumenta progresivamente el límite hasta 25° adicionales, con un máximo de 90°. Se activa de forma predeterminada en Precisión.
+
 Activa **Inclinación absoluta** para que el desplazamiento fije un ángulo en vez de seguir girando.
 Al soltar el stick, la orientación vuelve al centro. **Inclinación máxima** permite elegir de 5° a 90°
 respecto al centro, con 45° de forma predeterminada. El límite también se aplica en diagonal.

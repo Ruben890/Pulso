@@ -64,6 +64,12 @@ struct MotionRoute: Codable, Equatable {
   var plane = RotationPlane.pitchYaw
   var right = true
   var absoluteTilt: Bool?
+  var horizontalAxis: TiltAxis?
+  var verticalAxis: TiltAxis?
+  var invertTiltX: Bool?
+  var invertTiltY: Bool?
+  var edgeBoost: Bool?
+  var sideways: Bool?
   var verticalStart: Bool?
   var tiltLimit: Int?
   var quadratic = false
