@@ -14,15 +14,7 @@ import Foundation
   private var assignedIDs = [String: String]()
   var resync: () -> Void = {}
 
-  init() {
-    for index in 0..<4 {
-      if let key = UserDefaults.standard.string(forKey: "dsu.slot.\(index)"), !key.isEmpty,
-        assignments[key] == nil
-      {
-        assignments[key] = index
-      }
-    }
-  }
+  private var slots = MotionSlots()
 
   func start() {
     guard !running else { return }
@@ -52,44 +44,42 @@ import Foundation
   }
 
   func assign(_ device: String, index: Int) {
-    guard (-1...3).contains(index),
-      !assignments.contains(where: { $0.value == index && $0.key != device })
-    else { return }
-    if let old = assignments.removeValue(forKey: device) {
-      routes.removeValue(forKey: old)
-      pulso_reset(handle, UInt8(old))
-      UserDefaults.standard.removeObject(forKey: "dsu.slot.\(old)")
-    }
-    if index >= 0 {
-      assignments[device] = index
-      UserDefaults.standard.set(device, forKey: "dsu.slot.\(index)")
-    }
-    refresh()
+    slots.select(device, index: index)
+    resync()
+  }
+
+  func forget(_ device: String) {
+    slots.forget(device)
     resync()
   }
 
   func sync(_ devices: [Pad], game: String, enabled: Bool) {
-    guard running else { return }
+    let online = devices.filter { !$0.isOffline }.map { (key: $0.sharedKey, id: $0.id) }
+    let groups = Dictionary(grouping: online, by: \.key)
+    let identifiers = Dictionary(grouping: online, by: \.id)
+    let unique = online.filter { groups[$0.key]?.count == 1 && identifiers[$0.id]?.count == 1 }
+    if enabled { slots.reconcile(unique.map(\.key)) }
+    let next = slots.active
     var ids = [String: String]()
-    for (key, index) in assignments {
-      let matching = devices.filter { $0.sharedKey == key && !$0.isOffline }
-      if enabled, matching.count == 1 { ids[key] = matching[0].id }
-      if ids[key] != assignedIDs[key] {
-        routes.removeValue(forKey: index)
-        pulso_reset(handle, UInt8(index))
+    if enabled && running {
+      for device in unique where next[device.key] != nil {
+        ids[device.key] = device.id
       }
     }
+    let changed = assignments != next
+    guard changed || ids != assignedIDs || game != activeGame else { return }
+    for (key, index) in assignments where next[key] != index || ids[key] != assignedIDs[key] {
+      routes.removeValue(forKey: index)
+      if running { pulso_reset(handle, UInt8(index)) }
+    }
+    if changed { assignments = next }
     indices.removeAll(keepingCapacity: true)
     for (key, id) in ids {
-      if let slot = assignments[key], ids.values.filter({ $0 == id }).count == 1 {
-        indices[id] = UInt8(slot)
-      }
+      if let slot = next[key] { indices[id] = UInt8(slot) }
     }
-    if ids != assignedIDs || activeGame != game {
-      assignedIDs = ids
-      activeGame = game
-      refresh()
-    }
+    assignedIDs = ids
+    activeGame = game
+    refresh()
   }
 
   func refresh() {
