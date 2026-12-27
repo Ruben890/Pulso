@@ -22,9 +22,12 @@ inline void tiltTests() {
       const auto rest = settle();
       assert(std::abs(rest[vertical ? 2 : 1] - (vertical ? -1 : 1)) < 1e-8);
       input.x = 1;
+      const auto lateralAxis = vertical ? 1 : 2;
+      assert(engine.step(profile, input, 1 / hz).gyro[lateralAxis] < 0);
       auto right = settle();
-      assert(std::abs(right[0] - std::sqrt(0.5)) < 1e-8);
+      assert(std::abs(right[0] + std::sqrt(0.5)) < 1e-8);
       input.x = -1;
+      assert(engine.step(profile, input, 1 / hz).gyro[lateralAxis] > 0);
       assert(std::abs(settle()[0] + right[0]) < 1e-8);
       input.y = 1;
       const auto diagonal = settle();
@@ -54,7 +57,7 @@ inline void tiltTests() {
   input.lx = -32768;
   for (int i = 0; i < 10; ++i)
     pulso_preview_step(preview, settings, input, 0.01);
-  assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).ax + 0.5) < 1e-8);
+  assert(std::abs(pulso_preview_step(preview, settings, input, 0.01).ax - 0.5) < 1e-8);
   pulso_preview_center(preview);
   assert(std::abs(pulso_preview_step(preview, settings, {}, 0.01).az + 1) < 1e-8);
   pulso_preview_free(preview);
