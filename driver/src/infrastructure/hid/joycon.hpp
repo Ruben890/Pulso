@@ -1,4 +1,6 @@
 #pragma once
+#include "../../../shared/const/json/device.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/switch.hpp"
 #include "infrastructure/usb/lab.hpp"
 #include "native.hpp"
@@ -57,7 +59,7 @@ public:
               nintendo::Source source)
       : device(nullptr), model(side), pair(pair), stream(stream), combined(combined), source(source) {
     for (const auto &pad : inventory.pads) {
-      auto key = json_object_object_get(pad.info.get(), "registryID");
+      auto key = json_object_object_get(pad.info.get(), jsonFields::device::registryID);
       if (pad.bluetooth && !pad.published && nintendo::model(pad.vid, pad.pid) == side && key &&
           registry == json_object_get_string(key)) {
         imu.calibration = factoryScale(pad);
@@ -66,7 +68,7 @@ public:
       }
     }
     if (!device || IOHIDDeviceOpen(device, 0))
-      throw std::runtime_error("Joy-Con not available for this side");
+      throw std::runtime_error(pulso::hidErrors::joyConNotAvailableForThisSide);
     IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), buffer.size(), input, this);
     IOHIDDeviceRegisterRemovalCallback(device, removed, this);
     IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
@@ -83,7 +85,7 @@ public:
 
 inline void joyConLab(const std::string &left, const std::string &right, nintendo::Source source) {
   if (left.empty() || right.empty() || left == right)
-    throw std::invalid_argument("Two distinct Joy-Con IDs required");
+    throw std::invalid_argument(pulso::hidErrors::twoDistinctJoyConIdsRequired);
   Native inventory;
   nintendo::Pair pair;
   LabStream stream;
@@ -93,6 +95,6 @@ inline void joyConLab(const std::string &left, const std::string &right, nintend
   CFRunLoopRunInMode(kCFRunLoopDefaultMode, 30, false);
   stream.send({}, {});
   if (!l.observed || !r.observed || l.disconnected || r.disconnected)
-    throw std::runtime_error("Joy-Con input incomplete or disconnected");
+    throw std::runtime_error(pulso::hidErrors::joyConInputIncompleteOrDisconnected);
 }
 } // namespace hid

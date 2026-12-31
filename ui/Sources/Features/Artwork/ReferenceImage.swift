@@ -9,10 +9,10 @@ extension Glyph {
 
   private var sheet: String {
     switch self {
-    case .classic: "Classic"
-    case .modern: "Universal"
-    case .arrows: "Dpad"
-    case .retro: "Switch"
+    case .classic: ArtworkAsset.classic
+    case .modern: ArtworkAsset.universal
+    case .arrows: ArtworkAsset.dpad
+    case .retro: ArtworkAsset.retro
     default: rawValue
     }
   }
@@ -21,9 +21,9 @@ extension Glyph {
     _ angle: Angle, shell: Int = Finish.blue, grip: Int = Finish.orange,
     theme: ControllerTheme? = nil, compact: Bool = false
   ) -> NSImage? {
-    let asset = (compact ? "SmallViews" : "Views") + sheet
+    let asset = (compact ? ArtworkAsset.thumbnail : ArtworkAsset.full) + sheet
     let key =
-      "\(asset)-\(angle.suffix)-\(shell)-\(grip)-\(theme?.pattern.rawValue ?? "")-\(theme?.accent ?? "")-\(theme?.opacity ?? 100)"
+      ArtworkAsset.cacheKey(asset, angle, shell, grip, theme)
       as NSString
     if let cached = Self.references.object(forKey: key) { return cached }
     let section: CGImage?
@@ -60,9 +60,9 @@ struct ReferenceImage: View {
     self.angle = angle
     let location = AppearanceStore(pad: pad, angle: angle)
     let prefix = location.prefix
-    _theme = AppStorage(wrappedValue: location.data, prefix + "theme")
-    _shell = AppStorage(wrappedValue: location.shell, prefix + "shell")
-    _grip = AppStorage(wrappedValue: location.grip, prefix + "grip")
+    _theme = AppStorage(wrappedValue: location.data, prefix + ArtworkField.theme.rawValue)
+    _shell = AppStorage(wrappedValue: location.shell, prefix + ArtworkField.shell.rawValue)
+    _grip = AppStorage(wrappedValue: location.grip, prefix + ArtworkField.grip.rawValue)
   }
 
   var body: some View {
@@ -73,7 +73,7 @@ struct ReferenceImage: View {
         if !compact { RearControls(pad: pad, angle: angle, model: model) }
       }
     } else {
-      Text(localized("Imagen no disponible")).foregroundStyle(.secondary)
+      Text(localized(ArtworkMessage.imageUnavailable)).foregroundStyle(.secondary)
     }
   }
 }

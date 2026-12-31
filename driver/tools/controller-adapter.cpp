@@ -1,3 +1,4 @@
+#include "const/adapter.hpp"
 #include "features/profiles/profiles.hpp"
 #include "features/service/access.hpp"
 #include "features/service/service.hpp"
@@ -7,13 +8,13 @@
 
 int main(int argc, char **argv) {
   try {
-    if (argc > 2 || (argc == 2 && std::string_view(argv[1]) != "--check"))
+    if (argc > 2 || (argc == 2 && std::string_view(argv[1]) != adapterCli::check))
       return 2;
     Profiles profiles;
     requireVirtualHid();
     UsbContext usb;
     if (argc == 2) {
-      std::cout << "Profiles, signature entitlement and libusb ready. Publication not tested.\n";
+      std::cout << adapterCli::ready;
       return 0;
     }
     serve();

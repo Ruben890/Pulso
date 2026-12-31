@@ -10,9 +10,10 @@ struct ControllerRemoval {
     }
   ) throws {
     let manager = FileManager.default
-    let name = device.key + ".json"
+    let name = device.key + ProfilePath.suffix
     let directories = [
-      folder.appendingPathComponent("Drafts"), folder.appendingPathComponent("Local"), folder,
+      folder.appendingPathComponent(ProfilePath.drafts),
+      folder.appendingPathComponent(ProfilePath.local), folder,
     ]
     for directory in directories {
       let file = directory.appendingPathComponent(name)

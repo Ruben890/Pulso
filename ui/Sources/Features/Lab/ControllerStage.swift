@@ -22,7 +22,7 @@ struct ControllerStage: View {
         ], center: .center, startRadius: 0, endRadius: 360)
     )
     .clipShape(RoundedRectangle(cornerRadius: 14))
-    .accessibilityLabel(localized("Prueba de movimiento"))
+    .accessibilityLabel(localized(LabMessage.motionTest))
   }
 }
 
@@ -97,7 +97,7 @@ struct StageCamera {
       label.x += [38, 38, -38][i]
       label.y = max(16, label.y)
       context.draw(
-        Text(["X · Pitch", "Y · Yaw", "Z · Roll"][i]).font(.caption.bold()).foregroundColor(color),
+        Text(MotionLabel.axisTitles[i]).font(.caption.bold()).foregroundColor(color),
         at: label)
     }
   }

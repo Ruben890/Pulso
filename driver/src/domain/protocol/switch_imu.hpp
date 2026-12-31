@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/motion.hpp"
+#include "enum/nintendo_source.hpp"
 #include "switch.hpp"
 #include <algorithm>
 
@@ -70,8 +71,6 @@ public:
     return result;
   }
 };
-
-enum class Source { Left, Right, Rigid };
 
 class CombinedImu {
   std::optional<Batch> left, right;

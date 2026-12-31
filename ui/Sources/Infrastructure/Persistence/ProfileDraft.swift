@@ -2,7 +2,8 @@ import Foundation
 
 extension Pad {
   var draftFile: URL {
-    Self.folder.appendingPathComponent("Drafts").appendingPathComponent(key + ".json")
+    Self.folder.appendingPathComponent(ProfilePath.drafts).appendingPathComponent(
+      key + ProfilePath.suffix)
   }
 
   var hasDraft: Bool {

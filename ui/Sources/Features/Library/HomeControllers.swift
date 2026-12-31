@@ -11,8 +11,8 @@ struct HomeControllers: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(localized("Mis mandos")).font(.title2.bold())
-        Text("\(hub.detected.count + hub.remembered.count)").font(.callout.monospacedDigit())
+        Text(localized(LibraryMessage.myControllers)).font(.title2.bold())
+        Text(String(hub.detected.count + hub.remembered.count)).font(.callout.monospacedDigit())
           .foregroundStyle(
             .secondary)
         Spacer()
@@ -30,9 +30,11 @@ struct HomeControllers: View {
                 HStack(spacing: 6) {
                   Circle().fill(device.isOffline ? Color.secondary : .green).frame(
                     width: 7, height: 7)
-                  Text(device.isOffline ? localized("Sin conexión") : localized("Conectado"))
+                  Text(
+                    device.isOffline
+                      ? localized(CommonMessage.disconnected) : localized(LibraryMessage.connected))
                   Text("·")
-                  Text(device.isBluetooth ? "Bluetooth" : "USB")
+                  Text(device.isBluetooth ? DisplayFormat.bluetooth : DisplayFormat.usb)
                   if !device.isOffline {
                     ControllerBattery(pad: device, compact: true)
                   }
@@ -40,29 +42,30 @@ struct HomeControllers: View {
               }
               Spacer()
               if device.isOffline {
-                Button(localized("Conectar…")) { RadioModel.openSettings() }
-                  .help(localized("Abre Bluetooth en Ajustes del Sistema para conectar el mando."))
+                Button(localized(LibraryMessage.connect)) { RadioModel.openSettings() }
+                  .help(localized(LibraryMessage.openBluetoothInSystemSettingsToConnect))
               } else {
                 if hub.membership.contains(device) {
                   if device.isBluetooth { DisconnectButton(pad: device) }
-                  Button(localized("Seleccionar")) { hub.select(device.id) }.disabled(hub.saving)
+                  Button(localized(LibraryMessage.select)) { hub.select(device.id) }.disabled(
+                    hub.saving)
                 } else {
-                  Button(localized("Añadir")) { hub.register(device, name: device.title) }
+                  Button(localized(CommonMessage.add)) { hub.register(device, name: device.title) }
                 }
               }
               Button {
                 details = device
               } label: {
-                Image(systemName: "info.circle").font(.title3)
+                Image(systemName: SystemSymbol.infoCircle.rawValue).font(.title3)
               }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(
-                localized("Información del mando"))
+                localized(LibraryMessage.controllerInformation))
             }.padding(.horizontal, 16).padding(.vertical, 12)
           }
         }.background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 15))
       } else if !hub.active {
         Label(
-          localized("Conecta un mando USB o busca uno por Bluetooth."),
-          systemImage: "gamecontroller"
+          localized(LibraryMessage.connectAUsbControllerOrFindOne),
+          systemImage: SystemSymbol.gamecontroller.rawValue
         )
         .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(20)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 15))
@@ -71,23 +74,23 @@ struct HomeControllers: View {
       VStack(alignment: .leading, spacing: 12) {
         Text(hub.listTitle(pad)).font(.title2.bold())
         if pad.isOffline {
-          Text(localized("Enlazado con este Mac · Sin conexión"))
+          Text(localized(CommonMessage.pairedWithThisMacDisconnected))
           Text(
             localized(
-              "Enciende el mando. Si no se conecta, elígelo en Ajustes de Bluetooth. Para desvincularlo, selecciona Olvidar este dispositivo."
+              LibraryMessage.turnOnTheControllerIfItDoes
             )
           ).fixedSize(horizontal: false, vertical: true)
         } else if pad.isBluetooth {
           Text(pad.bluetoothSummary)
         } else {
-          Text("USB")
+          Text(DisplayFormat.usb)
         }
         HStack {
           if pad.isBluetooth {
-            Button(localized("Ajustes de Bluetooth")) { RadioModel.openSettings() }
+            Button(localized(CommonMessage.bluetoothSettings)) { RadioModel.openSettings() }
           }
           Spacer()
-          Button(localized("Cerrar")) { details = nil }.keyboardShortcut(.cancelAction)
+          Button(localized(CommonMessage.close)) { details = nil }.keyboardShortcut(.cancelAction)
         }
       }.padding(22).frame(width: 380)
     }

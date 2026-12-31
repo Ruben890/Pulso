@@ -1,20 +1,25 @@
 #pragma once
+#include "../../shared/const/identity.hpp"
 #include "model.hpp"
 #include <optional>
 
+inline std::string modelKey(const ControllerIdentity &id) {
+  return std::to_string(id.vid) + identityFormat::separator + std::to_string(id.pid);
+}
+
 inline std::optional<std::string> preferenceKey(const ControllerIdentity &id) {
-  std::string key = std::to_string(id.vid) + "-" + std::to_string(id.pid) + "-";
+  std::string key = modelKey(id) + identityFormat::separator;
   if (id.serial.empty()) {
-    if (id.id.empty() || id.id.size() > 20 || id.id.find_first_not_of("0123456789") != std::string::npos)
+    if (id.id.empty() || id.id.size() > identityFormat::maxDigits ||
+        id.id.find_first_not_of(identityFormat::digits) != std::string::npos)
       return {};
-    return key + "port-" + id.id;
+    return key + identityFormat::port + id.id;
   }
-  if (id.serial.size() > 100)
+  if (id.serial.size() > identityFormat::maxSerialBytes)
     return {};
-  constexpr char hex[] = "0123456789abcdef";
   for (unsigned char c : id.serial) {
-    key += hex[c >> 4];
-    key += hex[c & 15];
+    key += identityFormat::hex[c >> 4];
+    key += identityFormat::hex[c & 15];
   }
   return key;
 }

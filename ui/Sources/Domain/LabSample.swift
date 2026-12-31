@@ -118,7 +118,6 @@ struct LabCoverage {
 }
 
 extension Pad {
-  var labKey: String { "lab.result." + key }
   var buttonCount: Int {
     if self.protocol == .xbox || self.protocol == .gip { return 11 }
     if vid == 0x045e && pid == 0x0b13 { return 10 }
@@ -138,11 +137,6 @@ struct CenterCheck {
       maximum[i] = max(maximum[i], axis)
       peak = max(peak, abs(axis))
     }
-  }
-
-  enum Verdict: Equatable {
-    case moving, stable
-    case drift(Int)
   }
 
   var verdict: Verdict {

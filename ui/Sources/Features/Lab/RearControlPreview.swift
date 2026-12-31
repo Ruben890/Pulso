@@ -11,14 +11,14 @@ struct RearControlPreview: View {
     Button {
       showing = true
     } label: {
-      Image(systemName: "gamecontroller")
+      Image(systemName: SystemSymbol.gamecontroller.rawValue)
     }
-    .buttonStyle(.borderless).help(localized("Controles traseros"))
-    .accessibilityLabel(localized("Controles traseros"))
+    .buttonStyle(.borderless).help(localized(LabMessage.rearControls))
+    .accessibilityLabel(localized(LabMessage.rearControls))
     .popover(isPresented: $showing) {
       VStack(alignment: .leading, spacing: 10) {
-        Text(localized("Controles traseros")).font(.headline)
-        Picker(localized("Vista"), selection: $angle) {
+        Text(localized(LabMessage.rearControls)).font(.headline)
+        Picker(localized(CommonMessage.view), selection: $angle) {
           ForEach(Angle.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }
         }.pickerStyle(.segmented).labelsHidden()
         if let image = pad.defaultGlyph.reference(angle) {
@@ -36,8 +36,7 @@ struct RearControlPreview: View {
           }
         }
         Text(
-          localized(
-            "Si el mando repite otro botón internamente, Pulso solo recibe la señal original.")
+          localized(LabMessage.ifTheControllerMirrorsAnotherButtonInternally)
         ).foregroundStyle(.secondary)
         PlacementEditor(pad: pad, observed: lab.coverage.buttons, angle: $angle, draft: $draft)
         ForEach(pad.rearControls) { control in

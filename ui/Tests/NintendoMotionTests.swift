@@ -22,7 +22,7 @@ func nintendoMotionTests() {
   profile.save(left.sharedKey, game: "", defaults: defaults)
   func rows(_ pads: [Pad], _ game: String, _ paired: Bool) -> String? {
     NintendoMotion.options(pads, game: game, paired: paired, defaults: defaults)[
-      NintendoMotion.environment]
+      DriverEnvironment.imu]
   }
   precondition(rows([left, right], "test", false) == "41,200,-100,50,50,3,0;")
   precondition(rows([left, right], "test", true) == nil)

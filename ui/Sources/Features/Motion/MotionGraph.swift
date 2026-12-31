@@ -8,13 +8,16 @@ struct MotionGraph: View {
     VStack(alignment: .leading, spacing: 10) {
       let point = trace.points.last
       Group {
-        Picker(localized("Sensores"), selection: $angular) {
-          Text(localized("Giroscopio") + " °/s").tag(true)
-          Text(localized("Aceleración") + " g").tag(false)
+        Picker(localized(MotionMessage.sensors), selection: $angular) {
+          Text(localized(CommonMessage.gyroscope) + DisplayFormat.space + MotionLabel.angularUnit)
+            .tag(true)
+          Text(
+            localized(CommonMessage.acceleration) + DisplayFormat.space + MotionLabel.gravityUnit
+          ).tag(false)
         }.pickerStyle(.segmented)
         ForEach(0..<3, id: \.self) { axis in
           HStack {
-            Text(["X", "Y", "Z"][axis])
+            Text(MotionLabel.axes[axis])
             Canvas { context, size in
               var baseline = Path()
               baseline.move(to: CGPoint(x: 0, y: size.height / 2))
@@ -34,7 +37,11 @@ struct MotionGraph: View {
                 line, with: .color([Color.blue, .teal, .orange][axis]), lineWidth: 1.5)
             }.frame(height: 66).background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
             Text(
-              point.map { String(format: "%.2f", angular ? $0.gyro[axis] : $0.acceleration[axis]) }
+              point.map {
+                String(
+                  format: DisplayFormat.twoDecimals, angular ? $0.gyro[axis] : $0.acceleration[axis]
+                )
+              }
                 ?? "—"
             )
             .frame(width: 68, alignment: .trailing)
@@ -42,9 +49,9 @@ struct MotionGraph: View {
         }
       }
       if point == nil {
-        Text(localized("Esperando datos del mando")).foregroundStyle(.secondary)
+        Text(localized(MotionMessage.waitingForControllerData)).foregroundStyle(.secondary)
       }
-      Text(localized("Últimos 6 segundos")).font(.caption).foregroundStyle(.secondary)
+      Text(localized(MotionMessage.last6Seconds)).font(.caption).foregroundStyle(.secondary)
     }
   }
 }

@@ -9,9 +9,9 @@ import SwiftUI
   @Published private(set) var failure: String?
 
   var actionTitle: String {
-    if starting { return localized("Conectando…") }
-    if active { return localized("Detener") }
-    return failure == nil ? localized("Iniciar prueba") : localized("Reintentar")
+    if starting { return localized(LabMessage.connecting) }
+    if active { return localized(CommonMessage.stop) }
+    return failure == nil ? localized(LabMessage.startTest) : localized(LabMessage.retry)
   }
 
   private var interruptedAt = Date.distantPast
@@ -38,7 +38,7 @@ import SwiftUI
   var inventory: () -> [Pad] = { [] }
   var prepare: (Pad) async -> Void = { _ in }
   private var connection: Task<Void, Never>?
-  private var reader: Process?
+  private var reader: DriverSession?
   @Published private(set) var captureID: UUID?
   private var capture: ((Int) -> Void)?
 
@@ -83,7 +83,7 @@ import SwiftUI
   func calibrateGyro() {
     guard active, sample?.sensors != nil else { return }
     calibration = GyroCalibration()
-    gyroStatus = localized("Deja el mando quieto durante dos segundos.")
+    gyroStatus = localized(LabMessage.keepTheControllerStillForTwoSeconds)
   }
 
   func resetGyro() {
@@ -91,8 +91,8 @@ import SwiftUI
     calibration = nil
     gyroBias = .zero
     attitude = Attitude()
-    UserDefaults.standard.removeObject(forKey: GyroCalibration.key(current.registrationKey))
-    gyroStatus = localized("Compensación eliminada")
+    AppPreferences.standard.clearGyro(current.registrationKey)
+    gyroStatus = localized(LabMessage.compensationRemoved)
   }
 
   private func corrected(_ raw: LabSensors, micros: Int, pad: Pad) -> LabSensors {
@@ -101,14 +101,13 @@ import SwiftUI
       case .collecting: break
       case .rejected:
         calibration = nil
-        gyroStatus = localized("Medición inestable. Vuelve a intentarlo.")
+        gyroStatus = localized(LabMessage.unstableReadingTryAgain)
       case .measured(let bias):
         calibration = nil
         gyroBias = bias
         attitude = Attitude()
-        UserDefaults.standard.set(
-          [bias.x, bias.y, bias.z], forKey: GyroCalibration.key(pad.registrationKey))
-        gyroStatus = localized("Compensación guardada en este mando")
+        AppPreferences.standard.saveGyro(bias, for: pad.registrationKey)
+        gyroStatus = localized(LabMessage.compensationSavedForThisController)
       }
     }
     var reading = raw
@@ -133,11 +132,12 @@ import SwiftUI
     self.pending = nil
   }
 
-  func result(_ text: String) {
+  func result(_ result: LabResult) {
     guard !backgroundOnly, let current else { return }
     recorded = true
+    let text = result.text
     message = text
-    UserDefaults.standard.set(text, forKey: current.labKey)
+    LabHistory(result: result, date: Date(), original: text).save(current.labKey)
   }
 
   func stop() {
@@ -155,17 +155,16 @@ import SwiftUI
     flush(force: true)
     if active, !recorded, let current, sample != nil {
       result(
-        localized(
-          "Parcial · %ld/%ld botones · %ld/8 extremos · %ld/2 gatillos · %ld/4 direcciones",
-          coverage.testedButtons(current.buttonCount), current.buttonCount, coverage.travel.count,
-          coverage.triggers.count, coverage.directions.count)
-      )
+        .partial(
+          buttons: coverage.testedButtons(current.buttonCount), total: current.buttonCount,
+          travel: coverage.travel.count, triggers: coverage.triggers.count,
+          directions: coverage.directions.count))
     }
     debug.clear()
     let task = reader
     reader = nil
-    if let task, task.isRunning { task.terminate() }
-    if measuring != nil { message = localized("Medición cancelada") }
+    task?.terminate()
+    if measuring != nil { message = localized(LabMessage.measurementCanceled) }
     starting = false
     active = false
     measuring = nil
@@ -188,21 +187,18 @@ import SwiftUI
     check.record(sample)
     let start = Date()
     measuring = start
-    message = localized("Midiendo el centro durante 2 s…")
+    message = localized(LabMessage.measuringCenterFor2Seconds)
     Task {
       try? await Task.sleep(for: .seconds(2))
       guard measuring == start else { return }
       measuring = nil
       switch check.verdict {
       case .moving:
-        message = localized("Medición descartada por movimiento. Suelta ambos sticks y repite.")
+        message = localized(LabMessage.movementDetectedReleaseBothSticksAndTry)
       case .drift(let percent):
-        result(localized("Última medición · desviación de %ld %% en reposo", percent))
+        result(.drift(percent))
       case .stable:
-        result(
-          progress.complete(current.buttonCount)
-            ? localized("Recorrido y centro comprobados")
-            : localized("Centro estable · prueba parcial"))
+        result(progress.complete(current.buttonCount) ? .complete : .stable)
       }
     }
   }
@@ -250,7 +246,7 @@ import SwiftUI
     if measuring != nil {
       check.record(value)
     } else if !complete && progress.complete(pad.buttonCount) {
-      result(localized("Recorrido completo · comprueba el centro"))
+      result(.travel)
     }
   }
 
@@ -268,7 +264,7 @@ import SwiftUI
     message = ""
     let native = pad.nativeHID == 1
     guard native || pad.approved == 1 || pad.published == 1 else {
-      fail(localized("Sin acceso · perfil USB no habilitado"))
+      fail(localized(LabMessage.noAccessUsbProfileDisabled))
       return
     }
     starting = true
@@ -292,7 +288,7 @@ import SwiftUI
     while !Task.isCancelled {
       guard let controller = NativeGamepadReader.match(pad, devices: inventory()) else {
         if attempts >= 20 {
-          fail(localized("No se pudo identificar un mando único en macOS."))
+          fail(localized(LabMessage.ambiguousController))
           return
         }
         attempts += 1
@@ -313,14 +309,12 @@ import SwiftUI
   }
 
   private func connect(_ pad: Pad, native: Bool) {
-    let process = Process()
-    let pipe = Pipe()
-    process.executableURL = Bridge.bin.appendingPathComponent("controllerctl")
-    process.arguments = pad.arguments(for: .lab)
-    process.standardOutput = pipe
-    process.standardError = pipe
-    do { try process.run() } catch {
-      fail(localized("No se pudo iniciar el lector"))
+    let process = DriverSession(
+      executable: Bridge.bin.appendingPathComponent(DriverCommand.executable),
+      arguments: pad.arguments(for: .lab))
+    let lines: DriverSession.Lines
+    do { lines = try process.readLines() } catch {
+      fail(localized(LabMessage.couldNotStartReader))
       return
     }
     reader = process
@@ -337,20 +331,20 @@ import SwiftUI
         if captureID == nil && !backgroundOnly && sample == nil && pending == nil
           && Date().timeIntervalSince(last) > 6
         {
-          fail(localized("Sin reportes · mueve el mando y repite"))
+          fail(localized(LabMessage.noReportsMoveTheControllerAndTry))
         }
       }
     }
     Task {
       do {
-        for try await line in pipe.fileHandleForReading.bytes.lines {
+        for try await line in lines {
           guard reader === process else { return }
           if let error = LabReaderError(rawValue: line) {
             fail(error.explanation)
             return
           }
-          if native && line.hasPrefix("report=") {
-            result(localized("Señal HID recibida · sin desglose de ejes"))
+          if native && line.hasPrefix(DriverProtocol.reportPrefix) {
+            result(.hid)
             stop()
             return
           }
@@ -360,7 +354,7 @@ import SwiftUI
       } catch {}
       if reader === process {
         fail(
-          localized("Lectura interrumpida · revisa la conexión o cierra la app que usa el mando"))
+          localized(LabMessage.inputInterruptedCheckTheConnectionOrClose))
       }
     }
   }

@@ -1,11 +1,14 @@
 #include "features/profiles/profiles.hpp"
+#include "features/service/service.hpp"
+#include "fixtures/const/paths.hpp"
 #include <cassert>
 #include <fstream>
 #include <unistd.h>
 
 void profileCatalogTests() {
   namespace fs = std::filesystem;
-  char folder[] = "/private/tmp/pulso-catalog-XXXXXX";
+  auto pattern = fixtures::paths::catalog;
+  auto folder = pattern.data();
   assert(mkdtemp(folder));
   const fs::path root(folder);
   fs::create_directory(root / "family");
@@ -20,6 +23,12 @@ void profileCatalogTests() {
   d.identity.pid = 2;
   d.protocol = Protocol::Gip;
   assert(profiles.allows(d));
+  d.profile = VirtualProfile::Automatic;
+  assert(eligibleForService(profiles, d));
+  d.profile = VirtualProfile::GenericHID;
+  assert(eligibleForService(profiles, d));
+  d.profile = VirtualProfile::CompatibilityAdapter;
+  assert(!eligibleForService(profiles, d));
   assert(profiles.settings.at({1, 2}).buttonMap[0] == 9);
   d.protocol = Protocol::X360;
   assert(!profiles.allows(d));

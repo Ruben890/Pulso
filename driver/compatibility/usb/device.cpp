@@ -1,5 +1,8 @@
+#include "../../shared/const/environment.hpp"
+#include "const/usbTrace.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "features/calibration/calibration.hpp"
+#include "features/profiles/catalog_path.hpp"
 #include "features/profiles/profiles.hpp"
 #include "infrastructure/hid/native.hpp"
 #include "udc.h"
@@ -58,8 +61,8 @@ extern "C" void udc_configure(libusb_device *dev, udc_input_filter *filter, unsi
     Dl_info info{};
     if (!dladdr(reinterpret_cast<const void *>(&udc_configure), &info) || !info.dli_fname)
       return;
-    Profiles profiles(std::filesystem::canonical(info.dli_fname).parent_path().parent_path() /
-                      "compatibility");
+    const auto binary = std::filesystem::canonical(info.dli_fname);
+    Profiles profiles(catalog::directory(binary, catalog::Location::UsbAdapter));
     ControllerDescriptor controller;
     controller.protocol = Protocol::Gip;
     auto &id = controller.identity;
@@ -74,7 +77,7 @@ extern "C" void udc_configure(libusb_device *dev, udc_input_filter *filter, unsi
     int gain = localCompensation(id);
     auto config = profiles.settings.at({id.vid, id.pid});
     bool custom = loadPreferences(id, config);
-    if (!gain && !custom && !std::getenv("PULSO_SHARE"))
+    if (!gain && !custom && !std::getenv(pulso::env::share))
       return;
     auto ep = gipEndpoint(dev, ifaceNumber, output);
     if (!ep)
@@ -86,8 +89,8 @@ extern "C" void udc_configure(libusb_device *dev, udc_input_filter *filter, unsi
               filter->trigger_curve);
     if (custom)
       std::copy(config.buttonMap.begin(), config.buttonMap.end(), filter->mapping);
-    std::fprintf(stderr, "UDC: %04x:%04x GIP input %02x calibrated (%d/1000)\n", id.vid, id.pid, ep, gain);
+    std::fprintf(stderr, usbTrace::calibrated, id.vid, id.pid, ep, gain);
   } catch (...) {
-    std::fputs("UDC: calibration unavailable; original USB data retained\n", stderr);
+    std::fputs(usbTrace::unavailable, stderr);
   }
 }

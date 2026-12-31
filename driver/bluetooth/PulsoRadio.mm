@@ -3,6 +3,8 @@
 #import <CoreBluetooth/CoreBluetooth.h>
 #import <IOBluetooth/IOBluetooth.h>
 
+static NSString *const hidServiceUUID = @"1812";
+
 @interface PulsoCandidate ()
 @property(nonatomic, copy) NSString *identifier;
 @property(nonatomic, copy) NSString *name;
@@ -162,7 +164,7 @@
   if (!name.length)
     return;
   NSArray<CBUUID *> *services = advertisement[CBAdvertisementDataServiceUUIDsKey];
-  BOOL hid = [services containsObject:[CBUUID UUIDWithString:@"1812"]];
+  BOOL hid = [services containsObject:[CBUUID UUIDWithString:hidServiceUUID]];
   const char *model = name.UTF8String;
   if (!model ||
       !wireless::advertisedController(hid, {model, [name lengthOfBytesUsingEncoding:NSUTF8StringEncoding]}))

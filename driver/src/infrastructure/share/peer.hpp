@@ -1,4 +1,5 @@
 #pragma once
+#include "../../../shared/const/layout.hpp"
 #include "signing.hpp"
 #include <dlfcn.h>
 #include <filesystem>
@@ -55,18 +56,18 @@ inline bool trustedLocation(const std::filesystem::path &image, const std::files
   if (image.empty() || server.empty())
     return false;
   auto root = image.parent_path();
-  if (root.filename() == "lib" && root.parent_path().filename() == "usb-adapter") {
+  if (root.filename() == pulso::layout::lib && root.parent_path().filename() == pulso::layout::adapter) {
     root = root.parent_path().parent_path();
-    if (root.filename() == "Resources")
-      root = root.parent_path() / "MacOS";
-    else if (root.filename() != "build")
-      root /= "bin";
+    if (root.filename() == pulso::layout::resources)
+      root = root.parent_path() / pulso::layout::macOS;
+    else if (root.filename() != pulso::layout::build)
+      root /= pulso::layout::bin;
   }
-  if (root.filename() == "MacOS" && root.parent_path().parent_path().filename() == "ControllerAdapter.app")
-    root = root.parent_path().parent_path().parent_path().parent_path() / "MacOS";
-  auto adapter = root.filename() == "MacOS" ? root.parent_path() / "Helpers" : root;
-  return server == root / "controllerctl" ||
-         server == adapter / "ControllerAdapter.app/Contents/MacOS/controller-adapter";
+  if (root.filename() == pulso::layout::macOS &&
+      root.parent_path().parent_path().filename() == pulso::layout::adapterBundle)
+    root = root.parent_path().parent_path().parent_path().parent_path() / pulso::layout::macOS;
+  auto adapter = root.filename() == pulso::layout::macOS ? root.parent_path() / pulso::layout::helpers : root;
+  return server == root / pulso::layout::controller || server == adapter / pulso::layout::adapterExecutable;
 }
 
 inline bool bundledPeer(int fd) {

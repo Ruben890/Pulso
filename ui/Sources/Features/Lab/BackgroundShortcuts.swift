@@ -133,6 +133,6 @@ import Combine
       }
       try doc.settings.write(device, profiles: doc.book)
       if action != .vibration { sync(reset: true) }
-    } catch { hub.error = localized("No se pudo guardar el perfil.") }
+    } catch { hub.error = localized(CommonMessage.couldNotSaveProfile) }
   }
 }

@@ -1,4 +1,5 @@
 #include "nintendo_motion.h"
+#include "const/device.hpp"
 #include <charconv>
 #include <cmath>
 #include <string_view>
@@ -21,13 +22,12 @@ void pulso_imu_open(PulsoImu *imu, const char *path, const char *profiles) {
   if (!path || !profiles)
     return;
   std::string_view device(path), rows(profiles);
-  constexpr std::string_view prefix = "DevSrvsID:";
-  const bool combined = device == "nintendo_joycons_combined";
+  const bool combined = device == sdlDevice::combined;
   uint64_t id{};
   if (!combined) {
-    if (!device.starts_with(prefix))
+    if (!device.starts_with(sdlDevice::prefix))
       return;
-    device.remove_prefix(prefix.size());
+    device.remove_prefix(sdlDevice::prefix.size());
     auto end = device.data() + device.size();
     auto result = std::from_chars(device.data(), end, id);
     if (!id || result.ec != std::errc{} || result.ptr != end)

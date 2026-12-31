@@ -20,7 +20,7 @@ struct DeleteProfileButton: View {
     guard hub.active, hub.pad == entry.device, hub.profiles.canRemove(entry.name),
       hub.profiles.entries[entry.name] == entry.settings
     else {
-      hub.error = localized("El mando o el perfil cambió. Vuelve a intentarlo.")
+      hub.error = localized(ProfilesMessage.theControllerOrProfileChangedTryAgain)
       return
     }
     var book = hub.profiles
@@ -30,23 +30,23 @@ struct DeleteProfileButton: View {
   }
 
   private var icon: some View {
-    Image(systemName: "trash").foregroundStyle(.red)
+    Image(systemName: SystemSymbol.trash.rawValue).foregroundStyle(.red)
   }
 
   var body: some View {
     Group {
       if let name, !hub.profiles.canRemove(name) {
-        Image(systemName: "lock.fill").foregroundStyle(.secondary)
-          .accessibilityLabel(localized("Perfil protegido"))
-          .help(localized("Perfil protegido"))
+        Image(systemName: SystemSymbol.lockFill.rawValue).foregroundStyle(.secondary)
+          .accessibilityLabel(localized(ProfilesMessage.protectedProfile))
+          .help(localized(ProfilesMessage.protectedProfile))
       } else if let name {
         Button {
           request(name)
         } label: {
           icon
         }
-        .accessibilityLabel(localized("Eliminar perfil ") + name)
-        .help(localized("Eliminar perfil ") + name)
+        .accessibilityLabel(localized(ProfilesMessage.deleteProfileText) + name)
+        .help(localized(ProfilesMessage.deleteProfileText) + name)
       } else {
         Menu {
           ForEach(hub.profiles.names.filter(hub.profiles.canRemove), id: \.self) { entry in
@@ -57,24 +57,26 @@ struct DeleteProfileButton: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel(localized("Eliminar perfil"))
+        .accessibilityLabel(localized(ProfilesMessage.deleteProfile))
         .help(
-          localized(hub.profiles.names.isEmpty ? "No hay perfiles guardados" : "Eliminar perfil"))
+          localized(
+            hub.profiles.names.isEmpty
+              ? ProfilesMessage.noSavedProfiles.rawValue : ProfilesMessage.deleteProfile.rawValue))
       }
     }
     .disabled(hub.invalid || hub.saving || hub.profiles.names.isEmpty)
     .alert(
-      localized("¿Eliminar el perfil?"),
+      localized(ProfilesMessage.deleteProfileQuestion),
       isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
       presenting: pending
     ) { entry in
-      Button(localized("Cancelar"), role: .cancel) {}
-      Button("OK", role: .destructive) { confirm(entry) }
+      Button(localized(CommonMessage.cancel), role: .cancel) {}
+      Button(DisplayFormat.confirmation, role: .destructive) { confirm(entry) }
     } message: { entry in
       Text(
         "«" + entry.name + "»"
           + localized(
-            " se eliminará de este Mac. Si está activo, se volverá al perfil principal."
+            ProfilesMessage.deleteProfileConsequences
           ))
     }
   }

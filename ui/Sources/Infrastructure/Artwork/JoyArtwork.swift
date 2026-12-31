@@ -1,7 +1,6 @@
 import AppKit
 
 struct JoyArtwork {
-  private enum Layout { case left, right, pair }
   private let layout: Layout
   private let second: Bool
 
@@ -72,7 +71,7 @@ struct JoyArtwork {
       let cy = buttons + offset.y
       disc(cx, cy, 16, 0x121212)
       disc(cx, cy - 0.7, 14, 0x343434)
-      let label = (left ? ["▲", "▶", "▼", "◀"] : ["X", "A", "B", "Y"])[i] as NSString
+      let label = (left ? ArtworkAsset.directions : ArtworkAsset.face)[i] as NSString
       let attrs: [NSAttributedString.Key: Any] = [
         .font: NSFont.boldSystemFont(ofSize: 8), .foregroundColor: NSColor.white,
       ]

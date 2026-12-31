@@ -1,9 +1,10 @@
 #include "bridge.hpp"
+#include "const/errors.hpp"
 #include <stdexcept>
 
 Bytes descriptor(ControllerCapabilities c, bool vibration) {
   if (c.buttons < 1 || c.buttons > 64 || c.axes != 4 || c.triggers != 2 || !c.hat)
-    throw std::invalid_argument("Unsupported HID layout");
+    throw std::invalid_argument(pulso::hidErrors::unsupportedHidLayout);
   uint8_t n = c.buttons;
   Bytes b{5, 1, 9, 5, 161, 1, 133, 1, 5, 9, 25, 1, 41, n, 21, 0, 37, 1, 117, 1, 149, n, 129, 2};
   const unsigned width = n <= 16 ? 16 : 64;
@@ -24,7 +25,7 @@ Bytes descriptor(ControllerCapabilities c, bool vibration) {
 
 HidInput encode(ControllerState s, int buttons) {
   if (buttons < 1 || buttons > 64)
-    throw std::invalid_argument("Invalid HID button count");
+    throw std::invalid_argument(pulso::hidErrors::invalidHidButtonCount);
   HidInput b(buttons > 16);
   b[0] = 1;
   if (buttons < 64)

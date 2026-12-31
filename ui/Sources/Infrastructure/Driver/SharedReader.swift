@@ -1,11 +1,6 @@
 import Foundation
 
 @MainActor final class SharedReader {
-  private enum Handshake: UInt8, Sendable {
-    case started = 1
-    case existing = 2
-  }
-
   private final class Session {
     let process: Process
     let commands: FileHandle
@@ -24,8 +19,10 @@ import Foundation
       if status == .existing { return true }
       guard let executable else { return true }
       let path = executable.resolvingSymlinksInPath().path
-      guard !path.contains("\n"), path.utf8.count < PATH_MAX else { return false }
-      let bytes = Array((path + "\n").utf8)
+      guard !path.contains(DriverProtocol.recordEnd), path.utf8.count < PATH_MAX else {
+        return false
+      }
+      let bytes = Array((path + DriverProtocol.recordEnd).utf8)
       let written = bytes.withUnsafeBytes {
         Darwin.write(commands.fileDescriptor, $0.baseAddress, $0.count) == $0.count
       }
@@ -72,11 +69,11 @@ import Foundation
     guard fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1) == 0,
       fcntl(handle.fileDescriptor, F_SETFL, O_NONBLOCK) == 0
     else { return false }
-    process.executableURL = Bridge.bin.appendingPathComponent("controllerctl")
-    process.arguments = ["share", "--device", pad.id]
+    process.executableURL = Bridge.bin.appendingPathComponent(DriverCommand.executable)
+    process.arguments = DriverCommand.share(pad.id)
     var environment = ProcessInfo.processInfo.environment
-    environment["PULSO_LAUNCH_PIPE"] = "1"
-    environment["PULSO_USB_SESSION"] = pad.connection
+    environment[DriverEnvironment.launchPipe] = DriverProtocol.enabled
+    environment[DriverEnvironment.usbSession] = pad.connection
     if retry && pad.connection != nil {
       process.terminationHandler = { [weak self] ended in
         Task { @MainActor in await self?.recover(pad, process: ended) }

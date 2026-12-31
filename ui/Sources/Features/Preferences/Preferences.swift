@@ -2,33 +2,33 @@ import SwiftUI
 
 struct Preferences: View {
   @EnvironmentObject var hub: Hub
-  @AppStorage("language") private var language = AppLanguage.system
+  @AppStorage(PreferenceKey.language) private var language = AppLanguage.system
   var body: some View {
     Form {
       Section {
         LoginSettings(item: hub.loginItem)
-        Picker(localized("Idioma"), selection: $language) {
-          Text(localized("Sistema")).tag(AppLanguage.system)
-          Text("Español").tag(AppLanguage.spanish)
-          Text("English").tag(AppLanguage.english)
+        Picker(localized(PreferencesMessage.language), selection: $language) {
+          Text(localized(PreferencesMessage.system)).tag(AppLanguage.system)
+          Text(LanguageName.spanish).tag(AppLanguage.spanish)
+          Text(LanguageName.english).tag(AppLanguage.english)
         }
       }
-      Section(localized("Adaptador")) {
+      Section(localized(PreferencesMessage.adapter)) {
         if hub.active {
           LabeledContent(hub.pad.title, value: hub.output)
         }
-        Toggle(localized("Detección en segundo plano"), isOn: $hub.enabled)
+        Toggle(localized(PreferencesMessage.backgroundDetection), isOn: $hub.enabled)
         LabeledContent(
-          localized("HID del sistema"),
+          localized(PreferencesMessage.systemHid),
           value: localized(hub.authorization.rawValue))
         HStack {
           HelpIcon(.hid)
           Toggle(
-            localized("Servicio HID"),
+            localized(PreferencesMessage.hidService),
             isOn: Binding(
               get: { hub.service != nil },
               set: {
-                UserDefaults.standard.set($0, forKey: "hid")
+                AppPreferences.standard.hid = $0
                 if $0 { hub.start() } else { hub.stop() }
               })
           ).disabled(!hub.authorized || !hub.enabled)
@@ -36,18 +36,15 @@ struct Preferences: View {
         if hub.authorization == .missing {
           Text(
             localized(
-              "La firma local permite abrir Pulso. Para que macOS presente el mando a otras apps, el servicio necesita una firma con el permiso HID virtual de Apple. El perfil y la calibración siguen guardados en este Mac."
+              PreferencesMessage.aLocalSignatureLetsYouRunPulso
             )
           ).foregroundStyle(.secondary)
           Link(
-            localized("Permiso HID virtual de Apple"),
-            destination: URL(
-              string:
-                "https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device"
-            )!)
+            localized(PreferencesMessage.appleVirtualHidEntitlement),
+            destination: AppIdentity.entitlementDocumentation)
         }
         HStack {
-          Button(localized("Volver a comprobar")) {
+          Button(localized(PreferencesMessage.checkAgain)) {
             Task { await hub.verify() }
           }.disabled(hub.checkingSignature)
           Spacer()
@@ -55,40 +52,37 @@ struct Preferences: View {
             ProgressView().controlSize(.small)
             Text(localized(AuthorizationState.checking.rawValue))
           } else if let date = hub.signatureCheckedAt {
-            Text(localized("Última comprobación"))
+            Text(localized(PreferencesMessage.lastChecked))
             Text(date, format: .dateTime.hour().minute().second()).monospacedDigit()
           }
         }.foregroundStyle(.secondary)
 
       }
-      Section(localized("Compatibilidad")) {
+      Section(localized(PreferencesMessage.compatibility)) {
         HStack {
           HelpIcon(.launcher)
           Toggle(
-            localized("Control por aplicación"),
+            localized(CommonMessage.perAppControl),
             isOn: Binding(get: { hub.temporaryActive }, set: { hub.temporary = $0 })
           ).disabled(hub.virtualActive)
         }
         Text(
           localized(
-            "Se activa por defecto cuando el control virtual está apagado. Si lo desactivas, Pulso recordará tu elección."
+            PreferencesMessage.onByDefaultWhenTheVirtualController
           )
         ).foregroundStyle(.secondary)
         if hub.temporaryActive { AppList(apps: hub.apps) }
       }
       DiagnosticExportSection()
       DebugSettings(debug: hub.lab.debug)
-      Section("Pulso") {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        LabeledContent(localized("Versión"), value: "\(version) (\(build))")
+      Section(AppIdentity.name) {
+        LabeledContent(localized(PreferencesMessage.version), value: AppIdentity.versionDescription)
       }
-      Section(localized("Mando seleccionado")) {
-        LabeledContent(localized("Dispositivo"), value: hub.pad.title)
-        LabeledContent(localized("Conexión"), value: hub.status)
-        LabeledContent(localized("Perfil"), value: hub.profileStatus)
-        LabeledContent(localized("Salida en macOS"), value: hub.output)
+      Section(localized(PreferencesMessage.selectedController)) {
+        LabeledContent(localized(PreferencesMessage.device), value: hub.pad.title)
+        LabeledContent(localized(PreferencesMessage.connection), value: hub.status)
+        LabeledContent(localized(PreferencesMessage.profile), value: hub.profileStatus)
+        LabeledContent(localized(PreferencesMessage.macosOutput), value: hub.output)
       }
     }.formStyle(.grouped)
   }

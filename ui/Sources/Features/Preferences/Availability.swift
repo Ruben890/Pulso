@@ -1,43 +1,37 @@
 import Foundation
 
-enum AuthorizationState: String {
-  case checking = "Comprobando firma…"
-  case allowed = "Firma autorizada"
-  case missing = "Firma local sin permiso HID"
-  case failure = "No se pudo verificar el servicio"
-}
-
 extension Hub {
   var authorized: Bool { authorization == .allowed }
   var status: String {
-    guard active, !pad.isOffline else { return localized("Sin conexión") }
-    return pad.isBluetooth ? localized("Bluetooth conectado") : localized("USB conectado")
+    guard active, !pad.isOffline else { return localized(CommonMessage.disconnected) }
+    return pad.isBluetooth
+      ? localized(CommonMessage.bluetoothConnected) : localized(CommonMessage.usbConnected)
   }
 
   var profileStatus: String {
-    if invalid { return localized("Error al leer el perfil") }
-    if !active { return localized("Sin dispositivo") }
-    if pad.hasDraft { return localized("Borrador · Pendiente de configurar") }
-    if let name = profiles.activeName { return localized("Perfil · ") + name }
-    return localized("Sin perfil activo")
+    if invalid { return localized(CommonMessage.cannotReadProfile) }
+    if !active { return localized(PreferencesMessage.noDevice) }
+    if pad.hasDraft { return localized(PreferencesMessage.draftSetupPending) }
+    if let name = profiles.activeName { return localized(PreferencesMessage.profileText) + name }
+    return localized(PreferencesMessage.noActiveProfile)
   }
 
   var output: String {
-    guard active else { return localized("Sin dispositivo") }
-    if pad.isOffline { return localized("Enlazado con este Mac · Sin conexión") }
-    if pad.nativeHID == 1 { return localized("Disponible mediante HID nativo") }
-    if pad.published == 1 { return localized("Disponible mediante Pulso") }
-    if pad.approved != 1 { return localized("Protocolo sin validar") }
+    guard active else { return localized(PreferencesMessage.noDevice) }
+    if pad.isOffline { return localized(CommonMessage.pairedWithThisMacDisconnected) }
+    if pad.nativeHID == 1 { return localized(PreferencesMessage.availableThroughNativeHid) }
+    if pad.published == 1 { return localized(PreferencesMessage.availableThroughPulso) }
+    if pad.approved != 1 { return localized(PreferencesMessage.unverifiedProtocol) }
     switch authorization {
     case .checking, .failure:
       return localized(authorization.rawValue)
     case .missing:
-      return localized("Se requiere permiso para publicar el mando")
+      return localized(PreferencesMessage.permissionRequiredToPublishTheController)
     case .allowed:
       break
     }
-    if service == nil { return localized("Servicio detenido") }
-    return localized("Esperando al dispositivo HID")
+    if service == nil { return localized(PreferencesMessage.serviceStopped) }
+    return localized(PreferencesMessage.waitingForHidDevice)
   }
 
   func verify() async {
@@ -48,7 +42,7 @@ extension Hub {
       signatureCheckedAt = Date()
     }
     do {
-      _ = try await Bridge.run(["--check"], tool: Bridge.adapter)
+      _ = try await Bridge.run(DriverCommand.check, tool: Bridge.adapter)
       authorization = .allowed
     } catch Bridge.Failure.missingPermission { authorization = .missing } catch {
       authorization = .failure

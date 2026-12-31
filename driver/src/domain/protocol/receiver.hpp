@@ -1,5 +1,6 @@
 #pragma once
 #include "adapter.hpp"
+#include "enum/xboxreceiver_event.hpp"
 
 namespace xboxreceiver {
 inline std::optional<unsigned> slot(const ControllerIdentity &id, const Interface &port) {
@@ -14,7 +15,7 @@ inline constexpr std::array<uint8_t, 12> inquiry{8, 0, 15, 192};
 inline constexpr std::array<uint8_t, 12> capabilities{0, 0, 2, 128};
 
 struct Slot {
-  enum class Event { Ignored, Connected, Disconnected, RequestCapabilities, Input, Battery, Capabilities };
+  using Event = xboxreceiver::Event;
   bool present{}, queried{}, feedback{}, rumble{};
   ControllerState state{};
   std::optional<unsigned> battery;

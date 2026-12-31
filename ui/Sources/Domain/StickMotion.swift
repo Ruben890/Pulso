@@ -1,7 +1,6 @@
 import Foundation
 
-struct StickMotion: Codable, Equatable {
-  enum Side: Int, Codable { case left, right }
+struct StickMotion: Equatable {
   var stick = Side.right
   var sensitivity = 180.0
   var verticalSensitivity: Double?
@@ -15,10 +14,6 @@ struct StickMotion: Codable, Equatable {
   var toggle: Bool?
   var smoothOutput: Bool?
   var consumeStick: Bool?
-
-  static func key(_ registration: String, game: String) -> String {
-    "stickMotion." + registration + "." + Data(game.utf8).base64EncodedString()
-  }
 
   var valid: Bool {
     (1...720).contains(verticalSensitivity ?? sensitivity) && (0...0.8).contains(deadzone)

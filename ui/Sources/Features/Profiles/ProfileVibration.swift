@@ -5,7 +5,7 @@ struct ProfileVibration: View {
   @State private var showing = false
 
   var body: some View {
-    Button(localized("Vibración…")) { showing = true }
+    Button(localized(ProfilesMessage.vibration)) { showing = true }
       .disabled(hub.invalid || hub.saving || !hub.active)
       .sheet(isPresented: $showing) {
         VibrationPanel(

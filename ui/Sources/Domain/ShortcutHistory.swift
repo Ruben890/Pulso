@@ -12,9 +12,4 @@ struct ShortcutHistory {
     if events.count == 32 { events.removeFirst() }
     events.append(Event(time: time, action: action))
   }
-
-  var text: String {
-    events.map { $0.time.ISO8601Format() + " · " + localized($0.action.rawValue) }.joined(
-      separator: "\n")
-  }
 }

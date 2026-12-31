@@ -39,12 +39,12 @@
 		1693F61A9E45E26B62B64495 /* bridge.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = bridge.hpp; sourceTree = "<group>"; };
 		1E06D351B4C8EAB38FB48615 /* compatibility */ = {isa = PBXFileReference; lastKnownFileType = folder; name = compatibility; path = shared/compatibility; sourceTree = SOURCE_ROOT; };
 		1FA5BFC9BA2B5C11572C180D /* session.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = session.cpp; sourceTree = "<group>"; };
-		27953A95AEBA5006DA11B933 /* service.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = service.cpp; sourceTree = "<group>"; };
-		2E58F9D4FAB77111094FF195 /* access.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = access.cpp; sourceTree = "<group>"; };
+		27953A95AEBA5006DA11B933 /* service.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = driver/src/infrastructure/service/service.cpp; sourceTree = SOURCE_ROOT; };
+		2E58F9D4FAB77111094FF195 /* access.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = driver/src/infrastructure/service/access.cpp; sourceTree = SOURCE_ROOT; };
 		32EA21C7203F5D9F83C5E7CF /* gip.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = gip.cpp; sourceTree = "<group>"; };
 		36EC7519E5D0E269EB78AFCD /* observer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = observer.cpp; sourceTree = "<group>"; };
-		3D3D86539A2A415330702EF3 /* profiles.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = profiles.cpp; sourceTree = "<group>"; };
-		3E927984C9D473A7CC93F249 /* calibration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = calibration.cpp; sourceTree = "<group>"; };
+		3D3D86539A2A415330702EF3 /* profiles.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = driver/src/infrastructure/profiles/profiles.cpp; sourceTree = SOURCE_ROOT; };
+		3E927984C9D473A7CC93F249 /* calibration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = driver/src/infrastructure/calibration/calibration.cpp; sourceTree = SOURCE_ROOT; };
 		420C55B006A718CDE11C02A0 /* channel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = channel.hpp; sourceTree = "<group>"; };
 		435FE3DD0A296B02B50515DF /* discovery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = discovery.cpp; sourceTree = "<group>"; };
 		47799B57E097EC81BC8873CE /* profiles.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = profiles.hpp; sourceTree = "<group>"; };

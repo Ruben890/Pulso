@@ -1,6 +1,6 @@
 import Foundation
 
-struct ControllerDesign: Codable {
+struct ControllerDesign {
   let version: Int
   let name: String
   let model: Glyph
@@ -10,16 +10,16 @@ struct ControllerDesign: Codable {
       && name == name.trimmingCharacters(in: .whitespacesAndNewlines)
       && name.rangeOfCharacter(from: .controlCharacters) == nil
   }
-
 }
 
-struct SavedController: Codable, Identifiable {
+struct SavedController: Identifiable {
   let id: Int
   let design: ControllerDesign
 
   var pad: Pad {
     Pad(
-      id: "saved-\(id)", vid: -2, pid: id, approved: 0, product: design.name, serial: nil,
+      id: ProfilePath.savedPrefix + String(id), vid: -2, pid: id, approved: 0, product: design.name,
+      serial: nil,
       leftYToRightXPermille: nil, protocol: .gamepad, visualModel: design.model)
   }
 }

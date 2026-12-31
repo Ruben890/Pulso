@@ -1,4 +1,5 @@
 #include "server.hpp"
+#include "const/errors.hpp"
 #include "launch_registry.hpp"
 #include <algorithm>
 #include <map>
@@ -20,7 +21,7 @@ struct Connection {
 Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool expire)
     : addr(address(session)), wideAddr(address(session, InputFormat::Extended)), expireWhenIdle(expire) {
   if (!addr.sun_path[0] || !wideAddr.sun_path[0])
-    throw std::runtime_error("Invalid local socket directory");
+    throw std::runtime_error(pulso::shareErrors::invalidLocalSocketDirectory);
   // Only the process that has already claimed this USB interface can listen.
   unlink(addr.sun_path);
   unlink(wideAddr.sun_path);
@@ -36,7 +37,7 @@ Server::Server(uint64_t session, Writer write, pid_t writer, int registry, bool 
     unlink(addr.sun_path);
     if (listener >= 0)
       close(listener);
-    throw std::runtime_error("Cannot share USB");
+    throw std::runtime_error(pulso::shareErrors::cannotShareUsb);
   }
   try {
     worker = std::jthread(

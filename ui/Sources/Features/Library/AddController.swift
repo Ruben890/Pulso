@@ -36,28 +36,31 @@ struct AddController: View {
     }
     VStack(alignment: .leading, spacing: 16) {
       HStack {
-        Text(localized("Añadir mando")).font(.title.bold())
+        Text(localized(CommonMessage.addController)).font(.title.bold())
         Spacer()
-        Button(localized("Buscar por Bluetooth")) { bluetooth = true }
+        Button(localized(LibraryMessage.findViaBluetooth)) { bluetooth = true }
       }
-      Text(localized("Mandos conectados")).font(.headline)
+      Text(localized(LibraryMessage.connectedControllers)).font(.headline)
       if connectedDevices.isEmpty {
-        Text(localized("No hay mandos nuevos conectados.")).foregroundStyle(.secondary)
+        Text(localized(LibraryMessage.noNewControllersConnected)).foregroundStyle(.secondary)
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 14) {
             ForEach(connectedDevices) { device in
               VStack(alignment: .leading, spacing: 6) {
-                Label(device.isBluetooth ? "Bluetooth" : "USB", systemImage: "gamecontroller").font(
+                Label(
+                  device.isBluetooth ? DisplayFormat.bluetooth : DisplayFormat.usb,
+                  systemImage: SystemSymbol.gamecontroller.rawValue
+                ).font(
                   .headline)
                 HStack(spacing: 12) {
-                  TextField(localized("Nombre"), text: deviceName(device))
+                  TextField(localized(CommonMessage.name), text: deviceName(device))
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(localized("Nombre") + " · " + device.title)
+                    .accessibilityLabel(localized(CommonMessage.name) + " · " + device.title)
                   Button {
                     hub.register(device, name: deviceName(device).wrappedValue)
                   } label: {
-                    Text(localized("Añadir")).frame(minWidth: 64)
+                    Text(localized(CommonMessage.add)).frame(minWidth: 64)
                   }.buttonStyle(.borderedProminent)
                 }
               }
@@ -67,25 +70,25 @@ struct AddController: View {
       }
       Notice()
       Divider()
-      Text(localized("Diseño sin conexión")).font(.headline)
+      Text(localized(LibraryMessage.offlineDesign)).font(.headline)
       Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 12) {
         GridRow {
-          Text(localized("Modelo"))
-          Picker(localized("Modelo"), selection: $model) {
-            Text(localized("Elige un modelo")).tag(nil as Glyph?)
+          Text(localized(CommonMessage.model))
+          Picker(localized(CommonMessage.model), selection: $model) {
+            Text(localized(LibraryMessage.chooseAModel)).tag(nil as Glyph?)
             ForEach(Glyph.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
           }.labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
         }
         GridRow {
-          Text(localized("Nombre"))
+          Text(localized(CommonMessage.name))
           TextField(
             "", text: Binding(get: { editedName ?? suggestedName }, set: { editedName = $0 })
           )
-          .textFieldStyle(.roundedBorder).accessibilityLabel(localized("Nombre"))
+          .textFieldStyle(.roundedBorder).accessibilityLabel(localized(CommonMessage.name))
         }
       }
       if model != nil && (duplicate || !design.valid) {
-        Text(localized("Usa un nombre único de hasta 100 caracteres.")).foregroundStyle(.secondary)
+        Text(localized(LibraryMessage.useAUniqueNameUpTo100)).foregroundStyle(.secondary)
       }
       Divider()
       HStack {
@@ -93,13 +96,13 @@ struct AddController: View {
         Button {
           dismiss()
         } label: {
-          Text(localized("Cancelar")).frame(minWidth: 64)
+          Text(localized(CommonMessage.cancel)).frame(minWidth: 64)
         }.keyboardShortcut(.cancelAction)
         Button {
           save(design)
           dismiss()
         } label: {
-          Text(localized("Guardar")).frame(minWidth: 64)
+          Text(localized(CommonMessage.save)).frame(minWidth: 64)
         }.keyboardShortcut(.defaultAction).disabled(model == nil || duplicate || !design.valid)
       }
     }.padding(24).frame(width: 540)

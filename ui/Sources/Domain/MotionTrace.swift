@@ -14,14 +14,4 @@ struct MotionTrace {
     if points.count == Self.capacity { points.removeFirst() }
     points.append(point)
   }
-
-  var csv: String {
-    let start = points.first?.milliseconds ?? 0
-    return "ms,gx_deg_s,gy_deg_s,gz_deg_s,ax_g,ay_g,az_g\n"
-      + points.map { point in
-        let g = point.gyro
-        let a = point.acceleration
-        return "\(point.milliseconds-start),\(g.x),\(g.y),\(g.z),\(a.x),\(a.y),\(a.z)"
-      }.joined(separator: "\n")
-  }
 }

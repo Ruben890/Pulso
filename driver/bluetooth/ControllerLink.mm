@@ -1,3 +1,4 @@
+#include "../shared/const/hid_properties.hpp"
 #import "PulsoRadio.h"
 #include "domain/bluetooth.hpp"
 #import <IOBluetooth/IOBluetooth.h>
@@ -22,8 +23,8 @@ bool closeController(uint64_t registry) {
       continue;
     if (!IOHIDDeviceConformsTo(device, 1, 5) && !IOHIDDeviceConformsTo(device, 1, 4))
       return false;
-    id transport = (__bridge id)IOHIDDeviceGetProperty(device, CFSTR("Transport"));
-    id address = (__bridge id)IOHIDDeviceGetProperty(device, CFSTR("DeviceAddress"));
+    id transport = (__bridge id)IOHIDDeviceGetProperty(device, hidProperty::transport);
+    id address = (__bridge id)IOHIDDeviceGetProperty(device, hidProperty::address);
     if (![transport isKindOfClass:NSString.class] || ![address isKindOfClass:NSString.class])
       return false;
     const char *name = [transport UTF8String];

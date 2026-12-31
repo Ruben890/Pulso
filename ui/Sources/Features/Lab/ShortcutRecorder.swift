@@ -28,11 +28,13 @@ struct ShortcutRecorder: View {
         }
       } label: {
         Label(
-          localized(lab.captureID == token ? "Terminar captura" : "Detectar botones"),
-          systemImage: "record.circle")
+          localized(
+            lab.captureID == token
+              ? LabMessage.finishRecording.rawValue : LabMessage.recordButtons.rawValue),
+          systemImage: SystemSymbol.recordCircle.rawValue)
       }.disabled(lab.captureID != nil && lab.captureID != token)
       if lab.captureID == token {
-        Text(localized("Pulsa los botones del mando y termina la captura.")).foregroundStyle(
+        Text(localized(LabMessage.buttonCaptureInstructions)).foregroundStyle(
           .secondary)
       } else if let failure = lab.failure {
         Text(failure).foregroundStyle(.orange)

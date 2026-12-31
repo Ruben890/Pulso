@@ -1,4 +1,7 @@
 #include "switch_command.hpp"
+#include "../../../shared/const/hid_properties.hpp"
+#include "../../../shared/const/json/device.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
 #include "haptic_session.hpp"
 #include <chrono>
@@ -38,26 +41,26 @@ void response(void *context, IOReturn status, void *, IOHIDReportType type, uint
 std::optional<nintendo::Calibration> requestSwitch(const Native::Pad &pad, nintendo::Command command,
                                                    uint8_t value) {
   auto model = nintendo::model(pad.vid, pad.pid);
-  auto id = json_object_object_get(pad.info.get(), "registryID");
+  auto id = json_object_object_get(pad.info.get(), jsonFields::device::registryID);
   if (!id)
-    throw std::runtime_error("Missing controller identity");
+    throw std::runtime_error(pulso::hidErrors::missingControllerIdentity);
   haptics::Session exclusive(json_object_get_string(id));
   nintendo::Commands commands(uint8_t(std::chrono::steady_clock::now().time_since_epoch().count()));
   auto report = commands.build(model, command, value);
   if (!report || !pad.bluetooth || pad.published)
-    throw std::runtime_error("Unsupported Nintendo controller");
+    throw std::runtime_error(pulso::hidErrors::unsupportedNintendoController);
   auto device = pad.handle;
-  auto prop = IOHIDDeviceGetProperty(device, CFSTR("ReportDescriptor"));
+  auto prop = IOHIDDeviceGetProperty(device, hidProperty::descriptor);
   if (!prop || CFGetTypeID(prop) != CFDataGetTypeID())
-    throw std::runtime_error("Missing HID descriptor");
+    throw std::runtime_error(pulso::hidErrors::missingHidDescriptor);
   auto data = static_cast<CFDataRef>(prop);
   auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   if (!layout || layout->outputBits[1] != 384 || layout->bits[0x21] != 384)
-    throw std::runtime_error("Unsupported Nintendo command layout");
+    throw std::runtime_error(pulso::hidErrors::unsupportedNintendoCommandLayout);
   Pending pending{nintendo::ResponseWindow(command)};
   auto loop = CFRunLoopGetCurrent();
   if (IOHIDDeviceOpen(device, 0))
-    throw std::runtime_error("Cannot open Nintendo controller");
+    throw std::runtime_error(pulso::hidErrors::cannotOpenNintendoController);
   IOHIDDeviceRegisterInputReportCallback(device, pending.buffer.data(), pending.buffer.size(), response,
                                          &pending);
   IOHIDDeviceRegisterRemovalCallback(device, removed, &pending);
@@ -73,11 +76,11 @@ std::optional<nintendo::Calibration> requestSwitch(const Native::Pad &pad, ninte
   IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(device, 0);
   if (pending.removed)
-    throw std::runtime_error("Nintendo controller disconnected");
+    throw std::runtime_error(pulso::hidErrors::nintendoControllerDisconnected);
   if (result || pending.window.result() == nintendo::Reply::Rejected)
-    throw std::runtime_error("Nintendo command rejected");
+    throw std::runtime_error(pulso::hidErrors::nintendoCommandRejected);
   if (pending.window.result() != nintendo::Reply::Accepted)
-    throw std::runtime_error("Nintendo command not acknowledged");
+    throw std::runtime_error(pulso::hidErrors::nintendoCommandNotAcknowledged);
   return pending.scale;
 }
 

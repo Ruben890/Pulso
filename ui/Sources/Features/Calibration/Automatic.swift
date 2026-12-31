@@ -3,7 +3,7 @@ import Foundation
 extension Hub {
   func calibrate() async -> String {
     guard canEdit && (pad.isBluetooth || service == nil) else {
-      return localized("No se pudo acceder al mando. Comprueba la conexión.")
+      return localized(CalibrationMessage.cannotAccessTheControllerCheckTheConnection)
     }
     let current = pad
     saving = true
@@ -17,10 +17,10 @@ extension Hub {
           $0.id == current.id && $0.registrationKey == current.registrationKey
         }), pad.id == current.id, pad.registrationKey == current.registrationKey
       else {
-        return localized("El mando cambió o se desconectó. Vuelve a seleccionarlo.")
+        return localized(CalibrationMessage.controllerChangedOrDisconnectedSelectItAgain)
       }
     } catch {
-      return localized("No se pudo acceder al mando. Comprueba la conexión.")
+      return localized(CalibrationMessage.cannotAccessTheControllerCheckTheConnection)
     }
     do {
       var copy = settings
@@ -33,13 +33,11 @@ extension Hub {
       settings = copy
       return ""
     } catch CenterFailure.insufficient {
-      return localized(
-        "Llegaron muy pocas lecturas. Mueve y suelta los sticks antes de repetir la prueba.")
+      return localized(CalibrationMessage.insufficientReadings)
     } catch CenterFailure.unstable {
-      return localized(
-        "La lectura varía demasiado o está lejos del centro. Repite con los sticks en reposo.")
+      return localized(CalibrationMessage.readingsVaryTooMuchOrAreFar)
     } catch {
-      return localized("No se pudo guardar la calibración.")
+      return localized(CalibrationMessage.couldNotSaveTheCalibration)
     }
   }
 }

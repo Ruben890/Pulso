@@ -25,11 +25,13 @@ struct StickPlot: View {
           .offset(StickPosition.offset(axes, at: offset, limit: 74))
       }.frame(width: 160, height: 160).padding(8)
       if compare {
-        Text(localized("Entrada") + "   \(raw[offset])   \(raw[offset+1])").foregroundStyle(.orange)
+        Text(localized(LabMessage.input) + DisplayFormat.inputPair(raw[offset], raw[offset + 1]))
+          .foregroundStyle(
+            .orange)
       }
-      Text(localized("Salida   %ld   %ld", axes[offset], axes[offset + 1])).foregroundStyle(.mint)
+      Text(localized(LabMessage.output, axes[offset], axes[offset + 1])).foregroundStyle(.mint)
       HStack {
-        Text(localized("Zona muerta · %ld %%", radius)).foregroundStyle(.secondary)
+        Text(localized(LabMessage.deadZone, radius)).foregroundStyle(.secondary)
         HelpIcon(.deadzone)
       }
     }.monospacedDigit().frame(maxWidth: .infinity)

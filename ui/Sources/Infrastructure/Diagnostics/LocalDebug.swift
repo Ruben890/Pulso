@@ -3,7 +3,7 @@ import Network
 
 @MainActor final class LocalDebug: ObservableObject {
   @Published private(set) var enabled = false
-  @Published private(set) var status = localized("Apagado")
+  @Published private(set) var status = localized(CommonMessage.powerOff)
   @Published var port = 48731
   private var listener: NWListener?
   private var client: NWConnection?
@@ -18,31 +18,31 @@ import Network
     latest = nil
     enabled = false
     sending = false
-    status = localized("Apagado")
+    status = localized(CommonMessage.powerOff)
   }
 
   func start() {
     guard !enabled, (1024...65535).contains(port),
       let endpoint = NWEndpoint.Port(rawValue: UInt16(port))
     else {
-      status = localized("Elige un puerto de 1024 a 65535")
+      status = localized(CommonMessage.chooseAPortBetween1024And65535)
       return
     }
     do {
       let parameters = NWParameters.tcp
-      parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: endpoint)
+      parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: endpoint)
       let server = try NWListener(using: parameters)
       listener = server
       enabled = true
-      status = localized("Iniciando…")
+      status = localized(CommonMessage.starting)
       server.stateUpdateHandler = { [weak self, weak server] state in
         Task { @MainActor in
           guard let self, let server, self.listener === server else { return }
           switch state {
-          case .ready: self.status = "Escuchando en 127.0.0.1:\(self.port)"
+          case .ready: self.status = localized(CommonMessage.listeningOn127001, self.port)
           case .failed, .waiting:
             self.stop()
-            self.status = localized("Puerto no disponible. Prueba otro.")
+            self.status = localized(CommonMessage.portUnavailableTryADifferentOne)
           default: break
           }
         }
@@ -70,12 +70,12 @@ import Network
         guard let self, let connection, self.client === connection else { return }
         switch state {
         case .ready:
-          self.status = localized("Cliente local conectado")
+          self.status = localized(CommonMessage.localClientConnected)
           self.send()
         case .failed, .cancelled:
           self.client = nil
           self.sending = false
-          self.status = localized("Escuchando en 127.0.0.1:%ld", self.port)
+          self.status = localized(CommonMessage.listeningOn127001, self.port)
         default: break
         }
       }
@@ -103,16 +103,9 @@ import Network
 
   func publish(_ frame: LabSample, pad: Pad, curve: [Int]) {
     guard enabled else { return }
-    let data: [String: Any] = [
-      "vid": pad.vid, "pid": pad.pid, "time": Date().timeIntervalSince1970,
-      "usb": frame.raw, "axes": frame.axes, "buttons": frame.buttons, "mapped": frame.mapped,
-      "hat": frame.hat, "rawTriggers": frame.triggers,
-      "triggers": (0..<2).map {
-        TriggerCurve.output(frame.triggers[$0], index: $0, values: curve, left: frame.triggers[0])
-      },
-    ]
-    guard var payload = try? JSONSerialization.data(withJSONObject: data) else { return }
-    payload.append(10)
+    let message = DebugFrameDTO(
+      frame: frame, pad: pad, curve: curve, time: Date().timeIntervalSince1970)
+    guard let payload = try? message.encodedLine() else { return }
     latest = payload
     send()
   }

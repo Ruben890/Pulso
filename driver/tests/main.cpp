@@ -19,6 +19,8 @@ void inertialTests();
 void dsuTests();
 
 void bluetoothTests();
+void advertisedModelTests();
+void bluetoothTransportTests();
 void pairedTests();
 void peerTests();
 void revocationTests();
@@ -29,6 +31,7 @@ void permissionTests();
 void publicationTests();
 void publisherLifecycleTests();
 void descriptorTests();
+void hidItemTests();
 void handshakeTests();
 void wireTests();
 void extendedInputTests();
@@ -47,6 +50,8 @@ void policyTests();
 void usbFilterTests();
 void preferenceTests();
 void portPreferenceTests();
+void preferencePathTests();
+void catalogLocationTests();
 void profileCatalogTests();
 
 int main(int argc, char **argv) {
@@ -68,6 +73,8 @@ int main(int argc, char **argv) {
   inertialTests();
   dsuTests();
   bluetoothTests();
+  advertisedModelTests();
+  bluetoothTransportTests();
   pairedTests();
   peerTests();
   revocationTests();
@@ -76,6 +83,7 @@ int main(int argc, char **argv) {
   publicationTests();
   publisherLifecycleTests();
   descriptorTests();
+  hidItemTests();
   handshakeTests();
   wireTests();
   extendedInputTests();
@@ -94,6 +102,8 @@ int main(int argc, char **argv) {
   usbFilterTests();
   preferenceTests();
   portPreferenceTests();
+  preferencePathTests();
+  catalogLocationTests();
   profileCatalogTests();
   std::cout << "GIP, Xbox360, HID and profile checks passed\n";
 }

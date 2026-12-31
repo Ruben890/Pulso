@@ -8,17 +8,21 @@ struct DisconnectButton: View {
   @State private var fallback = false
 
   var body: some View {
-    Button(localized("Desconectar")) { confirming = true }
+    Button(localized(BluetoothMessage.disconnect)) { confirming = true }
       .disabled(working || hub.saving)
-      .alert(localized("¿Desconectar el mando?"), isPresented: $confirming) {
-        Button(localized("Cancelar"), role: .cancel) {}
-        Button(localized("Desconectar")) { disconnect() }
-      } message: {
-        Text(pad.title + "\n" + localized("El mando seguirá vinculado y conservará sus perfiles."))
-      }
-      .alert(localized("Desconecta el mando en Ajustes de Bluetooth."), isPresented: $fallback) {
-        Button(localized("Cancelar"), role: .cancel) {}
-        Button(localized("Ajustes de Bluetooth")) { RadioModel.openSettings() }
+      .alert(localized(BluetoothMessage.disconnectTheControllerQuestion), isPresented: $confirming)
+    {
+      Button(localized(CommonMessage.cancel), role: .cancel) {}
+      Button(localized(BluetoothMessage.disconnect)) { disconnect() }
+    } message: {
+      Text(pad.title + "\n" + localized(BluetoothMessage.theControllerWillStayPairedAndKeep))
+    }
+      .alert(
+        localized(BluetoothMessage.disconnectTheControllerInBluetoothSettings),
+        isPresented: $fallback
+      ) {
+        Button(localized(CommonMessage.cancel), role: .cancel) {}
+        Button(localized(CommonMessage.bluetoothSettings)) { RadioModel.openSettings() }
       }
   }
 

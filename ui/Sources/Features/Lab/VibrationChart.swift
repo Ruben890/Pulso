@@ -3,17 +3,17 @@ import SwiftUI
 struct VibrationChart: View {
   let pattern: VibrationPattern
   let levels: [Int]
-  private let labels = ["Motor izquierdo", "Motor derecho"]
+  private let labels = [LabMessage.leftMotor.rawValue, LabMessage.rightMotor.rawValue]
   private let colors: [Color] = [.blue, .mint]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(localized("Salida prevista")).font(.headline)
+      Text(localized(LabMessage.expectedOutput)).font(.headline)
       ForEach(labels.indices, id: \.self) { index in
         HStack {
           Text(localized(labels[index]))
           Spacer()
-          Text("\(levels[index])%").monospacedDigit()
+          Text(DisplayFormat.percent(levels[index])).monospacedDigit()
         }.font(.caption).accessibilityElement(children: .combine)
         GeometryReader { geometry in
           let unit = geometry.size.width / CGFloat(pattern.elapsed)
@@ -32,11 +32,11 @@ struct VibrationChart: View {
         }.frame(height: 26).accessibilityHidden(true)
       }
       HStack {
-        Text("0 ms")
+        Text(DisplayFormat.milliseconds(0))
         Spacer()
-        Text("\(pattern.elapsed) ms")
+        Text(DisplayFormat.milliseconds(pattern.elapsed))
       }.font(.caption).monospacedDigit().foregroundStyle(.secondary)
-      Text(localized("Porcentaje tras aplicar la potencia del perfil.")).font(.caption)
+      Text(localized(LabMessage.percentageAfterApplyingProfileStrength)).font(.caption)
         .foregroundStyle(.secondary)
     }.padding(14).background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
   }

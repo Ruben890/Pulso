@@ -3,20 +3,21 @@ import SwiftUI
 struct DebugSettings: View {
   @ObservedObject var debug: LocalDebug
   var body: some View {
-    Section(localized("Diagnóstico TCP")) {
+    Section(localized(PreferencesMessage.tcpDiagnostics)) {
       HStack {
         HelpIcon(.debug)
         Toggle(
-          localized("Debug local"),
+          localized(PreferencesMessage.localDebugging),
           isOn: Binding(
             get: { debug.enabled }, set: { if $0 { debug.start() } else { debug.stop() } }))
       }
-      TextField(localized("Puerto"), value: $debug.port, format: .number.grouping(.never)).disabled(
-        debug.enabled)
+      TextField(localized(CommonMessage.port), value: $debug.port, format: .number.grouping(.never))
+        .disabled(
+          debug.enabled)
       Text(debug.status)
       Text(
         localized(
-          "Solo lectura en este Mac. Durante la prueba, un cliente local puede leer los ejes, gatillos y botones en JSON por línea. Se apaga al salir de Pulso."
+          PreferencesMessage.readOnlyHint
         )
       ).foregroundStyle(.secondary)
     }

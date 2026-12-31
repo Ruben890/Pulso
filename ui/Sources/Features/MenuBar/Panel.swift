@@ -8,9 +8,9 @@ struct Panel: View {
   var body: some View {
     VStack(spacing: 12) {
       HStack(spacing: 12) {
-        Text("Pulso").font(.headline)
+        Text(AppIdentity.name).font(.headline)
         if hub.pads.count > 1 {
-          Text(localized("MANDOS · %ld", hub.pads.count)).font(.caption.weight(.medium))
+          Text(localized(CommonMessage.controllers, hub.pads.count)).font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
         }
         Spacer(minLength: 8)
@@ -18,7 +18,7 @@ struct Panel: View {
           hub.addingController = true
           open(.library)
         } label: {
-          Label(localized("Añadir mando"), systemImage: "plus")
+          Label(localized(CommonMessage.addController), systemImage: SystemSymbol.plus.rawValue)
         }.buttonStyle(.plain)
 
         Button {
@@ -26,8 +26,9 @@ struct Panel: View {
           hub.stop()
           NSApp.terminate(nil)
         } label: {
-          Image(systemName: "power").frame(width: 22, height: 22).contentShape(Rectangle())
-        }.buttonStyle(.plain).help(localized("Salir de Pulso"))
+          Image(systemName: SystemSymbol.power.rawValue).frame(width: 22, height: 22).contentShape(
+            Rectangle())
+        }.buttonStyle(.plain).help(localized(MenuBarMessage.quitPulso))
       }
       if hub.active {
         if hub.pads.count > 1 {
@@ -48,23 +49,32 @@ struct Panel: View {
           Button {
             hub.showLab()
           } label: {
-            Label(localized("Probar"), systemImage: "waveform.path.ecg").frame(maxWidth: .infinity)
+            Label(localized(CommonMessage.test), systemImage: SystemSymbol.waveformPathEcg.rawValue)
+              .frame(
+                maxWidth: .infinity)
           }
           Route(
-            screen: .editor, title: localized("Configurar"), glyph: "slider.horizontal.3",
+            screen: .editor, title: localized(CommonMessage.configure),
+            glyph: .sliderHorizontal3,
             open: open
           )
           .buttonStyle(
             .borderedProminent)
         }.controlSize(.large).disabled(hub.pad.isOffline)
       } else {
-        Label(localized("Sin mando conectado"), systemImage: "gamecontroller").foregroundStyle(
+        Label(
+          localized(MenuBarMessage.noControllerConnected),
+          systemImage: SystemSymbol.gamecontroller.rawValue
+        )
+        .foregroundStyle(
           .secondary)
       }
       Divider()
-      Route(screen: .library, title: localized("Abrir Pulso"), glyph: "macwindow", open: open)
-        .buttonStyle(
-          .plain)
+      Route(
+        screen: .library, title: localized(MenuBarMessage.openPulso), glyph: .macwindow, open: open
+      )
+      .buttonStyle(
+        .plain)
     }.padding(16).frame(width: 384).fixedSize(horizontal: false, vertical: true)
   }
 }

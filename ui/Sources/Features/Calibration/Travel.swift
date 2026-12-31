@@ -1,12 +1,5 @@
 import Foundation
 
-enum Stick: Int, CaseIterable {
-  case left, right
-  var name: String { self == .left ? localized("izquierdo") : localized("derecho") }
-}
-
-enum CalibrationError: Error { case incomplete, wrongStick }
-
 extension Settings {
   mutating func applyCircle(_ data: Data, stick: Stick) throws {
     let index = stick.rawValue * 2

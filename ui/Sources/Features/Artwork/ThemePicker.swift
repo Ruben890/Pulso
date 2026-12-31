@@ -6,16 +6,16 @@ struct ThemePicker: View {
   @Binding var shell: Int
   @Binding var grip: Int
   @Binding var custom: Bool
-  @AppStorage("themes.imported") private var imports = Data()
+  @AppStorage(PreferenceKey.themes) private var imports = Data()
   @State private var failure = false
 
   private var saved: [ControllerTheme] {
-    (try? JSONDecoder().decode([ControllerTheme].self, from: imports)) ?? []
+    (try? PreferenceData.decode([ControllerTheme].self, from: imports)) ?? []
   }
 
   private func apply(_ item: ControllerTheme) {
     guard let body = ControllerTheme.rgb(item.shell), let handles = ControllerTheme.rgb(item.grip),
-      let data = try? JSONEncoder().encode(item)
+      let data = try? PreferenceData.encode(item)
     else { return }
     shell = body
     grip = handles
@@ -29,12 +29,9 @@ struct ThemePicker: View {
     panel.allowedContentTypes = [.json]
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
-      let file = try FileHandle(forReadingFrom: url)
-      defer { try? file.close() }
-      let item = try ControllerTheme.decode(
-        file.read(upToCount: ControllerTheme.maxBytes + 1) ?? Data())
+      let item = try ControllerTheme.read(from: url)
       let list = saved.filter { $0.name != item.name } + [item]
-      imports = try JSONEncoder().encode(list)
+      imports = try PreferenceData.encode(list)
       apply(item)
     } catch { failure = true }
   }
@@ -42,12 +39,12 @@ struct ThemePicker: View {
   var body: some View {
     let selected = try? ControllerTheme.decode(theme)
     HStack {
-      Text(localized("Temas")).font(.headline)
+      Text(localized(ArtworkMessage.themes)).font(.headline)
       Spacer()
-      Button(localized("Importar tema…"), action: load)
+      Button(localized(ArtworkMessage.importTheme), action: load)
     }
     if failure {
-      Text(localized("Tema no válido. Elige un JSON de Pulso de hasta 16 KB.")).foregroundStyle(
+      Text(localized(ArtworkMessage.invalidThemeSelectAPulsoJsonFile)).foregroundStyle(
         .orange)
     }
     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {

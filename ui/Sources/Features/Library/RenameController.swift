@@ -18,24 +18,26 @@ struct RenameController: View {
     let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let duplicate = reserved.contains { $0.localizedCaseInsensitiveCompare(clean) == .orderedSame }
     VStack(alignment: .leading, spacing: 14) {
-      Text(localized("Cambiar nombre")).font(.title2.bold())
+      Text(localized(LibraryMessage.rename)).font(.title2.bold())
       if let brand = device.brand { Text(brand).font(.headline).foregroundStyle(.secondary) }
       TextField(device.detectedTitle, text: $name).textFieldStyle(.roundedBorder)
-        .accessibilityLabel(localized("Nombre"))
-      if duplicate { Text(localized("Ese nombre ya está en uso.")).foregroundStyle(.orange) }
+        .accessibilityLabel(localized(CommonMessage.name))
+      if duplicate {
+        Text(localized(CommonMessage.thisNameIsAlreadyInUse)).foregroundStyle(.orange)
+      }
       HStack {
-        Button(localized("Restaurar")) { name = device.detectedTitle }
+        Button(localized(CommonMessage.restore)) { name = device.detectedTitle }
         Spacer()
         Button {
           dismiss()
         } label: {
-          Text(localized("Cancelar")).frame(minWidth: 64)
+          Text(localized(CommonMessage.cancel)).frame(minWidth: 64)
         }.keyboardShortcut(.cancelAction)
         Button {
           save(clean)
           dismiss()
         } label: {
-          Text(localized("Guardar")).frame(minWidth: 64)
+          Text(localized(CommonMessage.save)).frame(minWidth: 64)
         }.keyboardShortcut(.defaultAction).disabled(
           duplicate
             || (device.visualModel != nil

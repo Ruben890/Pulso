@@ -1,27 +1,9 @@
 #pragma once
+#include "enum/gipusb_command.hpp"
+#include "enum/gipusb_stage.hpp"
 #include "gip_identify.hpp"
 
 namespace gipusb {
-enum class Stage {
-  Disconnected,
-  Discovered,
-  TransportReady,
-  Initializing,
-  Negotiating,
-  InputActive,
-  Recovering,
-  Failed
-};
-enum class Command : uint8_t {
-  Ack = 1,
-  Announce = 2,
-  Identify = 4,
-  Power = 5,
-  Guide = 7,
-  Rumble = 9,
-  Led = 10,
-  Input = 32
-};
 constexpr uint8_t internal = 32, ackWanted = 16;
 
 class Engine {

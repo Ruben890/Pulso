@@ -1,28 +1,4 @@
-import Foundation
-
-enum VibrationPreset: String, CaseIterable {
-  case soft, balanced, strong, double
-
-  var title: String {
-    switch self {
-    case .soft: return localized("Suave")
-    case .balanced: return localized("Equilibrado")
-    case .strong: return localized("Intenso")
-    case .double: return localized("Doble pulso")
-    }
-  }
-
-  var pattern: VibrationPattern {
-    switch self {
-    case .soft: return VibrationPattern(low: 15, high: 10, duration: 120)
-    case .balanced: return VibrationPattern()
-    case .strong: return VibrationPattern(low: 75, high: 60, duration: 350)
-    case .double: return VibrationPattern(low: 35, high: 30, duration: 300, repeats: 2)
-    }
-  }
-}
-
-struct VibrationPattern: Codable, Equatable {
+struct VibrationPattern: Equatable {
   var low = 25
   var high = 20
   var duration = 150

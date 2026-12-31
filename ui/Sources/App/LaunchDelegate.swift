@@ -25,12 +25,13 @@ import SwiftUI
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     DistributedNotificationCenter.default().addObserver(
-      self, selector: #selector(requestLibrary(_:)), name: SingleInstance.reopen, object: nil)
+      self, selector: #selector(requestLibrary(_:)), name: AppIdentity.reopen, object: nil)
     let event = NSAppleEventManager.shared().currentAppleEvent
     if let button = statusItem.button {
       button.image = NSImage(
-        systemSymbolName: "gamecontroller.fill", accessibilityDescription: "Pulso")
-      button.toolTip = "Pulso"
+        systemSymbolName: SystemSymbol.gamecontrollerFill.rawValue,
+        accessibilityDescription: AppIdentity.name)
+      button.toolTip = AppIdentity.name
       button.target = self
       button.action = #selector(clicked(_:))
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -43,8 +44,8 @@ import SwiftUI
         self, andSelector: #selector(self.reopen(_:reply:)),
         forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEReopenApplication))
     }
-    guard !CommandLine.arguments.contains("--background"),
-      !CommandLine.arguments.contains("--sample"),
+    guard !LaunchOptions.current.background,
+      !LaunchOptions.current.sample,
       event?.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) == nil,
       event?.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsServiceItem)) == nil,
       event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue

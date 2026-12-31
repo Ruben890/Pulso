@@ -11,17 +11,23 @@ struct BluetoothPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Label(localized("Mandos Bluetooth"), systemImage: "gamecontroller").font(.title2.bold())
+        Label(
+          localized(BluetoothMessage.bluetoothControllers),
+          systemImage: SystemSymbol.gamecontroller.rawValue
+        ).font(
+          .title2.bold())
         Spacer()
         if radio.state == .searching { ProgressView().controlSize(.small) }
-        Button(localized("Buscar")) { radio.search() }.disabled(radio.state != .ready)
+        Button(localized(BluetoothMessage.search)) { radio.search() }.disabled(
+          radio.state != .ready)
       }
       Text(radio.status).foregroundStyle(.secondary)
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Conectados a macOS")).font(.headline)
+          Text(localized(BluetoothMessage.connectedToMacos)).font(.headline)
           if connected.isEmpty {
-            Text(localized("No hay mandos Bluetooth conectados.")).foregroundStyle(.secondary)
+            Text(localized(BluetoothMessage.noBluetoothControllersConnected)).foregroundStyle(
+              .secondary)
           }
           ForEach(connected) { pad in
             HStack {
@@ -29,13 +35,13 @@ struct BluetoothPanel: View {
                 Text(pad.title).fontWeight(.medium)
                 Text(pad.bluetoothSummary).font(.caption).foregroundStyle(.secondary)
                 if let level = hub.batteryLevel(for: pad) {
-                  Text(localized("Batería · %ld %%", level)).foregroundStyle(
+                  Text(localized(BluetoothMessage.battery, level)).foregroundStyle(
                     level <= 15 ? Color.orange : .secondary)
                 }
               }
               Spacer()
               DisconnectButton(pad: pad)
-              Button(localized("Probar")) {
+              Button(localized(CommonMessage.test)) {
                 hub.select(pad.id)
                 dismiss()
                 hub.showLab()
@@ -44,18 +50,21 @@ struct BluetoothPanel: View {
           }
           if radio.active {
             Divider()
-            Text(localized("Enlazados y cercanos")).font(.headline)
+            Text(localized(BluetoothMessage.pairedAndNearby)).font(.headline)
             ForEach(radio.devices, id: \.identifier) { device in
               HStack {
                 VStack(alignment: .leading) {
-                  Text(device.name.isEmpty ? localized("Mando Bluetooth") : device.name)
+                  Text(
+                    device.name.isEmpty ? localized(CommonMessage.bluetoothController) : device.name
+                  )
                   Text(device.connectionLabel).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if device.connected && !device.lowEnergy {
-                  Button(localized("Desconectar")) { disconnecting = device }.disabled(radio.busy)
+                  Button(localized(BluetoothMessage.disconnect)) { disconnecting = device }
+                    .disabled(radio.busy)
                 } else {
-                  Button(localized("Gestionar en macOS")) { radio.settings() }
+                  Button(localized(BluetoothMessage.manageInMacos)) { radio.settings() }
                 }
               }
             }
@@ -67,13 +76,13 @@ struct BluetoothPanel: View {
       Divider()
       Text(
         localized(
-          "Para desvincular un mando del Mac, abre Bluetooth y elige Olvidar este dispositivo. Los perfiles de Pulso se conservan."
+          BluetoothMessage.toUnpairAControllerFromYourMac
         )
       ).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       HStack {
-        Button(localized("Ajustes de Bluetooth")) { radio.settings() }
+        Button(localized(CommonMessage.bluetoothSettings)) { radio.settings() }
         Spacer()
-        Button(localized("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(localized(CommonMessage.close)) { dismiss() }.keyboardShortcut(.cancelAction)
       }
     }.padding(22).frame(width: 540)
       .onAppear {
@@ -82,13 +91,15 @@ struct BluetoothPanel: View {
       }
       .onDisappear { radio.stop() }
       .alert(
-        localized("¿Desconectar el mando?"),
+        localized(BluetoothMessage.disconnectTheControllerQuestion),
         isPresented: Binding(
           get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
         presenting: disconnecting
       ) { device in
-        Button(localized("Cancelar"), role: .cancel) {}
-        Button(localized("Desconectar"), role: .destructive) { radio.disconnect(device) }
+        Button(localized(CommonMessage.cancel), role: .cancel) {}
+        Button(localized(BluetoothMessage.disconnect), role: .destructive) {
+          radio.disconnect(device)
+        }
       } message: { device in
         Text(device.name)
       }
@@ -97,9 +108,9 @@ struct BluetoothPanel: View {
 
 extension PulsoCandidate {
   fileprivate var connectionLabel: String {
-    if lowEnergy { return localized("Bluetooth LE · posible mando") }
-    if connected { return localized("Bluetooth clásico · conectado") }
-    if paired { return localized("Enlazado · sin conexión") }
-    return localized("Pendiente de enlace")
+    if lowEnergy { return localized(BluetoothMessage.bluetoothLePossibleController) }
+    if connected { return localized(BluetoothMessage.classicBluetoothConnected) }
+    if paired { return localized(BluetoothMessage.pairedDisconnected) }
+    return localized(BluetoothMessage.notPaired)
   }
 }

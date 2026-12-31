@@ -19,7 +19,7 @@ struct LegendView: View {
     } icon: {
       Image(
         systemName: NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil) == nil
-          ? "circle" : item.symbol
+          ? SystemSymbol.circle.rawValue : item.symbol
       ).foregroundStyle(color).font(.title3).frame(width: 23)
     }
   }
@@ -38,14 +38,18 @@ struct ButtonMap: View {
     _draft = draft
     _highlight = highlight
     _saved = saved
-    _glyph = AppStorage(wrappedValue: pad.defaultGlyph.rawValue, pad.artworkPrefix + "icon")
+    _glyph = AppStorage(
+      wrappedValue: pad.defaultGlyph.rawValue, pad.artworkPrefix + ArtworkField.icon.rawValue)
   }
   var body: some View {
     let model = Glyph(rawValue: glyph) ?? pad.defaultGlyph
     let legends = model.buttons
     let editable = pad.editable && legends.count == draft.buttons.count
     HStack {
-      Text(editable ? localized("Mesa de mapeo") : localized("Botones del mando")).font(
+      Text(
+        editable
+          ? localized(MappingMessage.buttonMapping) : localized(MappingMessage.controllerButtons)
+      ).font(
         .title2.bold())
       HelpIcon(.mapping)
       Spacer()
@@ -59,17 +63,17 @@ struct ButtonMap: View {
     }
     Text(
       editable
-        ? localized("Elige una acción para intercambiar dos botones.")
-        : model.label + localized(" · Referencia visual. Este perfil no permite reasignar botones.")
+        ? localized(MappingMessage.chooseAnActionToSwapTwoButtons)
+        : model.label + localized(MappingMessage.visualReferenceThisProfileDoesNotSupport)
     ).foregroundStyle(.secondary)
     ScrollView {
       ForEach(legends.indices, id: \.self) { i in
         HStack {
           LegendView(item: legends[i]).frame(width: 106, alignment: .leading)
           if editable {
-            Image(systemName: "arrow.right").foregroundStyle(.secondary)
+            Image(systemName: SystemSymbol.arrowRight.rawValue).foregroundStyle(.secondary)
             Picker(
-              localized("Acción de ") + legends[i].name,
+              localized(MappingMessage.actionForText) + legends[i].name,
               selection: Binding(
                 get: { draft.buttons[i] },
                 set: { value in
@@ -95,7 +99,7 @@ struct ButtonMap: View {
         draft.buttons = Settings().buttons
         saved = false
       } label: {
-        Text(localized("Restaurar botones")).frame(maxWidth: .infinity)
+        Text(localized(MappingMessage.resetButtons)).frame(maxWidth: .infinity)
       }.controlSize(.large)
     }
   }

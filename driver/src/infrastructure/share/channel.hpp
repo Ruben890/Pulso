@@ -1,4 +1,6 @@
 #pragma once
+#include "const/channel.hpp"
+#include "enum/input_format.hpp"
 #include "peer.hpp"
 #include "wire.hpp"
 #include <cstdint>
@@ -11,20 +13,19 @@
 #include <unistd.h>
 
 namespace share {
-enum class InputFormat { Legacy, Extended };
 
 inline sockaddr_un address(uint64_t session, InputFormat format = InputFormat::Legacy) {
   sockaddr_un addr{};
   addr.sun_family = AF_UNIX;
   addr.sun_len = sizeof(addr);
   char dir[48];
-  snprintf(dir, sizeof(dir), "/tmp/pulso-%u", getuid());
+  snprintf(dir, sizeof(dir), channel::folder, getuid());
   mkdir(dir, 0700);
   struct stat st{};
   if (lstat(dir, &st) || !S_ISDIR(st.st_mode) || st.st_uid != getuid() || (st.st_mode & 077))
     return addr;
-  snprintf(addr.sun_path, sizeof(addr.sun_path), "%s/%s-%llu", dir,
-           format == InputFormat::Legacy ? "v3" : "v3-wide", (unsigned long long)session);
+  snprintf(addr.sun_path, sizeof(addr.sun_path), channel::socketPath, dir,
+           format == InputFormat::Legacy ? channel::legacy : channel::extended, (unsigned long long)session);
   return addr;
 }
 

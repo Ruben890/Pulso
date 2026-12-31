@@ -14,30 +14,36 @@ struct FeedbackControls: View {
       Button {
         open = true
       } label: {
-        Image(systemName: "lightbulb")
+        Image(systemName: SystemSymbol.lightbulb.rawValue)
       }
-      .help(localized("Luz y resistencia"))
-      .accessibilityLabel(localized("Luz y resistencia"))
+      .help(localized(LabMessage.lightAndResistance))
+      .accessibilityLabel(localized(LabMessage.lightAndResistance))
       .popover(isPresented: $open) {
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Luz y resistencia")).font(.headline)
-          Text(localized("Prueba de 750 ms. Suelta los gatillos antes de empezar."))
+          Text(localized(LabMessage.lightAndResistance)).font(.headline)
+          Text(localized(LabMessage.value750MsTestReleaseBothTriggersBefore))
             .fixedSize(horizontal: false, vertical: true)
           if feedback.playing {
-            Button(localized("Detener")) { feedback.stop() }.buttonStyle(.borderedProminent)
+            Button(localized(CommonMessage.stop)) { feedback.stop() }.buttonStyle(
+              .borderedProminent)
           } else {
             if device.light != nil {
-              Button(localized("Probar luz")) { feedback.preview(.light, device: device) }
+              Button(localized(LabMessage.testLight)) { feedback.preview(.light, device: device) }
             }
             if device.extendedGamepad is GCDualSenseGamepad {
               HStack {
-                Button(localized("Gatillo izquierdo")) { feedback.preview(.left, device: device) }
-                Button(localized("Gatillo derecho")) { feedback.preview(.right, device: device) }
+                Button(localized(LabMessage.leftTrigger)) {
+                  feedback.preview(.left, device: device)
+                }
+                Button(localized(LabMessage.rightTrigger)) {
+                  feedback.preview(.right, device: device)
+                }
               }
             }
           }
           if feedback.failed {
-            Text(localized("Comprueba la conexión y suelta los gatillos.")).foregroundStyle(.orange)
+            Text(localized(LabMessage.checkTheConnectionAndReleaseBothTriggers)).foregroundStyle(
+              .orange)
           }
         }.padding().frame(width: 330)
           .onDisappear { feedback.stop() }

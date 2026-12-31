@@ -1,15 +1,8 @@
-import Foundation
-
 struct GyroCalibration {
   private var sum = SIMD3<Double>.zero
   private var count = 0
   private var elapsed = 0
   private var gravity: SIMD3<Double>?
-
-  enum Result {
-    case collecting, rejected
-    case measured(SIMD3<Double>)
-  }
 
   mutating func record(_ reading: LabSensors, micros: Int) -> Result {
     let a = reading.acceleration
@@ -29,14 +22,5 @@ struct GyroCalibration {
     guard elapsed >= 2_000_000 else { return .collecting }
     guard count >= 40 else { return .rejected }
     return .measured(sum / Double(count))
-  }
-
-  static func key(_ registration: String) -> String { "gyro.bias." + registration }
-
-  static func load(_ registration: String, defaults: UserDefaults = .standard) -> SIMD3<Double> {
-    guard let values = defaults.array(forKey: key(registration)) as? [Double],
-      values.count == 3, values.allSatisfy({ $0.isFinite && abs($0) <= 3 })
-    else { return .zero }
-    return SIMD3(values)
   }
 }

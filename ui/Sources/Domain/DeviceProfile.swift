@@ -1,6 +1,4 @@
-import Foundation
-
-struct DeviceProfile: Decodable {
+struct DeviceProfile {
   let vid, pid: Int
   let enabled: Bool
   let model: String?
@@ -13,7 +11,7 @@ struct DeviceProfile: Decodable {
   }
 }
 
-struct Appearance: Decodable {
+struct Appearance {
   let name, model: String?
   let theme: FactoryTheme?
 }

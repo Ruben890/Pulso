@@ -1,7 +1,7 @@
 import Foundation
 
 func shortcutScopeTests() {
-  let game = "/Applications/Test.app"
+  let game = FixturePath.game
   let disabled = ShortcutScope(enabled: false, application: "")
   precondition(!disabled.permits(front: game, favorites: [game]))
   let specific = ShortcutScope(enabled: true, application: game)

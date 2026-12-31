@@ -1,4 +1,7 @@
 #pragma once
+#include "../../../shared/const/json/diagnostic.hpp"
+#include "const/diagnostics.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "infrastructure/hid/bridge.hpp"
 #include "infrastructure/json/json.hpp"
@@ -25,7 +28,7 @@ inline Json benchmark() {
       raw[11] = uint8_t((i * batch + j) >> 8);
       auto state = parser.parse(raw);
       if (!state)
-        throw std::runtime_error("Benchmark input rejected");
+        throw std::runtime_error(pulso::cliErrors::benchmarkInputRejected);
       auto report = encode(calibrated(*state, config));
       check += report[4] + report[5] + report[1];
     }
@@ -33,18 +36,18 @@ inline Json benchmark() {
   }
   std::sort(times.begin(), times.end());
   auto result = object();
-  put(result, "scope", "synthetic GIP parse + calibration + HID encode");
-  put(result, "batch", int(batch));
-  put(result, "samples", int(samples));
-  put(result, "checksum", int(check));
+  put(result, jsonFields::diagnostic::scope, diagnosticText::benchmark);
+  put(result, jsonFields::diagnostic::batch, int(batch));
+  put(result, jsonFields::diagnostic::samples, int(samples));
+  put(result, jsonFields::diagnostic::checksum, int(check));
   auto metric = [&](const char *name, size_t index) {
     json_object_object_add(result.get(), name, json_object_new_int64(times[index]));
   };
-  metric("p50_ns", samples / 2 - 1);
-  metric("p95_ns", samples * 95 / 100 - 1);
-  metric("p99_ns", samples * 99 / 100 - 1);
-  metric("p999_ns", samples * 999 / 1000 - 1);
-  metric("max_ns", samples - 1);
+  metric(jsonFields::diagnostic::median, samples / 2 - 1);
+  metric(jsonFields::diagnostic::p95, samples * 95 / 100 - 1);
+  metric(jsonFields::diagnostic::p99, samples * 99 / 100 - 1);
+  metric(jsonFields::diagnostic::p999, samples * 999 / 1000 - 1);
+  metric(jsonFields::diagnostic::maximum, samples - 1);
   return result;
 }
 } // namespace diagnostics

@@ -13,38 +13,40 @@ struct ControllerBattery: View {
   private var level: Int? { hub.batteryLevel(for: pad) }
 
   private var powerHint: String {
-    if hub.charging.contains(pad.id) { return localized("Cargando") }
-    if !pad.isBluetooth { return localized("Alimentación USB") }
-    return level == nil ? localized("Batería no disponible") : localized("Batería")
+    if hub.charging.contains(pad.id) { return localized(CommonMessage.charging) }
+    if !pad.isBluetooth { return localized(BluetoothMessage.usbPower) }
+    return level == nil
+      ? localized(CommonMessage.batteryUnavailable) : localized(CommonMessage.battery)
   }
 
   private var symbol: String {
-    guard let level else { return "battery.0percent" }
+    guard let level else { return SystemSymbol.battery0percent.rawValue }
     switch level {
-    case 0...10: return "battery.0percent"
-    case 11...37: return "battery.25percent"
-    case 38...62: return "battery.50percent"
-    case 63...87: return "battery.75percent"
-    default: return "battery.100percent"
+    case 0...10: return SystemSymbol.battery0percent.rawValue
+    case 11...37: return SystemSymbol.battery25percent.rawValue
+    case 38...62: return SystemSymbol.battery50percent.rawValue
+    case 63...87: return SystemSymbol.battery75percent.rawValue
+    default: return SystemSymbol.battery100percent.rawValue
     }
   }
 
   var body: some View {
     HStack(spacing: 4) {
       if hub.charging.contains(pad.id) {
-        Image(systemName: "battery.100percent.bolt").foregroundStyle(.green)
-          .accessibilityLabel(localized("Cargando"))
+        Image(systemName: SystemSymbol.battery100percentBolt.rawValue).foregroundStyle(.green)
+          .accessibilityLabel(localized(CommonMessage.charging))
       } else if !pad.isBluetooth {
-        Image(systemName: "bolt.fill").accessibilityLabel(localized("Alimentación USB"))
+        Image(systemName: SystemSymbol.boltFill.rawValue).accessibilityLabel(
+          localized(BluetoothMessage.usbPower))
       }
       if let level {
         if pad.isBluetooth && !hub.charging.contains(pad.id) { Image(systemName: symbol) }
-        Text("\(level)%").monospacedDigit()
+        Text(DisplayFormat.percent(level)).monospacedDigit()
       } else if compact && pad.isBluetooth && !hub.charging.contains(pad.id) {
-        Image(systemName: "battery.0percent")
+        Image(systemName: SystemSymbol.battery0percent.rawValue)
         Text("—")
       } else if !compact && pad.isBluetooth {
-        Text(localized("Batería no disponible")).font(.caption)
+        Text(localized(CommonMessage.batteryUnavailable)).font(.caption)
       }
     }.foregroundStyle(tint)
       .help(powerHint)

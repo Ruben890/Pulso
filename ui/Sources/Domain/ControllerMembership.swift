@@ -1,12 +1,5 @@
-import Foundation
-
 struct ControllerMembership {
-  private static let storageKey = "registeredControllers.v1"
-  private var keys: Set<String>
-
-  static func load(from defaults: UserDefaults = .standard) -> Self {
-    Self(keys: Set(defaults.stringArray(forKey: storageKey) ?? []))
-  }
+  private(set) var keys: Set<String>
 
   func wirelessKeys(for pad: Pad) -> [String] {
     keys.filter(pad.allowsManualLink).sorted()
@@ -17,7 +10,7 @@ struct ControllerMembership {
   }
 
   func sharesModel(_ device: Pad) -> Bool {
-    let prefix = "\(device.vid)-\(device.pid)-"
+    let prefix = device.modelPrefix
     return keys.contains { $0 != device.registrationKey && $0.hasPrefix(prefix) }
   }
 
@@ -25,8 +18,7 @@ struct ControllerMembership {
     contains(device) && (!(device.serial ?? "").isEmpty || !sharesModel(device))
   }
 
-  mutating func set(_ device: Pad, included: Bool, in defaults: UserDefaults = .standard) {
+  mutating func update(_ device: Pad, included: Bool) {
     if included { keys.insert(device.registrationKey) } else { keys.remove(device.registrationKey) }
-    defaults.set(keys.sorted(), forKey: Self.storageKey)
   }
 }

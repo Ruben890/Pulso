@@ -18,26 +18,27 @@ struct ProfileManager: View {
       HStack {
         Art(hub.pad, compact: true).frame(width: 88, height: 62)
         VStack(alignment: .leading) {
-          Text(localized("Perfiles de ") + hub.pad.title).font(.title2.bold()).lineLimit(2)
+          Text(localized(ProfilesMessage.profilesForText) + hub.pad.title).font(.title2.bold())
+            .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true).help(hub.pad.title)
-          Text(localized("Guardados en este Mac")).foregroundStyle(.secondary)
+          Text(localized(ProfilesMessage.savedOnThisMac)).foregroundStyle(.secondary)
         }
         Spacer()
         Button {
           dismiss()
         } label: {
-          Text(localized("Listo")).frame(minWidth: 64)
+          Text(localized(ProfilesMessage.done)).frame(minWidth: 64)
         }.fixedSize().keyboardShortcut(.cancelAction)
       }
       if !hub.invalid {
         if !hub.canEdit {
-          Text(localized("Perfil local. Las opciones disponibles dependen del mando."))
+          Text(localized(ProfilesMessage.localProfileHint))
             .foregroundStyle(.orange)
         }
         if hub.canEdit {
           Text(
             localized(
-              "Crea un perfil con los ajustes actuales. Los cambios que guardes en Configurar se aplicarán al perfil activo."
+              ProfilesMessage.createAProfileFromTheCurrentSettings
             )
           ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -49,19 +50,22 @@ struct ProfileManager: View {
           ProfileRecoveryMenu(pad: hub.pad).id(hub.pad.registrationKey)
           Spacer()
           Text(
-            hub.settings.motorPower == 0 ? localized("Desactivada") : "\(hub.settings.motorPower)%"
+            hub.settings.motorPower == 0
+              ? localized(ProfilesMessage.disabledFeminine)
+              : DisplayFormat.percent(hub.settings.motorPower)
           ).foregroundStyle(.secondary)
         }
         HStack {
-          TextField(localized("Nombre del perfil"), text: $name).textFieldStyle(.roundedBorder)
-          Button(localized("Crear perfil"), action: { creating = true }).buttonStyle(
+          TextField(localized(ProfilesMessage.profileName), text: $name).textFieldStyle(
+            .roundedBorder)
+          Button(localized(ProfilesMessage.createProfile), action: { creating = true }).buttonStyle(
             .borderedProminent
           )
           .disabled(
             !hub.profiles.canAdd(name))
         }.controlSize(.large)
         if !name.isEmpty && !hub.profiles.canAdd(name) {
-          Text(localized("Usa un nombre único de 1 a 40 caracteres.")).foregroundStyle(.orange)
+          Text(localized(ProfilesMessage.profileNameRequirements)).foregroundStyle(.orange)
         }
         Divider()
         ScrollView {
@@ -76,15 +80,20 @@ struct ProfileManager: View {
                     VStack(alignment: .leading, spacing: 3) {
                       Text(entry).lineLimit(2).multilineTextAlignment(.leading).help(entry)
                       if entry == hub.profiles.primaryName {
-                        Text(localized("Principal")).font(.caption).foregroundStyle(.secondary)
+                        Text(localized(CommonMessage.primary)).font(.caption).foregroundStyle(
+                          .secondary)
                       }
                     }
                     Spacer()
                     if hub.profiles.activeName == entry {
-                      Label(localized("Activo"), systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green).fixedSize()
+                      Label(
+                        localized(ProfilesMessage.active),
+                        systemImage: SystemSymbol.checkmarkCircleFill.rawValue
+                      )
+                      .foregroundStyle(.green).fixedSize()
                     } else {
-                      Text(localized("Usar")).foregroundStyle(Color.accentColor).fixedSize()
+                      Text(localized(ProfilesMessage.use)).foregroundStyle(Color.accentColor)
+                        .fixedSize()
                     }
                   }.contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(hub.saving)
@@ -94,22 +103,22 @@ struct ProfileManager: View {
             }
           }
         }.frame(height: 140)
-        Text(localized("El perfil principal se puede editar, pero siempre se conserva.")).font(
+        Text(localized(ProfilesMessage.editableProfileHint)).font(
           .caption
         )
         .foregroundStyle(.secondary)
       } else {
         Text(
-          localized("No se pudo leer el perfil guardado.")
+          localized(ProfilesMessage.cannotReadTheSavedProfile)
         )
       }
       Notice()
     }.padding(24).frame(width: 530)
-      .alert(localized("¿Guardar el borrador como perfil?"), isPresented: $creating) {
-        Button(localized("Crear perfil"), action: create)
-        Button(localized("Cancelar"), role: .cancel) {}
+      .alert(localized(ProfilesMessage.saveThisDraftAsAProfileQuestion), isPresented: $creating) {
+        Button(localized(ProfilesMessage.createProfile), action: create)
+        Button(localized(CommonMessage.cancel), role: .cancel) {}
       } message: {
-        Text(name + localized(" se guardará en este Mac y quedará activo."))
+        Text(name + localized(ProfilesMessage.willBeSavedAndActivatedOnThis))
       }
   }
 }

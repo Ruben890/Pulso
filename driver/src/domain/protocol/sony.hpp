@@ -1,10 +1,11 @@
 #pragma once
 #include "adapter.hpp"
 #include "dualshock3.hpp"
+#include "enum/sony_family.hpp"
+#include "enum/sony_link.hpp"
 #include <algorithm>
 
 namespace sony {
-enum class Family { Other, DualShock3, DualShock4, DualSense, DualSenseEdge };
 
 constexpr bool isDualSense(Family model) {
   return model == Family::DualSense || model == Family::DualSenseEdge;
@@ -45,8 +46,6 @@ inline bool checksum(std::span<const uint8_t> data) {
   return data.size() == 78 &&
          reportCRC(0xa1, data.first(74)) == (word(data, 74) | (uint32_t(word(data, 76)) << 16));
 }
-
-enum class Link { USB, Bluetooth };
 
 struct Touch {
   bool active{};

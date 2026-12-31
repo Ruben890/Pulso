@@ -1,3 +1,4 @@
+#include "const/gameProbe.hpp"
 #include <SDL3/SDL.h>
 #include <iostream>
 
@@ -12,9 +13,9 @@ int main() {
     std::cerr << SDL_GetError();
     return 1;
   }
-  std::cout << "SDL3 joysticks=" << n << "\n";
+  std::cout << gameProbe::sdl3Count << n << '\n';
   for (int i = 0; i < n; i++)
-    std::cout << SDL_GetJoystickNameForID(ids[i]) << " gamepad=" << SDL_IsGamepad(ids[i]) << "\n";
+    std::cout << SDL_GetJoystickNameForID(ids[i]) << gameProbe::gamepad << SDL_IsGamepad(ids[i]) << '\n';
   SDL_free(ids);
   SDL_Quit();
 }

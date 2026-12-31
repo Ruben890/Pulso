@@ -1,4 +1,6 @@
 #pragma once
+#include "../../../shared/const/hid_properties.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/sony_output.hpp"
 #include "features/haptics/play.hpp"
 #include "haptic_session.hpp"
@@ -6,22 +8,22 @@
 
 namespace hid {
 inline void sonyPulse(const Native::Pad &pad, const std::string &registry, const haptics::Effect *effect) {
-  auto prop = IOHIDDeviceGetProperty(pad.handle, CFSTR("ReportDescriptor"));
+  auto prop = IOHIDDeviceGetProperty(pad.handle, hidProperty::descriptor);
   if (pad.published || !prop || CFGetTypeID(prop) != CFDataGetTypeID())
-    throw std::runtime_error("No Sony descriptor");
+    throw std::runtime_error(pulso::hidErrors::noSonyDescriptor);
   auto blob = static_cast<CFDataRef>(prop);
   auto layout = parse({CFDataGetBytePtr(blob), size_t(CFDataGetLength(blob))});
   if (!layout)
-    throw std::runtime_error("Invalid Sony layout");
+    throw std::runtime_error(pulso::hidErrors::invalidSonyLayout);
   auto protocol = sony::Output::detect(pad.vid, pad.pid,
                                        pad.bluetooth ? sony::Link::Bluetooth : sony::Link::USB, *layout);
   if (!protocol)
-    throw std::runtime_error("Unknown Sony layout");
+    throw std::runtime_error(pulso::hidErrors::unknownSonyLayout);
   if (!effect)
     return;
   haptics::Session exclusive(registry);
   if (IOHIDDeviceOpen(pad.handle, 0))
-    throw std::runtime_error("Sony controller unavailable");
+    throw std::runtime_error(pulso::hidErrors::sonyControllerUnavailable);
 
   struct Motor {
     IOHIDDeviceRef handle;
@@ -43,6 +45,6 @@ inline void sonyPulse(const Native::Pad &pad, const std::string &registry, const
   } motor{pad.handle, *protocol};
 
   if (!haptics::play(motor, *effect, haptics::Session::wait))
-    throw std::runtime_error("Sony output rejected");
+    throw std::runtime_error(pulso::hidErrors::sonyOutputRejected);
 }
 } // namespace hid

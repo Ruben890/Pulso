@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/inertial/orientation.hpp"
+#include "enum/type.hpp"
 #include <algorithm>
 #include <bit>
 #include <cstdint>
@@ -7,7 +8,6 @@
 #include <span>
 
 namespace dsu {
-enum class Type : uint32_t { Version = 0x100000, Ports, Data };
 constexpr uint16_t version = 1001;
 constexpr size_t capacity = 4;
 using Bytes = std::span<const uint8_t>;
@@ -40,6 +40,35 @@ struct Request {
   std::optional<Address> address{};
 };
 
+inline std::optional<Request> parsePorts(Bytes data, Request request) {
+  auto count = read(data, 20);
+  if (!count || count > capacity || data.size() != 24 + count)
+    return {};
+  for (auto slot : data.subspan(24)) {
+    if (slot >= capacity)
+      return {};
+    request.slots |= 1u << slot;
+  }
+  return request;
+}
+
+inline std::optional<Request> parseData(Bytes data, Request request) {
+  if (data.size() != 28 || data[20] > 3)
+    return {};
+  if (data[20] & 1) {
+    if (data[21] >= capacity)
+      return {};
+    request.slots = 1u << data[21];
+  } else
+    request.slots = 15;
+  if (data[20] & 2) {
+    Address address{};
+    std::copy_n(data.begin() + 22, 6, address.begin());
+    request.address = address;
+  }
+  return request;
+}
+
 inline std::optional<Request> parse(Bytes data) {
   if (data.size() < 20 || data.size() > 28 || read(data, 0) != 0x43555344 || read(data, 4, 2) != version ||
       read(data, 6, 2) != data.size() - 16 || read(data, 8) != checksum(data))
@@ -49,37 +78,13 @@ inline std::optional<Request> parse(Bytes data) {
   case Type::Version:
     if (data.size() != 20)
       return {};
-    break;
-  case Type::Ports: {
-    auto count = read(data, 20);
-    if (!count || count > capacity || data.size() != 24 + count)
-      return {};
-    for (auto slot : data.subspan(24)) {
-      if (slot >= capacity)
-        return {};
-      request.slots |= 1u << slot;
-    }
-    break;
-  }
+    return request;
+  case Type::Ports:
+    return parsePorts(data, request);
   case Type::Data:
-    if (data.size() != 28 || data[20] > 3)
-      return {};
-    if (data[20] & 1) {
-      if (data[21] >= capacity)
-        return {};
-      request.slots = 1u << data[21];
-    } else
-      request.slots = 15;
-    if (data[20] & 2) {
-      Address address{};
-      std::copy_n(data.begin() + 22, 6, address.begin());
-      request.address = address;
-    }
-    break;
-  default:
-    return {};
+    return parseData(data, request);
   }
-  return request;
+  return {};
 }
 
 struct Device {

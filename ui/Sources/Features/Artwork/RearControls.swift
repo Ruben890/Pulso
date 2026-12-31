@@ -26,7 +26,7 @@ private struct PositionedControls: View {
     self.angle = angle
     self.focus = focus
     self.pressed = pressed
-    _positions = AppStorage(wrappedValue: Data(), pad.artworkPrefix + "positions")
+    _positions = AppStorage(wrappedValue: Data(), pad.artworkPrefix + ArtworkField.positions)
   }
 
   var body: some View {

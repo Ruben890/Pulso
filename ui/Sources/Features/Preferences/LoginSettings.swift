@@ -3,14 +3,11 @@ import SwiftUI
 
 @MainActor final class LoginItem: ObservableObject {
   private let service = SMAppService.mainApp
-  private let initialized = "loginItemConfigured"
   @Published private(set) var status = SMAppService.mainApp.status
   @Published private(set) var failure: String?
 
   func configureOnce() {
-    let defaults = UserDefaults.standard
-    guard !defaults.bool(forKey: initialized) else { return }
-    defaults.set(true, forKey: initialized)
+    guard AppPreferences.standard.beginLoginSetup() else { return }
     if status == .notRegistered || status == .notFound { setEnabled(true) }
   }
 
@@ -35,7 +32,7 @@ struct LoginSettings: View {
 
   var body: some View {
     Toggle(
-      localized("Iniciar Pulso al iniciar sesión"),
+      localized(PreferencesMessage.launchPulsoAtLogin),
       isOn: Binding(
         get: { item.status == .enabled }, set: { item.setEnabled($0) }
       )
@@ -45,9 +42,11 @@ struct LoginSettings: View {
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
       ) { _ in item.refresh() }
     if item.status == .requiresApproval || item.status == .notFound || item.failure != nil {
-      Text(item.failure ?? localized("Revisa el permiso de Pulso en Ítems de inicio de macOS."))
+      Text(item.failure ?? localized(PreferencesMessage.checkPulsoSPermissionInMacosLogin))
         .foregroundStyle(.secondary)
-      Button(localized("Abrir ítems de inicio")) { SMAppService.openSystemSettingsLoginItems() }
+      Button(localized(PreferencesMessage.openLoginItems)) {
+        SMAppService.openSystemSettingsLoginItems()
+      }
     }
   }
 }

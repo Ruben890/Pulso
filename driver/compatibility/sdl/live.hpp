@@ -1,4 +1,6 @@
 #pragma once
+#include "../../shared/const/environment.hpp"
+#include "dto/live_paths.hpp"
 #include <array>
 #include <chrono>
 #include <cstdlib>
@@ -12,6 +14,12 @@
 namespace live {
 struct File {
   int fd;
+
+  explicit File(int descriptor) noexcept : fd(descriptor) {}
+
+  File(const File &) = delete;
+
+  File &operator=(const File &) = delete;
 
   ~File() {
     if (fd >= 0)
@@ -33,11 +41,11 @@ template <class State> class Reader {
     const File dir{open(name.c_str(), O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC)};
     if (!dir.valid(S_IFDIR))
       return;
-    std::array<char, 5200> bytes{};
+    std::array<char, contract::bufferSize> bytes{};
     std::string previous;
     while (!stop.stop_requested()) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(250));
-      const File file{openat(dir.fd, "settings", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
+      std::this_thread::sleep_for(contract::interval);
+      const File file{openat(dir.fd, contract::settings, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
       if (file.fd < 0 && errno == ENOENT)
         return;
       if (!file.valid(S_IFREG))
@@ -46,10 +54,10 @@ template <class State> class Reader {
       if (length <= 0 || size_t(length) >= bytes.size())
         continue;
       std::string_view text(bytes.data(), length);
-      if (text == previous || !text.ends_with("\nEND"))
+      if (text == previous || !text.ends_with(contract::terminator))
         continue;
       try {
-        auto next = State::decode(text.substr(0, text.size() - 4));
+        auto next = State::decode(text.substr(0, text.size() - contract::terminator.size()));
         if (next) {
           previous = text;
           std::atomic_store(&current, std::move(next));
@@ -61,15 +69,14 @@ template <class State> class Reader {
 
 public:
   Reader() {
-    const auto token = std::getenv("PULSO_LIVE_V1");
+    const auto token = std::getenv(pulso::env::live);
     if (!token)
       return;
-    std::string_view key(token);
-    if (key.size() != 36 || key.find_first_not_of("0123456789ABCDEF-") != key.npos)
+    const auto paths = Paths::fromToken(token);
+    if (!paths)
       return;
-    worker = std::jthread([this, path = "/private/tmp/pulso-live-" + std::string(key)](std::stop_token stop) {
-      poll(stop, path);
-    });
+    worker =
+        std::jthread([this, path = paths->directory.string()](std::stop_token stop) { poll(stop, path); });
   }
 
   auto snapshot() const noexcept { return std::atomic_load(&current); }

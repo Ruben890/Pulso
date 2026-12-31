@@ -4,7 +4,7 @@ struct Route: View {
   @Environment(\.openWindow) var show
   let screen: Screen
   let title: String
-  let glyph: String
+  let glyph: SystemSymbol
   var open: ((Screen) -> Void)?
 
   var body: some View {
@@ -12,7 +12,7 @@ struct Route: View {
       NSApp.activate(ignoringOtherApps: true)
       if let open { open(screen) } else { show(id: screen.rawValue) }
     } label: {
-      Label(title, systemImage: glyph).frame(maxWidth: .infinity)
+      Label(title, systemImage: glyph.rawValue).frame(maxWidth: .infinity)
     }
   }
 }
@@ -38,7 +38,7 @@ struct Notice: View {
         Button {
           hub.error = ""
         } label: {
-          Image(systemName: "xmark.circle")
+          Image(systemName: SystemSymbol.xmarkCircle.rawValue)
         }.buttonStyle(.plain)
       }
     }

@@ -1,7 +1,6 @@
 #pragma once
 #include "domain/model.hpp"
-
-enum class HidRoute { Physical, Existing, Generic, Monitor, Adapter, Permission, Unavailable };
+#include "enum/hid_route.hpp"
 
 inline HidRoute selectHidRoute(const ControllerDescriptor &controller, VirtualProfile profile, bool allowed) {
   if (controller.state == ControllerConnectionState::Native)

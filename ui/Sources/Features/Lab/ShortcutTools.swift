@@ -18,16 +18,16 @@ struct ShortcutTools: View {
     let trace = hub.shortcutHistory
     VStack(alignment: .leading, spacing: 6) {
       if let event = trace.events.last {
-        Text(localized("Última coincidencia") + " · " + localized(event.action.rawValue)).font(
+        Text(localized(LabMessage.lastMatch) + " · " + localized(event.action.rawValue)).font(
           .caption)
       }
-      Menu(localized("Transferir atajos e historial")) {
-        Button(localized("Copiar atajos del perfil")) {
-          if let data = try? JSONEncoder().encode(ShortcutArchive(rules: rules)) {
+      Menu(localized(LabMessage.transferShortcutsAndHistory)) {
+        Button(localized(LabMessage.copyProfileShortcuts)) {
+          if let data = try? PreferenceData.encode(ShortcutArchive(rules: rules)) {
             copy(String(decoding: data, as: UTF8.self))
           }
         }.disabled(rules.isEmpty)
-        Button(localized("Pegar atajos…")) {
+        Button(localized(LabMessage.pasteShortcuts)) {
           guard let data = NSPasteboard.general.string(forType: .string)?.data(using: .utf8),
             let parsed = ShortcutArchive.decode(data)
           else {
@@ -38,14 +38,16 @@ struct ShortcutTools: View {
           confirm = true
         }
         Divider()
-        Button(localized("Copiar historial")) { copy(trace.text) }.disabled(trace.events.isEmpty)
-        Button(localized("Borrar historial")) { hub.shortcutHistory = ShortcutHistory() }.disabled(
+        Button(localized(LabMessage.copyHistory)) { copy(trace.text) }.disabled(
           trace.events.isEmpty)
+        Button(localized(CommonMessage.clearHistory)) { hub.shortcutHistory = ShortcutHistory() }
+          .disabled(
+            trace.events.isEmpty)
       }
     }
-    .alert(localized("¿Reemplazar los atajos de este perfil?"), isPresented: $confirm) {
-      Button(localized("Cancelar"), role: .cancel) {}
-      Button(localized("Reemplazar"), role: .destructive) { apply(pending) }
+    .alert(localized(LabMessage.replaceShortcutsForThisProfileQuestion), isPresented: $confirm) {
+      Button(localized(CommonMessage.cancel), role: .cancel) {}
+      Button(localized(CommonMessage.replace), role: .destructive) { apply(pending) }
     } message: {
       Text(
         pending.map { rule in
@@ -53,8 +55,8 @@ struct ShortcutTools: View {
             + localized(rule.trigger.rawValue) + " → " + localized(rule.action.rawValue)
         }.joined(separator: "\n"))
     }
-    .alert(localized("Los atajos copiados no son válidos."), isPresented: $invalid) {
-      Button(localized("Aceptar")) {}
+    .alert(localized(LabMessage.theCopiedShortcutsAreInvalid), isPresented: $invalid) {
+      Button(localized(CommonMessage.ok)) {}
     }
   }
 }

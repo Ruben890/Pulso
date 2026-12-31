@@ -1,22 +1,13 @@
 #pragma once
+#include "enum/controller_connection_state.hpp"
+#include "enum/evidence.hpp"
+#include "enum/protocol.hpp"
+#include "enum/virtual_profile.hpp"
 #include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
 using Bytes = std::vector<uint8_t>;
-enum class Protocol { Unknown, Gip, X360, Gamepad, Joystick };
-constexpr std::array names{"Unknown", "GIP", "Xbox360", "HID Gamepad", "HID Joystick"};
-enum class ControllerConnectionState { Unknown, Native, Managed, Unsupported, Permission, Busy };
-enum class VirtualProfile {
-  Automatic,
-  GenericHID,
-  NativePassthrough,
-  MonitorOnly,
-  CompatibilityAdapter,
-  SDLCompatible,
-  AppleGameControllerCompatible
-};
-enum class Evidence { Unknown, Detected, Supported, Unsupported, Simulated, Pending };
 
 struct ControllerIdentity {
   int vid{}, pid{};
