@@ -1,1 +1,0 @@
-extension ShortcutAction: Codable {}

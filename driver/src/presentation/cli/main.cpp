@@ -115,8 +115,8 @@ int execute(const Args &args) {
     return 0;
   }
   if (matches(args, {Token::Protocols})) {
-    for (auto name : protocolNames::values)
-      std::cout << name << '\n';
+    for (const auto &entry : protocolNames::protocols)
+      std::cout << entry.name << '\n';
     return 0;
   }
   if (matches(args, {Token::Native, Token::Status}) || matches(args, {Token::Virtual, Token::Status})) {

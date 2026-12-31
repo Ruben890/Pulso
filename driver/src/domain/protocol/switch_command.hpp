@@ -1,6 +1,5 @@
 #pragma once
-#include "enum/nintendo_command.hpp"
-#include "enum/nintendo_reply.hpp"
+#include "enum/nintendo_exchange.hpp"
 #include "switch.hpp"
 #include <bitset>
 

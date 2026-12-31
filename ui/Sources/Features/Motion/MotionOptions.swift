@@ -5,14 +5,6 @@ struct MotionOptions: View {
   let pad: Pad
   let game: String
   @State private var route = MotionRoute()
-  private let gestures = [
-    MotionMessage.none.rawValue, CommonMessage.shake.rawValue, MotionMessage.forward.rawValue,
-    MotionMessage.back.rawValue, MotionMessage.left.rawValue, MotionMessage.right.rawValue,
-    CommonMessage.turn.rawValue, MotionMessage.verticalTurn.rawValue,
-    MotionMessage.sideRoll.rawValue, MotionMessage.up.rawValue, MotionMessage.down.rawValue,
-    CommonMessage.circle.rawValue, CommonMessage.swing.rawValue, CommonMessage.throwLabel.rawValue,
-    MotionMessage.alternate.rawValue, CommonMessage.recenter.rawValue,
-  ]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -73,8 +65,8 @@ struct MotionOptions: View {
         }
         Divider()
         Picker(localized(MotionMessage.gesture), selection: $route.gesture) {
-          ForEach(MotionGesture.allCases, id: \.self) { gesture in
-            Text(localized(gestures[Int(gesture.rawValue)])).tag(gesture)
+          ForEach(GestureLabel.options, id: \.gesture) { option in
+            Text(localized(option.key)).tag(option.gesture)
           }
         }
         if !game.isEmpty {

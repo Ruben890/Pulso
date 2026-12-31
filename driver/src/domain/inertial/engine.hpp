@@ -1,24 +1,22 @@
 #pragma once
-#include "enum/plane.hpp"
-#include "enum/rotation.hpp"
-#include "enum/source.hpp"
+#include "enum/motion_profile.hpp"
 #include "gesture.hpp"
 #include "tilt.hpp"
 
 namespace inertial {
 
 struct Profile {
-  Source source{};
-  Plane plane{};
+  Source source = Source::Stick;
+  Plane plane = Plane::PitchYaw;
   Vector gain{180, 180, 180};
   double deadzone = 0.12, smoothing = 0.03;
   bool quadratic{};
   uint64_t gate{}, modifier{}, trigger{};
   GestureProfile gesture{};
   bool absolute{}, vertical{}, invertX{}, invertY{}, edgeBoost{};
-  Rotation rotation{};
+  Rotation rotation = Rotation::Flat;
   double tiltLimit = 45;
-  TiltAxis horizontalAxis{}, verticalAxis{};
+  TiltAxis horizontalAxis = TiltAxis::Automatic, verticalAxis = TiltAxis::Automatic;
 };
 
 struct Input {

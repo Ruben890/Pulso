@@ -12,4 +12,15 @@ enum class Command : uint8_t {
   Led = 10,
   Input = 32
 };
+
+enum class Stage {
+  Disconnected,
+  Discovered,
+  TransportReady,
+  Initializing,
+  Negotiating,
+  InputActive,
+  Recovering,
+  Failed
+};
 } // namespace gipusb

@@ -68,7 +68,7 @@ Native::Native() {
   CFSetGetValues(set, devices.data());
   for (auto raw : devices) {
     auto d = (IOHIDDeviceRef)raw;
-    Protocol p{};
+    Protocol p = Protocol::Unknown;
     if (IOHIDDeviceConformsTo(d, 1, 5))
       p = Protocol::Gamepad;
     else if (IOHIDDeviceConformsTo(d, 1, 4))

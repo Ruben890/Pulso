@@ -1,3 +1,5 @@
+extension Angle: Codable {}
+
 private struct ControlPlacementDTO: Codable {
   let id: Int
   let label: String

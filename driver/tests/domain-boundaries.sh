@@ -51,3 +51,20 @@ if grep -REn '(^|[^[:alnum:]_])(UserDefaults|JSONDecoder|JSONEncoder|JSONSeriali
 else
   test "$?" -eq 1
 fi
+
+# Inspect the compiler's transitive dependencies, including system headers.
+check_dependencies() {
+  local layer=$1 forbidden=$2 dependencies
+  dependencies=$(find "driver/src/$layer" -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 |
+    xargs "${CXX:-c++}" -std=c++20 -Idriver/src -isystem "${BREW:-/opt/homebrew}/include" -x c++ -M)
+  if grep -E "$forbidden" <<< "$dependencies"; then
+    echo "Forbidden transitive dependency in $layer" >&2
+    exit 1
+  else
+    test "$?" -eq 1
+  fi
+}
+
+outer='/(infrastructure/|presentation/|IOKit/|Security/|libusb[^/]*/|json-c/|sys/socket.h)'
+check_dependencies domain "$outer|/(features|application|dto)/"
+check_dependencies features "$outer"

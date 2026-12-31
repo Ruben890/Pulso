@@ -1,6 +1,10 @@
 #include "domain/dsu/protocol.hpp"
 #include <cassert>
 
+static_assert(dsu::Type::Version == dsu::Type{0x100000});
+static_assert(dsu::Type::Ports == dsu::Type{0x100001});
+static_assert(dsu::Type::Data == dsu::Type{0x100002});
+
 void dsuTests() {
   using namespace dsu;
   // Independent zlib CRC fixture, client ID 3.
