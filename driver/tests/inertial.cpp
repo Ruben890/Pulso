@@ -2,6 +2,38 @@
 #include <cassert>
 #include <limits>
 
+static_assert(inertial::Gesture::None == inertial::Gesture{0});
+static_assert(inertial::Gesture::Shake == inertial::Gesture{1});
+static_assert(inertial::Gesture::Forward == inertial::Gesture{2});
+static_assert(inertial::Gesture::Back == inertial::Gesture{3});
+static_assert(inertial::Gesture::Left == inertial::Gesture{4});
+static_assert(inertial::Gesture::Right == inertial::Gesture{5});
+static_assert(inertial::Gesture::Turn == inertial::Gesture{6});
+static_assert(inertial::Gesture::Pitch == inertial::Gesture{7});
+static_assert(inertial::Gesture::Roll == inertial::Gesture{8});
+static_assert(inertial::Gesture::Up == inertial::Gesture{9});
+static_assert(inertial::Gesture::Down == inertial::Gesture{10});
+static_assert(inertial::Gesture::Circle == inertial::Gesture{11});
+static_assert(inertial::Gesture::Oscillate == inertial::Gesture{12});
+static_assert(inertial::Gesture::Throw == inertial::Gesture{13});
+static_assert(inertial::Gesture::Alternate == inertial::Gesture{14});
+static_assert(inertial::Gesture::Center == inertial::Gesture{15});
+static_assert(inertial::Source::Stick == inertial::Source{0});
+static_assert(inertial::Source::Physical == inertial::Source{1});
+static_assert(inertial::Source::Hybrid == inertial::Source{2});
+static_assert(inertial::Source::Automatic == inertial::Source{3});
+static_assert(inertial::Plane::PitchYaw == inertial::Plane{0});
+static_assert(inertial::Plane::PitchRoll == inertial::Plane{1});
+static_assert(inertial::Plane::YawRoll == inertial::Plane{2});
+static_assert(inertial::TiltAxis::Automatic == inertial::TiltAxis{0});
+static_assert(inertial::TiltAxis::Pitch == inertial::TiltAxis{1});
+static_assert(inertial::TiltAxis::Yaw == inertial::TiltAxis{2});
+static_assert(inertial::TiltAxis::Roll == inertial::TiltAxis{3});
+static_assert(inertial::TiltAxis::PitchRoll == inertial::TiltAxis{4});
+static_assert(inertial::Rotation::Flat == inertial::Rotation{0});
+static_assert(inertial::Rotation::Right == inertial::Rotation{1});
+static_assert(inertial::Rotation::Left == inertial::Rotation{2});
+
 void inertialTests() {
   using namespace inertial;
   Engine engine;

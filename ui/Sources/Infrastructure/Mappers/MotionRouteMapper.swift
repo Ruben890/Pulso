@@ -1,3 +1,5 @@
+extension TiltAxis: Codable {}
+
 extension MotionMode: Codable {}
 
 extension RotationPlane: Codable {}

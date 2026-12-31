@@ -1,6 +1,12 @@
 #include "infrastructure/share/channel.hpp"
 #include <cassert>
 
+static_assert(share::Message::Hello == share::Message{1});
+static_assert(share::Message::Raw == share::Message{2});
+static_assert(share::Message::Input == share::Message{3});
+static_assert(share::Message::Output == share::Message{4});
+static_assert(share::Message::Input64 == share::Message{5});
+
 namespace share {
 void fragments() {
   int sockets[2];

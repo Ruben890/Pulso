@@ -1,8 +1,6 @@
 #pragma once
 #include "domain/model.hpp"
-#include "enum/access.hpp"
-#include "enum/message.hpp"
-#include "enum/read_result.hpp"
+#include "enum/wire.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <chrono>

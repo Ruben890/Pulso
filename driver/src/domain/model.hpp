@@ -17,7 +17,7 @@ struct ControllerIdentity {
 struct ControllerCapabilities {
   int buttons{}, axes{}, sticks{}, triggers{};
   bool hat{};
-  Evidence evidence{};
+  Evidence evidence = Evidence::Unknown;
 };
 
 struct ControllerCalibration {
@@ -62,8 +62,8 @@ struct Interface {
 struct ControllerDescriptor {
   ControllerIdentity identity;
   Interface port{};
-  Protocol protocol{};
-  ControllerConnectionState state{};
+  Protocol protocol = Protocol::Unknown;
+  ControllerConnectionState state = ControllerConnectionState::Unknown;
   bool approved{};
   ControllerConfiguration config;
   VirtualProfile profile = VirtualProfile::Automatic;

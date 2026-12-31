@@ -53,3 +53,10 @@
 - En todas las capas y funcionalidades, declara los enums en archivos dentro de `enum/`, también en
   herramientas y pruebas. Conserva el ámbito de los tipos anidados con extensiones o alias. Los catálogos
   de constantes sin casos van en `const/` y no deben ser enums de negocio.
+
+## Cohesión y contratos
+
+- Agrupa enums pequeños y constantes de una misma responsabilidad en sus carpetas correspondientes. Evita
+  crear un archivo por símbolo. Separa componentes cuando tengan consumidores o motivos de cambio distintos.
+- Asocia explícitamente cada enum con su representación externa. No uses la posición de declaración como
+  índice de un contrato. Prueba ambos sentidos de la conversión y conserva el orden de salida público.

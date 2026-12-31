@@ -3,7 +3,7 @@
 
 namespace inertial {
 struct GestureProfile {
-  Gesture kind{};
+  Gesture kind = Gesture::None;
   double duration = 0.45, intensity = 1, cycles = 3, cooldown = 0.1;
 };
 } // namespace inertial

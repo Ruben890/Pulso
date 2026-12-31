@@ -1,6 +1,5 @@
 #pragma once
-#include "../enum/controller_model.hpp"
-#include "../enum/link.hpp"
+#include "../enum/bluetooth.hpp"
 #include <string_view>
 
 namespace wireless {

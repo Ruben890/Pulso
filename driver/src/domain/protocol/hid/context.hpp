@@ -1,9 +1,16 @@
 #pragma once
-#include "model/globals.hpp"
 #include "model/layout.hpp"
 #include "model/short_item.hpp"
+#include <cstdint>
 #include <optional>
 #include <vector>
+
+namespace hid {
+struct Globals {
+  uint32_t page{}, width{}, count{}, id{};
+  int64_t minimum{}, maximum{}, physicalMin{}, physicalMax{};
+};
+} // namespace hid
 
 namespace hid::descriptor {
 struct Context {

@@ -4,13 +4,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, PulsoRadioState) {
-  PulsoRadioStateWaiting,
-  PulsoRadioStateOff,
-  PulsoRadioStateDenied,
-  PulsoRadioStateUnsupported,
-  PulsoRadioStateReady,
-  PulsoRadioStateSearching,
-  PulsoRadioStateFailed
+  PulsoRadioStateWaiting = 0,
+  PulsoRadioStateOff = 1,
+  PulsoRadioStateDenied = 2,
+  PulsoRadioStateUnsupported = 3,
+  PulsoRadioStateReady = 4,
+  PulsoRadioStateSearching = 5,
+  PulsoRadioStateFailed = 6
 };
 
 @interface PulsoCandidate : NSObject

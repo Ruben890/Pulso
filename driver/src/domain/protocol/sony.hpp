@@ -1,8 +1,7 @@
 #pragma once
 #include "adapter.hpp"
 #include "dualshock3.hpp"
-#include "enum/sony_family.hpp"
-#include "enum/sony_link.hpp"
+#include "enum/sony_device.hpp"
 #include <algorithm>
 
 namespace sony {

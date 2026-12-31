@@ -1,5 +1,9 @@
 import Foundation
 
+extension ShortcutTrigger: Codable {}
+
+extension ShortcutAction: Codable {}
+
 private struct ShortcutRuleDTO: Codable {
   let id: UUID
   let buttons: [Int]

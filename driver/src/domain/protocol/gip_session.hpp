@@ -1,6 +1,5 @@
 #pragma once
-#include "enum/gipusb_command.hpp"
-#include "enum/gipusb_stage.hpp"
+#include "enum/gip_session.hpp"
 #include "gip_identify.hpp"
 
 namespace gipusb {
