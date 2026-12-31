@@ -1,0 +1,17 @@
+enum ArtworkMessage: String, LocalizedMessage {
+  case autoSave = "ui.artwork.autoSave"
+  case changesAreSavedOnlyForThisController = "ui.artwork.changesAreSavedOnlyForThisController"
+  case colors = "ui.artwork.colors"
+  case connectToCustomize = "ui.artwork.connectToCustomize"
+  case customizeController = "ui.artwork.customizeController"
+  case grips = "ui.artwork.grips"
+  case imageText = "ui.artwork.imageText"
+  case imageUnavailable = "ui.artwork.imageUnavailable"
+  case importTheme = "ui.artwork.importTheme"
+  case invalidThemeSelectAPulsoJsonFile = "ui.artwork.invalidThemeSelectAPulsoJsonFile"
+  case restorePreviousDesign = "ui.artwork.restorePreviousDesign"
+  case shell = "ui.artwork.shell"
+  case testController = "ui.artwork.testController"
+  case testProfileUsbDisconnected = "ui.artwork.testProfileUsbDisconnected"
+  case themes = "ui.artwork.themes"
+}

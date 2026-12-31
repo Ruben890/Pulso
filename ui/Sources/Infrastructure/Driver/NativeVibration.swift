@@ -41,7 +41,7 @@ import GameController
     else { throw CancellationError() }
     defer { stop() }
     lock = open(
-      "/tmp/pulso-haptic-\(getuid())-\(registry)",
+      SystemTool.hapticLock(user: getuid(), registry: registry),
       O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_RDWR | O_NONBLOCK, 0o600)
     var info = stat()
     guard lock >= 0, fstat(lock, &info) == 0, info.st_uid == getuid(), info.st_nlink == 1,

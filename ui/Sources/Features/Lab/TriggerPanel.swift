@@ -9,11 +9,11 @@ struct TriggerPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
       HStack {
-        Text(localized("Sensibilidad de gatillos")).font(.title.bold())
+        Text(localized(LabMessage.triggerSensitivity)).font(.title.bold())
         HelpIcon(.triggers)
       }
       Text(
-        localized("Aprieta cada gatillo para comparar la lectura física y la respuesta propuesta.")
+        localized(LabMessage.pressEachTriggerToCompareThePhysical)
       )
       .foregroundStyle(.secondary)
       HStack(spacing: 16) {
@@ -24,14 +24,13 @@ struct TriggerPanel: View {
         }
       }
       Stepper(
-        localized(
-          "Compensación del izquierdo sobre el derecho · %ld %%", values.count == 7 ? values[6] : 0),
+        localized(LabMessage.leftToRightTriggerCompensation, values.count == 7 ? values[6] : 0),
         value: Binding(
           get: { values.count == 7 ? values[6] : 0 },
           set: { values = Array(values.prefix(6)) + [$0] }), in: 0...40)
       Text(
         localized(
-          "Usa 0 % si no hay cruce. Con el izquierdo a fondo, la compensación puede ignorar una presión suave del derecho."
+          LabMessage.use0IfThereIsNoInterference
         )
       ).font(.caption).foregroundStyle(.secondary)
       HStack {
@@ -41,20 +40,21 @@ struct TriggerPanel: View {
         if let failure = lab.failure {
           Text(failure).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
         } else if lab.active {
-          Label(localized("Prueba en curso"), systemImage: "waveform").foregroundStyle(.green)
+          Label(localized(LabMessage.testRunning), systemImage: SystemSymbol.waveform.rawValue)
+            .foregroundStyle(.green)
         } else if !lab.message.isEmpty {
           Text(lab.message).foregroundStyle(.secondary)
         }
       }
       if !hub.canEdit {
-        Text(localized("El perfil actual solo permite previsualizar los ajustes."))
+        Text(localized(LabMessage.theCurrentProfileOnlySupportsPreviews))
       }
       Notice()
       HStack {
-        Button(localized("Restaurar ambos")) { values = TriggerCurve.standard }
+        Button(localized(LabMessage.resetBoth)) { values = TriggerCurve.standard }
         Spacer()
-        Button(localized("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
-        Button(localized("Guardar en el perfil")) {
+        Button(localized(CommonMessage.cancel)) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(localized(LabMessage.saveToProfile)) {
           var settings = hub.settings
           settings.triggerCurve = values
           hub.save(settings)
@@ -76,13 +76,14 @@ private struct TriggerCard: View {
     let output = TriggerCurve.output(raw, index: index, values: values, left: left)
     GroupBox {
       VStack(alignment: .leading, spacing: 14) {
-        Text(index == 0 ? localized("Izquierdo") : localized("Derecho")).font(.headline)
+        Text(index == 0 ? localized(CommonMessage.leftSide) : localized(CommonMessage.rightSide))
+          .font(.headline)
         HStack(spacing: 4) {
           ForEach(TriggerPreset.allCases, id: \.self) { preset in
             Button {
               values.replaceSubrange(base...base + 2, with: preset.values)
             } label: {
-              Text(localized(preset.rawValue)).lineLimit(1).frame(maxWidth: .infinity)
+              Text(preset.title).lineLimit(1).frame(maxWidth: .infinity)
             }.controlSize(.small).foregroundStyle(
               Array(values[base...base + 2]) == preset.values ? Color.mint : .primary)
           }
@@ -104,13 +105,12 @@ private struct TriggerCard: View {
         }.frame(height: 90).padding(10).background(
           .quaternary, in: RoundedRectangle(cornerRadius: 10))
         Text(
-          localized(
-            "Entrada  %ld %%     →     Salida  %ld %%", raw * 100 / 1023, output * 100 / 1023)
+          localized(LabMessage.inputOutput, raw * 100 / 1023, output * 100 / 1023)
         )
         .monospacedDigit()
-        adjustment(localized("Zona muerta"), 0, 0...25)
-        adjustment(localized("Recorrido hasta el máximo"), 1, 35...100)
-        adjustment(localized("Sensibilidad"), 2, 0...200)
+        adjustment(localized(CommonMessage.deadZone), 0, 0...25)
+        adjustment(localized(LabMessage.travelToMaximum), 1, 35...100)
+        adjustment(localized(LabMessage.sensitivity), 2, 0...200)
       }.padding(10)
     }
   }

@@ -17,12 +17,12 @@ struct AngleImage: View {
     self.focus = focus
     let location = AppearanceStore(pad: pad, angle: angle)
     store = location
-    _theme = AppStorage(wrappedValue: location.data, location.prefix + "theme")
-    _shell = AppStorage(wrappedValue: location.shell, location.prefix + "shell")
-    _grip = AppStorage(wrappedValue: location.grip, location.prefix + "grip")
+    _theme = AppStorage(wrappedValue: location.data, location.prefix + ArtworkField.theme.rawValue)
+    _shell = AppStorage(wrappedValue: location.shell, location.prefix + ArtworkField.shell.rawValue)
+    _grip = AppStorage(wrappedValue: location.grip, location.prefix + ArtworkField.grip.rawValue)
     _glyph = AppStorage(
       wrappedValue: pad.defaultGlyph.rawValue,
-      location.prefix + "icon")
+      location.prefix + ArtworkField.icon.rawValue)
 
   }
 
@@ -67,15 +67,16 @@ struct AngleImage: View {
 
   func hint(_ selected: Glyph, _ hasImage: Bool) -> String {
     if !hasImage {
-      return localized("Vista de referencia · ") + selected.label
+      return localized(PreviewMessage.referenceViewText) + selected.label
     }
-    if angle == .side { return localized("Vista lateral") }
-    if angle == .back { return localized("Vista trasera") }
+    if angle == .side { return localized(PreviewMessage.sideView) }
+    if angle == .back { return localized(PreviewMessage.rearView) }
     let setup = selected.buttons
     if angle == .top && setup.count > 5 {
-      return setup[4].name + localized(" y ") + setup[5].name + localized(" · Botones superiores")
+      return setup[4].name + localized(PreviewMessage.andSeparatorText) + setup[5].name
+        + localized(PreviewMessage.shoulderButtons)
     }
     if setup.indices.contains(focus) { return setup[focus].name }
-    return localized("Vista frontal")
+    return localized(PreviewMessage.frontView)
   }
 }

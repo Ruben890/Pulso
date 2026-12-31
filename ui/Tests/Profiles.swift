@@ -18,14 +18,14 @@ func profileTests() throws {
     assertionFailure("Repeated targets")
   } catch CocoaError.fileReadCorruptFile {}
 
-  let data = try Data(contentsOf: URL(fileURLWithPath: "shared/fixtures/preferences.json"))
+  let data = try Data(contentsOf: URL(fileURLWithPath: FixturePath.sharedProfile))
   var profile = try JSONDecoder().decode(Settings.self, from: data)
   profile.assign(0, to: 0)
   precondition(profile.buttons == Array(0..<10) && profile.travel?[4] == 85)
 }
 
 func namedProfileTests() throws {
-  let legacy = try Data(contentsOf: URL(fileURLWithPath: "shared/fixtures/preferences.json"))
+  let legacy = try Data(contentsOf: URL(fileURLWithPath: FixturePath.sharedProfile))
   let doc = try JSONDecoder().decode(ProfileDocument.self, from: legacy)
   var book = doc.book
   precondition(book.entries.isEmpty)

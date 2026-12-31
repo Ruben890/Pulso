@@ -7,10 +7,10 @@ final class BatteryService: NSObject, @preconcurrency CBCentralManagerDelegate,
   @preconcurrency CBPeripheralDelegate
 {
   var onLevel: ((Int) -> Void)?
-  private let service = CBUUID(string: "180F")
-  private let level = CBUUID(string: "2A19")
-  private let identity = CBUUID(string: "180A")
-  private let serial = CBUUID(string: "2A25")
+  private let service = CBUUID(string: BluetoothIdentifier.battery)
+  private let level = CBUUID(string: BluetoothIdentifier.level)
+  private let identity = CBUUID(string: BluetoothIdentifier.device)
+  private let serial = CBUUID(string: BluetoothIdentifier.serial)
   private var central: CBCentralManager?
   private var candidates = [CBPeripheral]()
   private var current: CBPeripheral?

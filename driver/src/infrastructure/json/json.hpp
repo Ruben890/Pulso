@@ -1,4 +1,5 @@
 #pragma once
+#include "const/format.hpp"
 #include <json-c/json.h>
 #include <memory>
 #include <string>
@@ -28,7 +29,7 @@ inline std::string hexBytes(const unsigned char *p, int n) {
   std::string s;
   while (n-- > 0) {
     char b[3];
-    snprintf(b, sizeof b, "%02x", *p++);
+    snprintf(b, sizeof b, jsonFormat::hexByte, *p++);
     s += b;
   }
   return s;

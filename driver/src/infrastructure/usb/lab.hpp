@@ -1,4 +1,5 @@
 #pragma once
+#include "const/output.hpp"
 #include "domain/model.hpp"
 #include "domain/motion.hpp"
 #include <chrono>
@@ -30,7 +31,7 @@ public:
     emit(output);
     std::cout << ' ' << int(raw.hat) << ' ' << raw.triggers[0] << ' ' << raw.triggers[1];
     if (sensors || (raw.buttons | output.buttons) >> 16)
-      std::cout << " 2 " << (raw.buttons >> 16) << ' ' << (output.buttons >> 16);
+      std::cout << sessionText::extendedButtons << (raw.buttons >> 16) << ' ' << (output.buttons >> 16);
     if (sensors) {
       for (auto value : sensors->milliDegrees)
         std::cout << ' ' << value;

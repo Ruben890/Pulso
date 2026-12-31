@@ -7,17 +7,16 @@ struct Launcher: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         HStack {
-          Text(localized("Control por aplicación")).font(.title.bold())
+          Text(localized(CommonMessage.perAppControl)).font(.title.bold())
           HelpIcon(.launcher)
         }
         if hub.temporaryActive {
           AppList(apps: hub.apps)
-          Button(localized("Abrir sin añadir…")) { hub.apps.choose(save: false) }
+          Button(localized(LauncherMessage.openWithoutAdding)) { hub.apps.choose(save: false) }
             .disabled(hub.saving)
         } else {
           Text(
-            localized(
-              "Activa Control por aplicación en Ajustes cuando el HID virtual esté detenido."))
+            localized(LauncherMessage.turnOnPerAppControlInSettings))
         }
       }.padding(24)
     }.frame(minWidth: 550, minHeight: 390)

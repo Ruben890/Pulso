@@ -1,4 +1,8 @@
 #include "session.hpp"
+#include "../../../shared/const/environment.hpp"
+#include "const/errors.hpp"
+#include "const/output.hpp"
+#include "const/receiver.hpp"
 #include "context.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_controls.hpp"
@@ -15,6 +19,7 @@
 #include "interrupt.hpp"
 #include "lab.hpp"
 #include "output.hpp"
+#include "receiver_actions.hpp"
 #include "share_watchdog.hpp"
 
 #include <charconv>
@@ -24,7 +29,7 @@
 
 namespace {
 pid_t authorizedWriter() {
-  auto value = std::getenv("PULSO_RUMBLE_PID");
+  auto value = std::getenv(pulso::env::rumblePid);
   if (!value)
     return 0;
   std::string_view text(value);
@@ -83,11 +88,11 @@ struct Session {
     if (!config)
       check(libusb_set_configuration(h, i.config));
     else if (config != i.config)
-      throw std::runtime_error("Other configuration active");
+      throw std::runtime_error(pulso::usbErrors::otherConfigurationActive);
     int active = libusb_kernel_driver_active(h, i.number);
     check(active);
     if (active == 1)
-      throw std::runtime_error("Native driver active");
+      throw std::runtime_error(pulso::usbErrors::nativeDriverActive);
     check(libusb_claim_interface(h, i.number));
     lease->claimed = i.number;
   }
@@ -108,30 +113,30 @@ void run(Device &v, Mode mode, std::stop_token stop) {
       (v.d.approved || v.d.state == ControllerConnectionState::Managed) && observeShared(v, mode))
     return;
   if (v.d.profile == VirtualProfile::MonitorOnly && mode != Mode::Capture)
-    throw std::runtime_error("Passive capture only");
+    throw std::runtime_error(pulso::usbErrors::passiveCaptureOnly);
   if (!v.d.approved)
-    throw std::runtime_error("USB access blocked: native, unknown or disabled profile");
+    throw std::runtime_error(pulso::usbErrors::usbAccessBlockedNativeUnknownOrDisabled);
   auto i = v.d.port;
   auto a = probe(i);
   if (!a || a->kind() != v.d.protocol)
-    throw std::runtime_error("Protocol mismatch");
+    throw std::runtime_error(pulso::usbErrors::protocolMismatch);
   if (mode == Mode::Serve) {
     requireVirtualHid();
     if (selectHidRoute(v.d, v.d.profile, true) != HidRoute::Generic)
-      throw std::runtime_error("Virtual publication unavailable or already active");
+      throw std::runtime_error(pulso::usbErrors::virtualPublicationUnavailableOrAlreadyActive);
   }
   if (mode == Mode::Share) {
     int fd = share::join(libusb_get_session_data(v.usb));
     if (fd >= 0) {
       close(fd);
-      std::cout.put(std::getenv("PULSO_LAUNCH_PIPE") ? 2 : 1).flush();
+      std::cout.put(std::getenv(pulso::env::launchPipe) ? 2 : 1).flush();
       return;
     }
   }
-  const auto expected = std::getenv("PULSO_USB_SESSION");
-  const bool supervised = mode == Mode::Share && expected && std::getenv("PULSO_LAUNCH_PIPE");
+  const auto expected = std::getenv(pulso::env::usbSession);
+  const bool supervised = mode == Mode::Share && expected && std::getenv(pulso::env::launchPipe);
   if (supervised && std::to_string(libusb_get_session_data(v.usb)) != expected)
-    throw std::runtime_error("USB session changed before launch");
+    throw std::runtime_error(pulso::usbErrors::usbSessionChangedBeforeLaunch);
   usb::ShareWatchdog watchdog(supervised);
   Session session;
   gipusb::Engine engine;
@@ -171,16 +176,17 @@ void run(Device &v, Mode mode, std::stop_token stop) {
             effect(command);
           },
           mode == Mode::Share ? authorizedWriter() : 0,
-          mode == Mode::Share && std::getenv("PULSO_LAUNCH_PIPE") ? STDIN_FILENO : -1, mode == Mode::Share);
+          mode == Mode::Share && std::getenv(pulso::env::launchPipe) ? STDIN_FILENO : -1,
+          mode == Mode::Share);
     } catch (...) {
       if (mode == Mode::Share)
         throw;
     }
   }
   Publisher publisher;
-  const auto output = std::getenv("PULSO_GIP_HID_OUTPUT");
+  const auto output = std::getenv(pulso::env::hidOutput);
   const bool vibration = mode == Mode::Serve && useGip && i.out && output &&
-                         std::string_view(output) == "1" && v.d.identity.vid == 0x20d6 &&
+                         std::string_view(output) == pulso::env::enabled && v.d.identity.vid == 0x20d6 &&
                          v.d.identity.pid == 0x200c;
   PreferenceReload reload;
   if (useGip && (mode == Mode::Serve || mode == Mode::Lab || mode == Mode::Share))
@@ -207,12 +213,12 @@ void run(Device &v, Mode mode, std::stop_token stop) {
   if (mode == Mode::Share)
     std::cout.put(1).flush();
   if (mode == Mode::Initialize) {
-    std::cout << "Initialization transferred\n";
+    std::cout << sessionText::initialized;
     return;
   }
   auto control = [&](const ControllerOutputReport &report) {
     if (!report.data.empty() && (!queue || !queue->push(report.data, Kind::Control)))
-      throw std::runtime_error("USB output unavailable or saturated");
+      throw std::runtime_error(pulso::usbErrors::usbOutputUnavailableOrSaturated);
   };
   bool sampling = mode == Mode::Center || mode == Mode::Circle;
   auto until = std::chrono::steady_clock::now() + std::chrono::seconds(mode == Mode::Circle ? 8 : 5);
@@ -224,7 +230,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     if (stop.stop_requested() || (mode == Mode::Share && server->expired()))
       return;
     if (queue && !queue->healthy())
-      throw std::runtime_error("USB writer failed");
+      throw std::runtime_error(pulso::usbErrors::usbWriterFailed);
     int n = 0;
     int r = input.read(n, stop);
     watchdog.tick();
@@ -290,7 +296,7 @@ void run(Device &v, Mode mode, std::stop_token stop) {
     if (sampling) {
       for (auto x : s->axes)
         std::cout << x << " ";
-      std::cout << "\n";
+      std::cout << '\n';
       if (++packets == 500 && mode == Mode::Center)
         return;
       continue;
@@ -319,22 +325,22 @@ void run(Device &v, Mode mode, std::stop_token stop) {
         server->publish({b.data(), size_t(n)}, &*s);
       continue;
     }
-    std::cout << "buttons=" << s->buttons << " hat=" << int(s->hat) << " axes=";
+    std::cout << sessionText::buttons << s->buttons << sessionText::hat << int(s->hat) << sessionText::axes;
     for (auto x : s->axes)
       std::cout << x << " ";
-    std::cout << "triggers=" << s->triggers[0] << "," << s->triggers[1] << std::endl;
+    std::cout << sessionText::triggers << s->triggers[0] << "," << s->triggers[1] << std::endl;
     if (mode == Mode::Test)
       return;
   }
   if (mode == Mode::Center || (mode == Mode::Circle && packets >= 30))
     return;
-  throw std::runtime_error("No valid input in 5 seconds");
+  throw std::runtime_error(pulso::usbErrors::noValidInputIn5Seconds);
 }
 
 void usbPulse(Device &device, const std::string &registry, const haptics::Effect &effect) {
   const auto caps = haptics::usbCapabilities(device.d);
   if (!effect.valid(caps) || std::to_string(libusb_get_session_data(device.usb)) != registry)
-    throw std::runtime_error("Unsupported or stale USB session");
+    throw std::runtime_error(pulso::usbErrors::unsupportedOrStaleUsbSession);
   haptics::Session lock(registry);
   Session session;
   auto port = device.d.port;
@@ -353,7 +359,7 @@ void usbPulse(Device &device, const std::string &registry, const haptics::Effect
       if (!haptics::Session::wait(0))
         return;
       if (std::chrono::steady_clock::now() >= until)
-        throw std::runtime_error("No GIP input");
+        throw std::runtime_error(pulso::usbErrors::noGipInput);
       int bytes{};
       int result = input.read(bytes, {});
       if (result == LIBUSB_ERROR_TIMEOUT)
@@ -387,7 +393,7 @@ void usbPulse(Device &device, const std::string &registry, const haptics::Effect
   } motor{session, engine, port.out, gipMode, caps};
 
   if (!haptics::play(motor, effect, haptics::Session::wait))
-    throw std::runtime_error("USB pulse rejected");
+    throw std::runtime_error(pulso::usbErrors::usbPulseRejected);
 }
 
 void receiverLab(Device &device, unsigned slot, const std::string &connection, ReceiverAction action) {
@@ -396,10 +402,10 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
       device.d.state != ControllerConnectionState::Unknown || device.d.protocol != Protocol::Unknown ||
       !libusb_get_session_data(device.usb) ||
       std::to_string(libusb_get_session_data(device.usb)) != connection)
-    throw std::runtime_error("Receiver unavailable");
+    throw std::runtime_error(pulso::usbErrors::receiverUnavailable);
   const auto port = device.receiverPorts[slot];
   if (xboxreceiver::slot(device.d.identity, port) != slot)
-    throw std::runtime_error("Receiver interface mismatch");
+    throw std::runtime_error(pulso::usbErrors::receiverInterfaceMismatch);
   auto selected = device;
   selected.d.port = port;
   Session session;
@@ -408,14 +414,16 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
   std::array<uint8_t, 32> buffer{};
   InterruptInput input(session.lease->h, port.in, buffer, session.events, {}, session.lease);
   auto identity = device.d.identity;
-  identity.serial = "receiver-" + (identity.serial.empty() ? identity.id : identity.serial) + "-slot-" +
-                    std::to_string(slot + 1);
+  identity.serial = receiverText::serialPrefix + (identity.serial.empty() ? identity.id : identity.serial) +
+                    receiverText::slotSeparator + std::to_string(slot + 1);
   ControllerConfiguration profile;
   loadPreferences(identity, profile);
   PreferenceReload reload;
   if (action == ReceiverAction::Observe)
     reload.start(identity, profile);
   Slot player;
+  const receiver::Log log{slot + 1};
+  const receiver::Control control{action, slot, log, session, port.out, send};
   LabStream stream;
   send(inquiry);
   const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -426,52 +434,31 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
     if (status == LIBUSB_ERROR_TIMEOUT)
       continue;
     check(status);
-    switch (player.consume({buffer.data(), size_t(length)})) {
-    case Slot::Event::Connected:
-      std::cerr << "Receiver slot " << slot + 1 << " connected\n";
-      break;
-    case Slot::Event::RequestCapabilities:
-      if (player.battery)
-        std::cerr << "Receiver slot " << slot + 1 << " battery " << *player.battery << "%\n";
-      if (action == ReceiverAction::Identify) {
-        auto command = player.led(slot);
-        if (!command)
-          throw std::runtime_error("LED unavailable");
-        send(*command);
-        return;
-      }
-      send(capabilities);
-      break;
-    case Slot::Event::Battery:
-      std::cerr << "Receiver slot " << slot + 1 << " battery " << *player.battery << "%\n";
-      break;
-    case Slot::Event::Capabilities:
-      if (action == ReceiverAction::Pulse) {
-        auto start =
-            player.motors(haptics::scale(25, profile.motorPower), haptics::scale(20, profile.motorPower));
-        auto stop = player.motors(0, 0);
-        if (!start || !stop || !profile.motorPower)
-          throw std::runtime_error("Receiver rumble unavailable");
-        auto result = session.output(port.out, *start, 100);
-        if (!result)
-          std::this_thread::sleep_for(std::chrono::milliseconds(150));
-        send(*stop);
-        check(result);
-        return;
-      }
-      std::cerr << "Receiver slot " << slot + 1 << " rumble " << player.rumble << "\n";
-      break;
-    case Slot::Event::Input:
+    const auto event = player.consume({buffer.data(), size_t(length)});
+    if (event == Slot::Event::Input) {
       received = true;
       if (action == ReceiverAction::Observe) {
         reload.apply(profile);
         stream.send(player.state, calibrated(player.state, profile));
       }
+      continue;
+    }
+    switch (event) {
+    case Slot::Event::Connected:
+      log.connected();
+      break;
+    case Slot::Event::RequestCapabilities:
+    case Slot::Event::Capabilities:
+      if (control.handle(event, player, profile.motorPower))
+        return;
+      break;
+    case Slot::Event::Battery:
+      log.battery(player);
       break;
     case Slot::Event::Disconnected:
-      std::cerr << "Receiver slot " << slot + 1 << " disconnected\n";
+      log.disconnected();
       if (action != ReceiverAction::Observe)
-        throw std::runtime_error("Player disconnected");
+        throw std::runtime_error(pulso::usbErrors::playerDisconnected);
       stream.send({}, {});
       break;
     default:
@@ -479,5 +466,5 @@ void receiverLab(Device &device, unsigned slot, const std::string &connection, R
     }
   }
   if (!received || action != ReceiverAction::Observe)
-    throw std::runtime_error("No receiver response");
+    throw std::runtime_error(pulso::usbErrors::noReceiverResponse);
 }

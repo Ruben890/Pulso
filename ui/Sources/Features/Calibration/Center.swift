@@ -1,7 +1,5 @@
 import Foundation
 
-enum CenterFailure: Error { case insufficient, unstable }
-
 extension Settings {
   mutating func center(_ data: Data) throws {
     let samples = String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap(

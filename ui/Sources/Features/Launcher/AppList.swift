@@ -10,7 +10,8 @@ struct AppList: View {
     running = Set(
       NSWorkspace.shared.runningApplications.compactMap { app -> URL? in
         guard app.activationPolicy == .regular, let url = app.bundleURL,
-          app.bundleIdentifier != Bundle.main.bundleIdentifier, url.pathExtension == "app"
+          app.bundleIdentifier != Bundle.main.bundleIdentifier,
+          url.pathExtension == DriverCommand.appExtension
         else { return nil }
         return url
       }
@@ -22,12 +23,12 @@ struct AppList: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text(localized("Aplicaciones")).font(.title2.bold())
+        Text(localized(LauncherMessage.applications)).font(.title2.bold())
         Spacer()
-        Menu(localized("Añadir aplicación")) {
-          Button(localized("Buscar en el Mac…")) { apps.choose(save: true) }
-          Section(localized("Aplicaciones abiertas")) {
-            if running.isEmpty { Text(localized("Sin aplicaciones disponibles")) }
+        Menu(localized(LauncherMessage.addApplication)) {
+          Button(localized(LauncherMessage.browseThisMac)) { apps.choose(save: true) }
+          Section(localized(LauncherMessage.runningApplications)) {
+            if running.isEmpty { Text(localized(LauncherMessage.noApplicationsAvailable)) }
             ForEach(running, id: \.self) { url in
               Button(url.deletingPathExtension().lastPathComponent) { apps.add(url) }
                 .disabled(apps.favorites.contains(url.path))
@@ -36,22 +37,25 @@ struct AppList: View {
         }.fixedSize()
       }
       HStack(spacing: 5) {
-        Image(systemName: hub.temporaryActive ? "checkmark.circle.fill" : "pause.circle")
-          .foregroundStyle(hub.temporaryActive ? Color.green : .secondary)
+        Image(
+          systemName: hub.temporaryActive
+            ? SystemSymbol.checkmarkCircleFill.rawValue : SystemSymbol.pauseCircle.rawValue
+        )
+        .foregroundStyle(hub.temporaryActive ? Color.green : .secondary)
         Text(
           hub.temporaryActive
-            ? localized("Control por aplicación activo")
-            : localized("Control por aplicación desactivado")
+            ? localized(LauncherMessage.perAppControlEnabled)
+            : localized(LauncherMessage.perAppControlDisabled)
         ).fontWeight(.medium)
         HelpIcon(.launcher)
       }
       Text(
         hub.temporaryActive
-          ? localized("Abre las apps compatibles desde Pulso para usar los perfiles de tus mandos.")
-          : localized("Actívalo en Ajustes para abrir apps con tus perfiles.")
+          ? localized(LauncherMessage.openCompatibleAppsFromPulsoToUse)
+          : localized(LauncherMessage.turnItOnInSettingsToOpen)
       ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       if JoyConGrouping.available(hub.detected) {
-        Toggle(localized("Combinar Joy-Con al abrir juegos SDL compatibles"), isOn: $combine)
+        Toggle(localized(LauncherMessage.pairJoyConWhenOpeningCompatibleSdl), isOn: $combine)
           .disabled(!hub.temporaryActive)
       }
       ForEach(apps.favorites, id: \.self) { path in
@@ -62,15 +66,17 @@ struct AppList: View {
             width: 28, height: 28)
           Text(url.deletingPathExtension().lastPathComponent).help(path)
           Spacer()
-          Button(active ? localized("Comprobar") : localized("Abrir con Pulso")) {
+          Button(
+            active ? localized(LauncherMessage.check) : localized(LauncherMessage.openWithPulso)
+          ) {
             apps.launch(url)
           }
           .disabled(!hub.temporaryActive)
           Button {
             apps.favorites.removeAll { $0 == path }
           } label: {
-            Image(systemName: "minus.circle")
-          }.help(localized("Quitar de Inicio"))
+            Image(systemName: SystemSymbol.minusCircle.rawValue)
+          }.help(localized(LauncherMessage.removeFromHome))
         }
       }
       if !apps.message.isEmpty { Text(apps.message).textSelection(.enabled) }

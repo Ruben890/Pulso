@@ -1,3 +1,6 @@
+#include "../../../shared/const/hid_properties.hpp"
+#include "const/errors.hpp"
+#include "const/output.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
 #include "domain/protocol/sony.hpp"
 #include "native.hpp"
@@ -20,7 +23,7 @@ void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uin
     return;
   auto &r = *static_cast<Reader *>(ctx);
   r.received = true;
-  std::cout << "report=" << id << " " << hexBytes(bytes, size) << std::endl;
+  std::cout << monitorText::report << id << " " << hexBytes(bytes, size) << std::endl;
   if (r.model != sony::Family::Other) {
     std::span<const uint8_t> raw(bytes, size_t(size));
     std::array<uint8_t, 78> prefixed{};
@@ -31,13 +34,14 @@ void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uin
     }
     if (auto reading = sony::decode(r.model, r.link, raw); reading && reading->extended) {
       for (size_t i = 0; i < 3; ++i)
-        std::cout << "axis=" << i << " gyroRaw=" << reading->gyro[i]
-                  << " accelerationRaw=" << reading->acceleration[i] << '\n';
+        std::cout << monitorText::axis << i << monitorText::gyro << reading->gyro[i]
+                  << monitorText::acceleration << reading->acceleration[i] << '\n';
       for (auto touch : reading->contacts)
         if (touch.active)
-          std::cout << "touch=" << unsigned(touch.id) << " x=" << touch.x << " y=" << touch.y << '\n';
+          std::cout << monitorText::touch << unsigned(touch.id) << monitorText::x << touch.x << monitorText::y
+                    << touch.y << '\n';
       if (reading->battery)
-        std::cout << "batteryEstimate=" << *reading->battery << '\n';
+        std::cout << monitorText::battery << *reading->battery << '\n';
     }
   }
   if (r.layout && r.layout->bits[id]) {
@@ -55,11 +59,13 @@ void input(void *ctx, IOReturn result, void *, IOHIDReportType, uint32_t id, uin
         if (field.id != id)
           continue;
         if (auto value = field.read(data))
-          std::cout << "usage=" << field.usage << " value=" << *value << "\n";
+          std::cout << monitorText::usage << field.usage << monitorText::value << *value << '\n';
       }
       for (const auto &array : r.layout->arrays)
         if (array.first.id == id)
-          array.visit(data, [](uint32_t usage) { std::cout << "usage=" << usage << " selected\n"; });
+          array.visit(data, [](uint32_t usage) {
+            std::cout << monitorText::usage << usage << monitorText::selected;
+          });
       std::cout.flush();
     }
   }
@@ -78,14 +84,14 @@ void removed(void *, IOReturn, void *) { CFRunLoopStop(CFRunLoopGetCurrent()); }
 void observe(IOHIDDeviceRef d, bool once, int vid, int pid, bool bluetooth) {
   Reader reader{false, once, sony::family(vid, pid), bluetooth ? sony::Link::Bluetooth : sony::Link::USB,
                 false, {}};
-  auto descriptor = IOHIDDeviceGetProperty(d, CFSTR("ReportDescriptor"));
+  auto descriptor = IOHIDDeviceGetProperty(d, hidProperty::descriptor);
   if (descriptor && CFGetTypeID(descriptor) == CFDataGetTypeID()) {
     auto data = static_cast<CFDataRef>(descriptor);
     reader.layout = hid::parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   }
   Bytes buffer(65536);
   if (IOHIDDeviceOpen(d, 0))
-    throw std::runtime_error("HID open failed: check access or busy device");
+    throw std::runtime_error(pulso::hidErrors::hidOpenFailedCheckAccessOrBusy);
   auto loop = CFRunLoopGetCurrent();
   IOHIDDeviceRegisterInputReportCallback(d, buffer.data(), buffer.size(), input, &reader);
   IOHIDDeviceRegisterRemovalCallback(d, removed, nullptr);
@@ -97,7 +103,7 @@ void observe(IOHIDDeviceRef d, bool once, int vid, int pid, bool bluetooth) {
   IOHIDDeviceUnscheduleFromRunLoop(d, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(d, 0);
   if (reader.failed)
-    throw std::runtime_error("HID monitor error");
+    throw std::runtime_error(pulso::hidErrors::hidMonitorError);
   if (!reader.received)
-    throw std::runtime_error("No native HID input observed");
+    throw std::runtime_error(pulso::hidErrors::noNativeHidInputObserved);
 }

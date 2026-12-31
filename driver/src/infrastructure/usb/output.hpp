@@ -1,4 +1,5 @@
 #pragma once
+#include "enum/output_kind.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -15,7 +16,7 @@
 namespace usb {
 class Output {
 public:
-  enum class Kind { Control, Effect, Stop };
+  using Kind = OutputKind;
   using Writer = std::function<int(std::span<uint8_t>)>;
 
 private:

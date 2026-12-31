@@ -3,6 +3,7 @@ PULSO_SDL_HASH = d76174bf0c91605162098f5481bd23b37aad25c9c8d94aa85baa64ebce65d39
 PULSO_SDL_SOURCE = build/sdl-$(PULSO_SDL_REV)
 PULSO_SDL_LIBRARY = build/sdl-out/libSDL3.dylib
 PULSO_SDL = driver/compatibility/sdl
+PULSO_SDL_TESTS = driver/tests/compatibility/sdl
 
 $(PULSO_SDL_SOURCE).tar.gz: | build
 	curl -fsSL https://codeload.github.com/libsdl-org/SDL/tar.gz/$(PULSO_SDL_REV) -o $@.part
@@ -18,7 +19,7 @@ $(PULSO_SDL_SOURCE)/.configured: $(PULSO_SDL_SOURCE).tar.gz $(PULSO_SDL)/pulso.p
 	cmake -S $(PULSO_SDL_SOURCE) -B build/sdl-out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DPULSO_ROOT="$(CURDIR)"
 	touch $@
 
-$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(PULSO_SDL)/live.hpp $(PULSO_SDL)/stick_motion.hpp $(PULSO_SDL)/pulso_motion_state.h $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/nintendo_motion.cpp $(PULSO_SDL)/nintendo_motion.h driver/src/domain/configuration.cpp driver/src/domain/model.hpp
+$(PULSO_SDL_LIBRARY): $(PULSO_SDL_SOURCE)/.configured $(wildcard $(PULSO_SDL)/const/*.hpp $(PULSO_SDL)/dto/*.hpp $(PULSO_SDL)/enum/*.hpp) driver/shared/const/environment.hpp $(PULSO_SDL)/live.hpp $(PULSO_SDL)/stick_motion.hpp $(PULSO_SDL)/pulso_motion_state.h $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/nintendo_motion.cpp $(PULSO_SDL)/nintendo_motion.h driver/src/domain/configuration.cpp driver/src/domain/model.hpp $(wildcard driver/src/domain/enum/*.hpp)
 	cmake --build build/sdl-out --target SDL3-shared --parallel 5
 	touch -h $@
 
@@ -27,17 +28,17 @@ bluetooth-games: $(PULSO_SDL_LIBRARY)
 
 .PHONY: bluetooth-game-test
 bluetooth-game-test: | build
-	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/bluetooth.cpp $(PULSO_SDL)/test.cpp driver/src/domain/configuration.cpp -o build/bluetooth-game-test
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/bluetooth.cpp -I$(PULSO_SDL) $(PULSO_SDL_TESTS)/test.cpp driver/src/domain/configuration.cpp -o build/bluetooth-game-test
 	build/bluetooth-game-test
 
-build/pulso-haptics: $(PULSO_SDL)/haptics.cpp $(PULSO_SDL)/motor.hpp $(PULSO_SDL_LIBRARY) driver/src/domain/haptics.hpp driver/src/features/haptics/play.hpp driver/src/infrastructure/hid/haptic_session.hpp
+build/pulso-haptics: $(PULSO_SDL)/haptics.cpp $(PULSO_SDL)/const/sdlHint.hpp $(PULSO_SDL)/motor.hpp $(PULSO_SDL_LIBRARY) driver/src/domain/haptics.hpp driver/src/features/haptics/play.hpp driver/src/infrastructure/hid/haptic_session.hpp
 	$(CXX) $(CXXFLAGS) -I$(PULSO_SDL_SOURCE)/include $< $(PULSO_SDL_LIBRARY) -Wl,-headerpad_max_install_names -o $@
 	install_name_tool -change @rpath/libSDL3.0.dylib @executable_path/../Frameworks/PulsoSDL3.dylib $@
 	codesign --force --sign - $@
 
 .PHONY: nintendo-motion-test
 nintendo-motion-test: $(PULSO_SDL_LIBRARY)
-	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/nintendo_motion.cpp $(PULSO_SDL)/nintendo_test.cpp -o build/nintendo-profile-test
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all $(PULSO_SDL)/nintendo_motion.cpp -I$(PULSO_SDL) $(PULSO_SDL_TESTS)/nintendo_test.cpp -o build/nintendo-profile-test
 	build/nintendo-profile-test
 	$(CXX) $(CXXFLAGS) -I$(PULSO_SDL_SOURCE)/include driver/tests/virtual/nintendo_sensor.cpp -Lbuild/sdl-out -lSDL3 -Wl,-rpath,@executable_path/sdl-out -o build/nintendo-sensor-test
 	build/nintendo-sensor-test

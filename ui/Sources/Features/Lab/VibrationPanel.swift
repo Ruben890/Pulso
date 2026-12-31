@@ -8,7 +8,7 @@ struct VibrationPanel: View {
   @State var draft: Settings
   @State var pattern: VibrationPattern
   @State private var capabilities: Int?
-  @State private var cancel: FileHandle?
+  @State private var cancel: VibrationSession?
   @State private var sonyOutput = false
   @State private var native: NativeVibration?
   @State private var playback: Task<Void, Never>?
@@ -22,20 +22,22 @@ struct VibrationPanel: View {
   }
   private var tool: URL {
     Bridge.bin.appendingPathComponent(
-      direct || sonyOutput || pad.usbMotors != nil ? "controllerctl" : "pulso-haptics")
+      direct || sonyOutput || pad.usbMotors != nil
+        ? DriverCommand.executable : DriverCommand.haptics)
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading, spacing: 4) {
-          Text(localized("Vibración")).font(.title.bold())
-          Text(pad.title + " · " + (hub.profiles.activeName ?? localized("Principal"))).lineLimit(2)
+          Text(localized(LabMessage.vibration)).font(.title.bold())
+          Text(pad.title + " · " + (hub.profiles.activeName ?? localized(CommonMessage.primary)))
+            .lineLimit(2)
             .foregroundStyle(.secondary)
         }
         Spacer()
         Toggle(
-          localized("Vibración"),
+          localized(LabMessage.vibration),
           isOn: Binding(
             get: { draft.vibrationEnabled ?? true },
             set: {
@@ -43,26 +45,26 @@ struct VibrationPanel: View {
               stop()
             })
         ).labelsHidden().toggleStyle(.switch)
-          .accessibilityLabel(localized("Vibración"))
+          .accessibilityLabel(localized(LabMessage.vibration))
           .disabled(capabilities.map { $0 & 1 == 0 } ?? true)
       }
       if let caps = capabilities {
         if caps & 1 == 0 {
-          Text(localized("Vibración no disponible"))
+          Text(localized(LabMessage.vibrationUnavailable))
         } else {
           editor(caps)
           if draft.motorPower == 0 {
-            Text(localized("Vibración desactivada en el perfil activo.")).foregroundStyle(
+            Text(localized(LabMessage.vibrationIsDisabledInTheActiveProfile)).foregroundStyle(
               .secondary)
           } else if pad.usbMotors != nil && (lab.active || lab.starting) {
             HStack {
-              Text(localized("Detén la lectura para probar la vibración USB."))
-              Button(localized("Detener lectura")) { lab.stop() }
+              Text(localized(LabMessage.stopInputCaptureToTestUsbVibration))
+              Button(localized(LabMessage.stopInputCapture)) { lab.stop() }
             }
           } else if playing {
-            Button(localized("Detener")) { stop() }.buttonStyle(.borderedProminent)
+            Button(localized(CommonMessage.stop)) { stop() }.buttonStyle(.borderedProminent)
           } else {
-            Button(localized("Probar vibración")) { play(caps) }
+            Button(localized(LabMessage.testVibration)) { play(caps) }
               .disabled(!pattern.levels(draft, capabilities: caps).contains(where: { $0 > 0 }))
           }
         }
@@ -70,22 +72,22 @@ struct VibrationPanel: View {
         ProgressView().controlSize(.small)
       }
       if failed {
-        Text(localized("El mando no aceptó la prueba de vibración.")).foregroundStyle(.orange)
+        Text(localized(LabMessage.theControllerDidNotAcceptTheVibration)).foregroundStyle(.orange)
       }
       Notice()
       Divider()
       HStack {
-        Button(localized("Restaurar")) {
+        Button(localized(CommonMessage.restore)) {
           pattern = VibrationPattern()
           draft.vibrationEnabled = true
           draft.vibrationStrength = 100
         }.disabled(playing || capabilities.map { $0 & 1 == 0 } ?? true)
         Spacer()
-        Button(localized("Cancelar")) {
+        Button(localized(CommonMessage.cancel)) {
           stop()
           dismiss()
         }.keyboardShortcut(.cancelAction)
-        Button(localized("Guardar en el perfil")) {
+        Button(localized(LabMessage.saveToProfile)) {
           var next = hub.settings
           next.vibrationPattern = pattern
           next.vibrationEnabled = draft.vibrationEnabled
@@ -107,17 +109,18 @@ struct VibrationPanel: View {
   private func editor(_ caps: Int) -> some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text(localized("Potencia")).font(.headline)
+        Text(localized(LabMessage.strength)).font(.headline)
         Slider(
           value: Binding(
             get: { Double(draft.vibrationStrength ?? 100) },
             set: { draft.vibrationStrength = Int($0) }), in: 1...100, step: 1
         )
-        .accessibilityLabel(localized("Potencia"))
-        .accessibilityValue("\(draft.vibrationStrength ?? 100)%")
-        Text("\(draft.vibrationStrength ?? 100)%").monospacedDigit().frame(width: 45)
+        .accessibilityLabel(localized(LabMessage.strength))
+        .accessibilityValue(DisplayFormat.percent(draft.vibrationStrength ?? 100))
+        Text(DisplayFormat.percent(draft.vibrationStrength ?? 100)).monospacedDigit().frame(
+          width: 45)
       }
-      Text(localized("Patrón de prueba")).font(.headline)
+      Text(localized(LabMessage.testPattern)).font(.headline)
       HStack {
         ForEach(VibrationPreset.allCases, id: \.self) { preset in
           let option = preset.pattern
@@ -126,7 +129,8 @@ struct VibrationPanel: View {
           } label: {
             HStack(spacing: 4) {
               if pattern == option {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                Image(systemName: SystemSymbol.checkmarkCircleFill.rawValue).foregroundStyle(
+                  Color.accentColor)
               }
               Text(preset.title)
             }.frame(maxWidth: .infinity)
@@ -135,24 +139,27 @@ struct VibrationPanel: View {
       }
       HStack(alignment: .top, spacing: 24) {
         VStack(spacing: 14) {
-          motor("Motor izquierdo", $pattern.low)
-          motor("Motor derecho", $pattern.high)
+          motor(LabMessage.leftMotor.rawValue, $pattern.low)
+          motor(LabMessage.rightMotor.rawValue, $pattern.high)
           Divider()
           HStack {
-            Text(localized("Duración"))
+            Text(localized(CommonMessage.duration))
             Slider(
               value: Binding(
                 get: { Double(pattern.duration) }, set: { pattern.duration = Int($0) }),
               in: 50...1000, step: 10
             )
-            .accessibilityLabel(localized("Duración"))
-            .accessibilityValue("\(pattern.duration) ms")
-            Text("\(pattern.duration) ms").monospacedDigit()
+            .accessibilityLabel(localized(CommonMessage.duration))
+            .accessibilityValue(DisplayFormat.milliseconds(pattern.duration))
+            Text(DisplayFormat.milliseconds(pattern.duration)).monospacedDigit()
           }
-          Stepper(localized("Pulsos") + " · \(pattern.repeats)", value: $pattern.repeats, in: 1...3)
+          Stepper(
+            localized(LabMessage.pulses) + DisplayFormat.detailValue(pattern.repeats),
+            value: $pattern.repeats,
+            in: 1...3)
           Text(
             localized(
-              "Elige un patrón para probarlo. Los juegos compatibles usan su propio patrón y la potencia guardada."
+              LabMessage.chooseATestPatternCompatibleGamesUse
             )
           ).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -171,8 +178,9 @@ struct VibrationPanel: View {
           get: { Double(binding.wrappedValue) }, set: { binding.wrappedValue = Int($0) }),
         in: 0...100, step: 1
       ).accessibilityLabel(localized(title))
-        .accessibilityValue("\(binding.wrappedValue)%")
-      Text("\(binding.wrappedValue)%").monospacedDigit().frame(width: 45, alignment: .trailing)
+        .accessibilityValue(DisplayFormat.percent(binding.wrappedValue))
+      Text(DisplayFormat.percent(binding.wrappedValue)).monospacedDigit().frame(
+        width: 45, alignment: .trailing)
     }
   }
 
@@ -200,10 +208,11 @@ struct VibrationPanel: View {
     }
     if detected == 0 && native == nil && pad.vid == 0x054c {
       let probe = try? await Bridge.run(
-        ["native", "sony-pulse", registry], tool: Bridge.bin.appendingPathComponent("controllerctl")
+        DriverCommand.sonyPulse + [registry],
+        tool: Bridge.bin.appendingPathComponent(DriverCommand.executable)
       )
       guard !Task.isCancelled else { return }
-      sonyOutput = probe == Data("1".utf8)
+      sonyOutput = probe == Data(DriverProtocol.enabled.utf8)
     }
     capabilities = native == nil && !sonyOutput ? (detected ?? 0) : 1
   }
@@ -211,7 +220,7 @@ struct VibrationPanel: View {
   private func stop() {
     playback?.cancel()
     native?.stop()
-    try? cancel?.close()
+    cancel?.cancel()
   }
 
   private func play(_ caps: Int) {
@@ -231,30 +240,25 @@ struct VibrationPanel: View {
       }
       return
     }
-    let process = Process()
-    let input = Pipe()
-    process.executableURL = tool
+    let arguments: [String]
     let parameters =
       [connection] + pattern.levels(draft, capabilities: caps).map(String.init) + [
         String(pattern.duration), String(pattern.repeats),
       ]
     if sonyOutput {
-      process.arguments = ["native", "sony-pulse"] + parameters
+      arguments = DriverCommand.sonyPulse + parameters
     } else if pad.usbMotors != nil {
-      process.arguments = ["usb-pulse"] + parameters + ["--device", pad.id]
+      arguments = DriverCommand.usbPulse(parameters, pad.id)
     } else {
-      process.arguments = (direct ? ["bluetooth", "pulse"] : []) + parameters
-    }
-    process.standardInput = input
-    process.terminationHandler = { child in
-      DispatchQueue.main.async {
-        cancel = nil
-        failed = child.terminationStatus != 0
-      }
+      arguments = (direct ? DriverCommand.bluetoothPulse : []) + parameters
     }
     do {
-      cancel = input.fileHandleForWriting
-      try process.run()
+      let session = VibrationSession()
+      cancel = session
+      try session.start(tool: tool, arguments: arguments) { succeeded in
+        cancel = nil
+        failed = !succeeded
+      }
     } catch {
       cancel = nil
       failed = true

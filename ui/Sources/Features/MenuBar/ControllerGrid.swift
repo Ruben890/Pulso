@@ -31,10 +31,13 @@ struct ControllerGrid: View {
     let level = hub.batteryLevel(for: device)
     let showBattery = !device.isOffline
     let charge =
-      level.map { localized("Batería") + " \($0)%" } ?? localized("Batería no disponible")
+      level.map {
+        localized(CommonMessage.battery) + DisplayFormat.space + DisplayFormat.percent($0)
+      }
+      ?? localized(CommonMessage.batteryUnavailable)
     let spokenStatus =
       showBattery && (device.isBluetooth || level != nil) ? status + " · " + charge : status
-    let name = device.title + (number.map { " · \($0)" } ?? "")
+    let name = device.title + (number.map { DisplayFormat.detailValue($0) } ?? "")
     return Button {
       if !selected { hub.select(device.id) }
     } label: {
@@ -53,8 +56,10 @@ struct ControllerGrid: View {
             }
           }.font(.caption)
         }.frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-          .opacity(selected ? 1 : 0).accessibilityHidden(true)
+        Image(systemName: SystemSymbol.checkmarkCircleFill.rawValue).foregroundStyle(
+          Color.accentColor
+        )
+        .opacity(selected ? 1 : 0).accessibilityHidden(true)
       }
       .padding(.horizontal, 12).frame(height: rowHeight)
       .background(

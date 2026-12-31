@@ -9,7 +9,7 @@ struct ExtraButtonMenu: View {
     let observed = Settings.observedExtraButtons(mask)
     if observed.count > 1 || hub.settings.extraButtons != nil {
       Menu {
-        Text(localized("Intercambiar botones detectados"))
+        Text(localized(LabMessage.swapDetectedButtons))
         ForEach(observed, id: \.self) { source in
           Menu(title(source)) {
             ForEach(observed.filter { $0 != source }, id: \.self) { other in
@@ -23,26 +23,26 @@ struct ExtraButtonMenu: View {
         }
         if hub.settings.extraButtons != nil {
           Divider()
-          Button(localized("Restablecer")) {
+          Button(localized(LabMessage.reset)) {
             var updated = hub.settings
             updated.extraButtons = nil
             save(updated)
           }
         }
       } label: {
-        Image(systemName: "arrow.left.arrow.right")
+        Image(systemName: SystemSymbol.arrowLeftArrowRight.rawValue)
       }
       .menuStyle(.borderlessButton).fixedSize()
-      .help(localized("Intercambiar botones detectados"))
-      .accessibilityLabel(localized("Intercambiar botones detectados"))
+      .help(localized(LabMessage.swapDetectedButtons))
+      .accessibilityLabel(localized(LabMessage.swapDetectedButtons))
       .disabled(!hub.active || hub.saving || hub.invalid || pad.id != hub.pad.id)
     }
   }
 
   private func title(_ source: Int) -> String {
     let target = hub.settings.extraButtons?[source - 10] ?? source
-    if target == source { return "#\(source+1)" }
-    return "#\(source+1) → #\(target+1)"
+    if target == source { return DisplayFormat.button(source) }
+    return DisplayFormat.mapping(source, target)
   }
 
   private func save(_ value: Settings) {

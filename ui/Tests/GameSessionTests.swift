@@ -14,7 +14,7 @@ func gameSessionTests() throws {
 
   let first = try session("41", 5)
   let second = try session("42", 22)
-  let library = URL(fileURLWithPath: "/Applications/Pulso.app/Contents/Frameworks/PulsoSDL3.dylib")
+  let library = URL(fileURLWithPath: FixturePath.library)
   var generic = Pad(
     id: "123", hapticRegistry: "314", vid: 1356, pid: 3302, approved: 0, product: "DualSense",
     nativeHID: 1, serial: nil, leftYToRightXPermille: nil, protocol: .gamepad)

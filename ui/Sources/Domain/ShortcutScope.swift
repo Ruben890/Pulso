@@ -1,18 +1,6 @@
-import Foundation
-
 struct ShortcutScope: Equatable {
   let enabled: Bool
   let application: String
-
-  static func preference(_ pad: Pad) -> String {
-    "shortcuts.background." + pad.sharedKey
-  }
-
-  static func load(_ pad: Pad, from defaults: UserDefaults = .standard) -> Self {
-    let key = preference(pad)
-    return Self(
-      enabled: defaults.bool(forKey: key), application: defaults.string(forKey: key + ".app") ?? "")
-  }
 
   func permits(front: String?, favorites: [String]) -> Bool {
     guard enabled else { return false }

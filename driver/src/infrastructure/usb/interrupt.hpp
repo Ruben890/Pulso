@@ -1,5 +1,6 @@
 #pragma once
 #include "capacity.hpp"
+#include "const/errors.hpp"
 #include "events.hpp"
 #include <algorithm>
 #include <condition_variable>
@@ -63,7 +64,7 @@ public:
       : operations(ops), buffer(bytes) {
     if (!pump || !operations.submit || !operations.cancel || buffer.empty() || buffer.size() > 65535 ||
         (handle && !lease) || !timeout || timeout > 1000)
-      throw std::invalid_argument("Invalid USB transfer configuration");
+      throw std::invalid_argument(pulso::usbErrors::invalidUsbTransferConfiguration);
     state = std::make_unique<State>(std::move(lease), std::move(pump), bytes.size(),
                                     handle ? libusb_get_session_data(libusb_get_device(handle)) : 0);
     libusb_fill_interrupt_transfer(state->transfer.get(), handle, endpoint, state->storage.data(),

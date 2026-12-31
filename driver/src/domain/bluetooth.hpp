@@ -1,16 +1,14 @@
 #pragma once
+#include "../../shared/const/bluetooth.hpp"
 #include <cstdint>
 #include <optional>
 #include <string_view>
 
 namespace wireless {
-enum class Link { Other, ClassicOrUnspecified, LowEnergy };
-
 constexpr Link transport(std::string_view value) {
-  if (value == "BluetoothLowEnergy" || value == "Bluetooth Low Energy" || value == "Bluetooth LE")
-    return Link::LowEnergy;
-  if (value == "Bluetooth")
-    return Link::ClassicOrUnspecified;
+  for (const auto &entry : catalog::transports)
+    if (value == entry.name)
+      return entry.link;
   return Link::Other;
 }
 
@@ -25,12 +23,17 @@ constexpr bool controllerAppearance(uint16_t value) {
   return value == joystick || value == gamepad;
 }
 
-constexpr bool advertisedController(bool hidService, std::string_view model) {
+constexpr std::optional<ControllerModel> advertisedModel(bool hidService, std::string_view name) {
   if (!hidService)
-    return false;
-  return model == "Xbox Wireless Controller" || model == "Xbox Elite Wireless Controller" ||
-         model == "DualSense Wireless Controller" || model == "DualSense Edge Wireless Controller" ||
-         model == "Nintendo Switch Pro Controller" || model == "Joy-Con (L)" || model == "Joy-Con (R)";
+    return std::nullopt;
+  for (const auto &entry : catalog::controllers)
+    if (name == entry.name)
+      return entry.model;
+  return std::nullopt;
+}
+
+constexpr bool advertisedController(bool hidService, std::string_view name) {
+  return advertisedModel(hidService, name).has_value();
 }
 
 constexpr std::optional<int> battery(int percent) {

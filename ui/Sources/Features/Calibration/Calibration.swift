@@ -1,10 +1,5 @@
 import SwiftUI
 
-enum Method: String, CaseIterable {
-  case auto = "Automática"
-  case manual = "Manual"
-}
-
 struct Calibration: View {
   @EnvironmentObject var hub: Hub
   @Binding var draft: Settings
@@ -18,8 +13,8 @@ struct Calibration: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
-        Text(localized("Calibración")).font(.title2.bold())
-        Picker(localized("Método"), selection: $method) {
+        Text(localized(CalibrationMessage.calibration)).font(.title2.bold())
+        Picker(localized(CalibrationMessage.method), selection: $method) {
           ForEach(Method.allCases, id: \.self) { Text(localized($0.rawValue)) }
         }.labelsHidden().pickerStyle(.segmented).disabled(hub.saving).onChange(of: method) {
           left = nil
@@ -27,9 +22,11 @@ struct Calibration: View {
         }
         if method == .auto {
           Text(
-            localized("Deja los sticks en reposo. Pulso medirá y guardará las dos zonas muertas."))
+            localized(CalibrationMessage.releaseSticksHint))
           Button(
-            hub.calibrated ? localized("Volver a medir el centro") : localized("Medir el centro")
+            hub.calibrated
+              ? localized(CalibrationMessage.measureCenterAgain)
+              : localized(CalibrationMessage.measureCenter)
           ) {
             Task {
               notice = ""
@@ -44,35 +41,39 @@ struct Calibration: View {
             hub.saving || !hub.canEdit || (hub.service != nil && !hub.pad.isBluetooth)
               || draft != hub.settings)
           if hub.saving {
-            ProgressView(localized("Midiendo el centro…"))
+            ProgressView(localized(CalibrationMessage.measuringCenter))
           } else if !notice.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-              Label(notice, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+              Label(notice, systemImage: SystemSymbol.exclamationmarkTriangle.rawValue)
+                .foregroundStyle(.orange)
               Text(
                 hub.calibrated
-                  ? localized("Se conserva la calibración anterior.")
-                  : localized("Se conservan los ajustes anteriores.")
+                  ? localized(CalibrationMessage.previousCalibrationRetained)
+                  : localized(CalibrationMessage.previousSettingsRetained)
               ).foregroundStyle(.secondary)
             }.fixedSize(horizontal: false, vertical: true)
           }
         } else {
           Label(
-            left == nil ? localized("1 de 2 · Izquierdo") : localized("2 de 2 · Derecho"),
-            systemImage: "arrow.triangle.2.circlepath"
+            left == nil
+              ? localized(CalibrationMessage.value1Of2Left)
+              : localized(CalibrationMessage.value2Of2Right),
+            systemImage: SystemSymbol.arrowTriangle2Circlepath.rawValue
           ).font(.headline)
           Text(
-            localized("Mueve solo el stick ") + stick.name
-              + localized(
-                " en círculos amplios durante 8 segundos. Recorre todo el borde varias veces."))
+            localized(CalibrationMessage.moveOnlyTheText) + stick.name
+              + localized(CalibrationMessage.inWideCirclesForEightSecondsReach))
           if let started {
             ProgressView(timerInterval: started...started.addingTimeInterval(8), countsDown: false)
           } else {
-            Button(localized("Medir ") + stick.name) { Task { await measure() } }.disabled(
+            Button(localized(CalibrationMessage.measureText) + stick.name) {
+              Task { await measure() }
+            }.disabled(
               !hub.canEdit || (hub.service != nil && !hub.pad.isBluetooth))
           }
           if !notice.isEmpty { Text(notice).foregroundStyle(.secondary) }
           if left != nil && !hub.saving {
-            Button(localized("Reiniciar recorrido")) {
+            Button(localized(CalibrationMessage.restartTravel)) {
               left = nil
               notice = ""
             }
@@ -80,12 +81,14 @@ struct Calibration: View {
         }
         Divider()
         HStack {
-          Text(localized("Zonas muertas")).font(.headline)
+          Text(localized(CalibrationMessage.deadZones)).font(.headline)
           HelpIcon(.deadzone)
         }
         ForEach(Stick.allCases, id: \.self) { s in
           let i = s.rawValue
-          Text(s.name.capitalized + " · \(draft.percent[i]) %")
+          Text(
+            s.name.capitalized + DisplayFormat.detail
+              + DisplayFormat.spacedPercent(draft.percent[i]))
           Slider(
             value: Binding(
               get: { Double(draft.percent[i]) },
@@ -114,16 +117,16 @@ struct Calibration: View {
       let copy = try await hub.measureCircle(stick, from: left ?? draft)
       if left == nil {
         left = copy
-        notice = localized("Recorrido izquierdo completo. Continúa con el derecho.")
+        notice = localized(CalibrationMessage.leftStickCompleteContinueWithTheRight)
       } else {
         draft = copy
         left = nil
-        notice = localized("Ambos recorridos completos. Pulsa Guardar cambios para aplicarlos.")
+        notice = localized(CalibrationMessage.measurementReady)
       }
     } catch is CalibrationError {
       notice =
-        localized("Recorrido incompleto. Gira solo el stick ") + stick.name
-        + localized(" hasta los extremos y repite.")
-    } catch { notice = localized("No se pudo acceder al mando. Comprueba la conexión.") }
+        localized(CalibrationMessage.incompleteTravelRotateOnlyTheText) + stick.name
+        + localized(CalibrationMessage.toTheEdgesAndTryAgain)
+    } catch { notice = localized(CalibrationMessage.cannotAccessTheControllerCheckTheConnection) }
   }
 }

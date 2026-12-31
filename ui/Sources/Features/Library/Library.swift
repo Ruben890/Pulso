@@ -2,31 +2,36 @@ import SwiftUI
 
 struct Library: View {
   @EnvironmentObject var hub: Hub
-  @AppStorage("language") private var language = AppLanguage.system
+  @AppStorage(PreferenceKey.language) private var language = AppLanguage.system
   @State private var forgetting: Pad?
   @State private var deleting: Pad?
   @State private var preferences = false
   var body: some View {
     HStack(spacing: 0) {
       VStack(alignment: .leading, spacing: 15) {
-        Text("Pulso").font(.title.bold())
+        Text(AppIdentity.name).font(.title.bold())
         Button {
           preferences = false
         } label: {
-          Label(localized("Inicio"), systemImage: "house").font(.headline)
+          Label(localized(LibraryMessage.home), systemImage: SystemSymbol.house.rawValue).font(
+            .headline)
         }
-        Text(localized("MANDOS · %ld", hub.pads.count + hub.remembered.count + hub.available.count))
-          .font(.caption.bold()).foregroundStyle(
-            .secondary)
+        Text(
+          localized(
+            CommonMessage.controllers, hub.pads.count + hub.remembered.count + hub.available.count)
+        )
+        .font(.caption.bold()).foregroundStyle(
+          .secondary)
         ScrollView {
           ForEach(Array(hub.pads.enumerated()), id: \.element.id) { index, device in
             Button {
               preferences = false
               hub.select(device.id)
             } label: {
-              Label(device.title, systemImage: "\(index + 1).circle").lineLimit(2).frame(
-                maxWidth: .infinity, alignment: .leading
-              ).padding(10)
+              Label(device.title, systemImage: SystemSymbol.numberedCircle(index + 1)).lineLimit(2)
+                .frame(
+                  maxWidth: .infinity, alignment: .leading
+                ).padding(10)
                 .foregroundStyle(!preferences && device.id == hub.pad.id ? Color.white : .primary)
                 .background(
                   !preferences && device.id == hub.pad.id ? Color.blue : .clear,
@@ -34,11 +39,11 @@ struct Library: View {
             }.buttonStyle(.plain).disabled(hub.saving)
               .contextMenu {
                 if !device.isBluetooth {
-                  Button(localized("Quitar de Mis mandos")) { forgetting = device }
+                  Button(localized(LibraryMessage.removeFromMyControllers)) { forgetting = device }
                 } else {
-                  Button(localized("Ajustes de Bluetooth")) { RadioModel.openSettings() }
+                  Button(localized(CommonMessage.bluetoothSettings)) { RadioModel.openSettings() }
                 }
-                Button(localized("Eliminar mando"), role: .destructive) {
+                Button(localized(LibraryMessage.deleteController), role: .destructive) {
                   deleting = device
                 }
               }
@@ -50,24 +55,24 @@ struct Library: View {
             } label: {
               Label(
                 hub.listTitle(device),
-                systemImage: device.isOffline ? "circle.dashed" : "gamecontroller"
+                systemImage: device.isOffline
+                  ? SystemSymbol.circleDashed.rawValue : SystemSymbol.gamecontroller.rawValue
               )
               .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(10)
               .foregroundStyle(device.isOffline ? Color.secondary : .primary)
             }.buttonStyle(.plain).help(
-              device.isOffline ? localized("Sin conexión") : localized("Añadir mando"))
+              device.isOffline
+                ? localized(CommonMessage.disconnected) : localized(CommonMessage.addController))
           }
           SavedControllers()
         }
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        Text("Pulso \(version) (\(build))").font(.callout).foregroundStyle(.secondary)
+        Text(AppIdentity.name + " " + AppIdentity.versionDescription).font(.callout)
+          .foregroundStyle(.secondary)
         Divider()
         Button {
           preferences = true
         } label: {
-          Label(localized("Ajustes"), systemImage: "gearshape")
+          Label(localized(LibraryMessage.settings), systemImage: SystemSymbol.gearshape.rawValue)
         }
       }.buttonStyle(.plain).padding(20).frame(width: 205).background(.regularMaterial)
       Divider()
@@ -78,11 +83,12 @@ struct Library: View {
           ScrollView {
             VStack(alignment: .leading, spacing: 20) {
               HStack {
-                Text(localized("Inicio")).font(.largeTitle.bold())
+                Text(localized(LibraryMessage.home)).font(.largeTitle.bold())
                 Spacer()
                 Text(
                   hub.virtualActive
-                    ? localized("Control virtual activo") : localized("Control virtual inactivo")
+                    ? localized(LibraryMessage.virtualControllerActive)
+                    : localized(LibraryMessage.virtualControllerInactive)
                 )
                 .foregroundStyle(.secondary)
                 HelpIcon(.hid)
@@ -99,7 +105,8 @@ struct Library: View {
           }
         }
         if !hub.connectionNotice.isEmpty {
-          Label(hub.connectionNotice, systemImage: "checkmark.circle.fill").padding(6)
+          Label(hub.connectionNotice, systemImage: SystemSymbol.checkmarkCircleFill.rawValue)
+            .padding(6)
             .foregroundStyle(.green)
         }
         Notice()
@@ -111,27 +118,29 @@ struct Library: View {
     .onChange(of: hub.addingController) { if hub.addingController { preferences = false } }
     .alert(item: $forgetting) { device in
       Alert(
-        title: Text(localized("¿Quitar el mando de Inicio?")),
+        title: Text(localized(LibraryMessage.removeControllerFromHomeQuestion)),
         message: Text(
-          device.title + "\n" + localized("Conservarás los perfiles y la calibración.")),
-        primaryButton: .destructive(Text("OK")) {
+          device.title + "\n" + localized(LibraryMessage.yourProfilesAndCalibrationWillBePreserved)),
+        primaryButton: .destructive(Text(DisplayFormat.confirmation)) {
           if hub.pads.contains(device) { hub.forget(device) }
         },
-        secondaryButton: .cancel(Text(localized("Cancelar"))))
+        secondaryButton: .cancel(Text(localized(CommonMessage.cancel))))
     }
     .alert(
-      localized("¿Eliminar el mando y todos sus perfiles?"),
+      localized(LibraryMessage.deleteThisControllerAndAllItsProfilesQuestion),
       isPresented: Binding(
         get: { deleting != nil }, set: { if !$0 { deleting = nil } }
       ), presenting: deleting
     ) { device in
-      Button(localized("Cancelar"), role: .cancel) {}
-      Button(localized("Eliminar mando"), role: .destructive) { hub.deleteController(device) }
+      Button(localized(CommonMessage.cancel), role: .cancel) {}
+      Button(localized(LibraryMessage.deleteController), role: .destructive) {
+        hub.deleteController(device)
+      }
     } message: { device in
       Text(
         device.title + "\n"
           + localized(
-            "Se eliminarán todos sus perfiles, incluido el principal, la calibración, el nombre y las pruebas. También se eliminará la apariencia de este mando."
+            LibraryMessage.allProfilesIncludingThePrimaryOneCalibration
           ))
     }
     .frame(minWidth: 780, minHeight: 540)

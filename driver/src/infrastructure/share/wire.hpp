@@ -1,5 +1,8 @@
 #pragma once
 #include "domain/model.hpp"
+#include "enum/access.hpp"
+#include "enum/message.hpp"
+#include "enum/read_result.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
@@ -8,8 +11,6 @@
 #include <sys/socket.h>
 
 namespace share {
-enum class Message : uint8_t { Hello = 1, Raw, Input, Output, Input64 };
-enum class Access : uint8_t { Read = 1, Rumble = 3 };
 
 constexpr uint32_t nextRequest(uint32_t previous) noexcept {
   return previous == UINT32_MAX ? 1 : previous + 1;
@@ -152,7 +153,7 @@ struct Reader {
   Packet packet;
   size_t used = 0, expected = Packet::header;
   Clock::time_point since{};
-  enum class Result { Pending, Complete, Closed };
+  using Result = ReadResult;
 
   Result readSome(int fd, int flags = MSG_DONTWAIT) {
     if (!used) {

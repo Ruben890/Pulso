@@ -1,11 +1,5 @@
 import SwiftUI
 
-enum SectionTab: String, CaseIterable {
-  case summary = "Resumen"
-  case mapping = "Mapeo"
-  case sticks = "Calibración"
-}
-
 struct Editor: View {
   @EnvironmentObject var hub: Hub
   @State private var tab = SectionTab.mapping
@@ -28,8 +22,9 @@ struct Editor: View {
           Preview(pad: hub.pad, focus: tab == .mapping ? highlight : -1).id(hub.pad.id)
           Spacer()
           Label(
-            hub.calibrated ? localized("Calibración guardada") : localized("Sin calibrar"),
-            systemImage: "scope")
+            hub.calibrated
+              ? localized(CommonMessage.calibrationSaved) : localized(MappingMessage.notCalibrated),
+            systemImage: SystemSymbol.scope.rawValue)
           Notice()
         }.padding(28).frame(maxWidth: .infinity)
         Divider()
@@ -45,17 +40,17 @@ struct Editor: View {
             case .sticks:
               Calibration(draft: $draft, saved: $saved).id(hub.pad.id)
             case .summary:
-              Text(localized("Perfil del mando")).font(.title2.bold())
+              Text(localized(MappingMessage.controllerProfile)).font(.title2.bold())
               Text(hub.pad.product)
               Text(hub.status)
               Text(
                 localized(
-                  "Abre el juego desde Pulso para usar tu perfil. Si cambias de perfil, vuelve a abrir el juego."
+                  MappingMessage.launchTheGameFromPulsoToUse
                 ))
               Spacer()
             }
             if saved {
-              Text(localized("Guardado en el perfil de este mando.")).foregroundStyle(
+              Text(localized(MappingMessage.savedToThisControllerSProfile)).foregroundStyle(
                 .mint)
             }
             if tab != .summary {
@@ -63,7 +58,11 @@ struct Editor: View {
                 hub.save(draft)
                 saved = hub.settings == draft
               } label: {
-                Label(localized("Guardar cambios"), systemImage: "square.and.arrow.down").frame(
+                Label(
+                  localized(MappingMessage.saveChanges),
+                  systemImage: SystemSymbol.squareAndArrowDown.rawValue
+                )
+                .frame(
                   maxWidth: .infinity)
               }
               .buttonStyle(.borderedProminent).tint(.mint).controlSize(.large).disabled(

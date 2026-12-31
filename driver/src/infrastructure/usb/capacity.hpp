@@ -1,4 +1,5 @@
 #pragma once
+#include "const/errors.hpp"
 #include <array>
 #include <cstdint>
 #include <mutex>
@@ -26,14 +27,14 @@ public:
       }
       if (device && slot.device == device) {
         if (slot.stalled)
-          throw std::runtime_error("USB device awaiting cancelled transfer");
+          throw std::runtime_error(pulso::usbErrors::usbDeviceAwaitingCancelledTransfer);
         ++count;
       }
     }
     if (count >= 4)
-      throw std::runtime_error("USB device transfer capacity exhausted");
+      throw std::runtime_error(pulso::usbErrors::usbDeviceTransferCapacityExhausted);
     if (!entry)
-      throw std::runtime_error("Global USB transfer capacity exhausted");
+      throw std::runtime_error(pulso::usbErrors::globalUsbTransferCapacityExhausted);
     *entry = {device, true, false};
   }
 

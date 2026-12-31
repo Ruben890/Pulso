@@ -1,0 +1,15 @@
+extension HelpTopic {
+  static let dsu = HelpTopic(CommonMessage.dsuCemuhook, .helpDsu)
+  static let dsuSlot = HelpTopic(MotionMessage.controllerSlot, .helpDsuSlot)
+  static let deadzone = HelpTopic(CommonMessage.deadZone, .helpDeadzone)
+  static let input = HelpTopic(CommonMessage.inputAndOutput, .helpInput)
+  static let rate = HelpTopic(CommonMessage.usbReportRate, .helpRate)
+  static let triggers = HelpTopic(CommonMessage.adjustTriggers, .helpTriggers)
+  static let profile = HelpTopic(MappingMessage.controllerProfile, .helpProfile)
+  static let calibration = HelpTopic(CalibrationMessage.calibration, .helpCalibration)
+  static let hid = HelpTopic(CommonMessage.virtualControllerHid, .helpHid)
+  static let launcher = HelpTopic(CommonMessage.perAppControl, .helpLauncher)
+  static let debug = HelpTopic(CommonMessage.tcpPort, .helpDebug)
+  static let coverage = HelpTopic(CommonMessage.testedControls, .helpCoverage)
+  static let mapping = HelpTopic(CommonMessage.mapping, .helpMapping)
+}

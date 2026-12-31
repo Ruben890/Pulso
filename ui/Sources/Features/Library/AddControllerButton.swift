@@ -5,7 +5,7 @@ struct AddControllerButton: View {
 
   var body: some View {
     Button(action: action) {
-      Label(localized("Añadir mando"), systemImage: "plus")
+      Label(localized(CommonMessage.addController), systemImage: SystemSymbol.plus.rawValue)
     }.buttonStyle(.borderedProminent)
   }
 }

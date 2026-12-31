@@ -16,9 +16,12 @@ struct SensorScreen: View {
         ControllerStage(pose: preview.pose, shake: displacement)
           .motionCard()
         VStack(spacing: 12) {
-          MotionReadout(title: localized("Giroscopio") + " · °/s", vector: preview.reading?.gyro)
           MotionReadout(
-            title: localized("Aceleración") + " · g", vector: preview.reading?.acceleration)
+            title: localized(CommonMessage.gyroscope) + MotionLabel.unit(true),
+            vector: preview.reading?.gyro)
+          MotionReadout(
+            title: localized(CommonMessage.acceleration) + MotionLabel.unit(false),
+            vector: preview.reading?.acceleration)
         }.frame(width: 340)
       }.frame(minHeight: 250, maxHeight: .infinity)
       HStack(spacing: 14) {
@@ -58,38 +61,40 @@ struct SensorScreen: View {
   private var header: some View {
     HStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(localized("Prueba de movimiento")).font(.largeTitle.bold())
+        Text(localized(LabMessage.motionTest)).font(.largeTitle.bold())
         Text(pad.title).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer()
       if let model = NintendoDevice(pad) {
         NintendoMotionButton(pad: pad, model: model, pads: hub.detected, games: hub.apps.favorites)
       }
-      Button(localized("Recentrar"), action: recenter).disabled(preview.reading == nil)
+      Button(localized(CommonMessage.recenter), action: recenter).disabled(preview.reading == nil)
       Button {
         if lab.active { lab.stop() } else { lab.start(pad) }
       } label: {
-        Label(lab.actionTitle, systemImage: lab.active ? "stop.fill" : "play.fill")
+        Label(
+          lab.actionTitle,
+          systemImage: lab.active ? SystemSymbol.stopFill.rawValue : SystemSymbol.playFill.rawValue)
       }.buttonStyle(.borderedProminent).disabled(!hub.active || hub.saving || lab.starting)
     }.controlSize(.large)
   }
 
   private var controls: some View {
     HStack(spacing: 14) {
-      Picker(localized("Fuente"), selection: $route.source) {
-        Text(localized("Automática")).tag(MotionMode.automatic)
-        Text(localized("Físico")).tag(MotionMode.physical)
-        Text(localized("Virtual")).tag(MotionMode.stick)
-        Text(localized("Híbrida")).tag(MotionMode.hybrid)
+      Picker(localized(CommonMessage.source), selection: $route.source) {
+        Text(localized(CommonMessage.automatic)).tag(MotionMode.automatic)
+        Text(localized(LabMessage.physical)).tag(MotionMode.physical)
+        Text(localized(LabMessage.virtual)).tag(MotionMode.stick)
+        Text(localized(CommonMessage.hybrid)).tag(MotionMode.hybrid)
       }.labelsHidden().pickerStyle(.segmented).frame(width: 345)
       if preview.physical {
-        Button(localized("Calibrar giroscopio")) { lab.calibrateGyro() }
-        Button(localized("Restablecer")) { lab.resetGyro() }
+        Button(localized(LabMessage.calibrateGyroscope)) { lab.calibrateGyro() }
+        Button(localized(LabMessage.reset)) { lab.resetGyro() }
       } else if route.source != .physical {
-        Picker("Stick", selection: $stick) {
-          Text(localized("Ambos")).tag(PreviewStick.automatic)
-          Text(localized("Izquierdo")).tag(PreviewStick.left)
-          Text(localized("Derecho")).tag(PreviewStick.right)
+        Picker(MotionLabel.stick, selection: $stick) {
+          Text(localized(LabMessage.both)).tag(PreviewStick.automatic)
+          Text(localized(CommonMessage.leftSide)).tag(PreviewStick.left)
+          Text(localized(CommonMessage.rightSide)).tag(PreviewStick.right)
         }.frame(width: 160)
       }
       Spacer()
@@ -102,25 +107,31 @@ struct SensorScreen: View {
       if let failure = lab.failure {
         Text(failure).foregroundStyle(.orange)
       } else if !lab.active {
-        Text(localized("Inicia la prueba y mueve el mando o el stick."))
+        Text(localized(LabMessage.startTheTestAndMoveTheController))
       } else if route.source == .physical && !preview.physical {
-        Text(localized("Sin lectura física. Prueba Automática o activa la IMU."))
+        Text(localized(LabMessage.noSensorDataTryAutomaticOrEnable))
       } else if preview.physical {
-        Text(localized("Sensor físico"))
+        Text(localized(CommonMessage.physicalSensor))
         Text(lab.gyroStatus)
       } else {
-        Text(localized(route.source == .hybrid ? "Híbrida" : "Giroscopio virtual"))
+        Text(
+          localized(
+            route.source == .hybrid
+              ? CommonMessage.hybrid.rawValue : LabMessage.virtualGyroscope.rawValue))
       }
       if let reading = preview.reading {
-        if let battery = reading.battery { Text("\(battery)%") }
-        if let touch = reading.touch { Text(localized("Contacto") + " \(touch.x), \(touch.y)") }
-        if let touch = reading.secondTouch { Text("2 · \(touch.x), \(touch.y)") }
+        if let battery = reading.battery { Text(DisplayFormat.percent(battery)) }
+        if let touch = reading.touch {
+          Text(localized(LabMessage.touch) + DisplayFormat.space + DisplayFormat.touch(touch))
+        }
+        if let touch = reading.secondTouch { Text(DisplayFormat.secondTouch(touch)) }
       }
       Spacer()
       Text(
-        localized("Inclinación") + String(format: "  %.1f° / %.1f°", preview.pitch, preview.roll))
+        localized(LabMessage.tilt) + String(format: DisplayFormat.tilt, preview.pitch, preview.roll)
+      )
       if let sample = lab.motionSample, sample.raw.count >= 4, lab.active {
-        Text(String(format: "L %.0f%%   R %.0f%%", level(sample.raw, 0), level(sample.raw, 2)))
+        Text(String(format: DisplayFormat.sticks, level(sample.raw, 0), level(sample.raw, 2)))
       }
     }.monospacedDigit().font(.callout).foregroundStyle(.secondary)
   }
@@ -145,15 +156,20 @@ private struct SensorServerStatus: View {
       Button(action: open) {
         HStack {
           Circle().fill(server.running ? Color.green : .secondary).frame(width: 8, height: 8)
-          Text(localized(server.running ? "DSU activo" : "DSU inactivo"))
-          Text("\(server.rate) Hz")
+          Text(
+            localized(
+              server.running ? LabMessage.dsuActive.rawValue : LabMessage.dsuInactive.rawValue))
+          Text(DisplayFormat.rate(server.rate))
           if let index = server.assignments[pad.sharedKey] {
-            Text("Slot \(index)")
+            Text(MotionLabel.slot(index))
           } else {
-            Text(localized("Sin asignar"))
+            Text(localized(CommonMessage.unassigned))
           }
-          if server.running { Text(localized("Clientes activos") + " \(server.clients)") }
-          Image(systemName: "arrow.up.right")
+          if server.running {
+            Text(
+              localized(CommonMessage.activeClients) + DisplayFormat.space + String(server.clients))
+          }
+          Image(systemName: SystemSymbol.arrowUpRight.rawValue)
         }
       }
     }

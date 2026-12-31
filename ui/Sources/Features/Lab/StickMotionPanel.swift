@@ -10,16 +10,16 @@ struct StickMotionPanel: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
-        Text(localized("Movimiento por stick")).font(.headline)
-        Text(localized("Elige una combinación que no interfiera con el juego."))
+        Text(localized(LabMessage.stickMotion)).font(.headline)
+        Text(localized(LabMessage.chooseAShortcutThatDoesNotInterfere))
           .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        Picker(localized("Aplicación"), selection: $game) {
-          Text(localized("Predeterminado")).tag("")
+        Picker(localized(CommonMessage.application), selection: $game) {
+          Text(localized(CommonMessage.defaultLabel)).tag("")
           ForEach(games, id: \.self) { path in
             Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent).tag(path)
           }
         }
-        Toggle(localized("Activar vista previa"), isOn: $enabled)
+        Toggle(localized(LabMessage.enablePreview), isOn: $enabled)
         StickOptions(lab: lab, pad: pad, game: game, enabled: enabled).id(
           StickMotion.key(pad.sharedKey, game: game))
       }.padding().frame(width: 360)
@@ -48,86 +48,89 @@ private struct StickOptions: View {
 
   var body: some View {
     Toggle(
-      localized("Curva cuadrática"),
+      localized(CommonMessage.quadraticCurve),
       isOn: Binding(get: { profile.quadratic == true }, set: { profile.quadratic = $0 }))
     if canSend {
       Toggle(
-        localized("Enviar como giroscopio al abrir con SDL3"),
+        localized(LabMessage.sendAsGyroscopeWhenLaunchingWithSdl3),
         isOn: Binding(get: { profile.gameOutput == true }, set: { profile.gameOutput = $0 }))
       if profile.gameOutput == true {
         Toggle(
-          localized("Suavizar movimiento en el juego"),
+          localized(LabMessage.smoothMotionInGame),
           isOn: Binding(get: { profile.smoothOutput == true }, set: { profile.smoothOutput = $0 }))
         if canConsume {
           Toggle(
-            localized("Reservar el stick para el giroscopio activo"),
+            localized(LabMessage.reserveStickHint),
             isOn: Binding(get: { profile.consumeStick == true }, set: { profile.consumeStick = $0 })
           )
         }
       }
       if profile.activation != 0 {
         Toggle(
-          localized("Alternar al pulsar la combinación en el juego"),
+          localized(LabMessage.toggleWhenPressingTheCombinationInGame),
           isOn: Binding(get: { profile.toggle == true }, set: { profile.toggle = $0 }))
       }
     }
-    Picker("Stick", selection: $profile.stick) {
-      Text(localized("Izquierdo")).tag(StickMotion.Side.left)
-      Text(localized("Derecho")).tag(StickMotion.Side.right)
+    Picker(MotionLabel.stick, selection: $profile.stick) {
+      Text(localized(CommonMessage.leftSide)).tag(StickMotion.Side.left)
+      Text(localized(CommonMessage.rightSide)).tag(StickMotion.Side.right)
     }.pickerStyle(.segmented)
     HStack {
-      Toggle(localized("Invertir X"), isOn: $profile.invertX)
-      Toggle(localized("Invertir Y"), isOn: $profile.invertY)
+      Toggle(localized(CommonMessage.invertX), isOn: $profile.invertX)
+      Toggle(localized(CommonMessage.invertY), isOn: $profile.invertY)
     }
     HStack {
-      Text(localized("Sensibilidad") + " X")
+      Text(localized(LabMessage.sensitivity) + DisplayFormat.space + MotionLabel.x)
       Slider(value: $profile.sensitivity, in: 30...720, step: 5)
-        .accessibilityLabel(localized("Sensibilidad"))
-        .accessibilityValue("\(Int(profile.sensitivity)) °/s")
-      Text("\(Int(profile.sensitivity)) °/s")
+        .accessibilityLabel(localized(LabMessage.sensitivity))
+        .accessibilityValue(DisplayFormat.angularSpeed(Int(profile.sensitivity)))
+      Text(DisplayFormat.angularSpeed(Int(profile.sensitivity)))
     }
     HStack {
-      Text(localized("Sensibilidad") + " Y")
+      Text(localized(LabMessage.sensitivity) + DisplayFormat.space + MotionLabel.y)
       Slider(
         value: Binding(
           get: { profile.verticalSensitivity ?? profile.sensitivity },
           set: { profile.verticalSensitivity = $0 }), in: 30...720, step: 5
       )
-      .accessibilityLabel(localized("Sensibilidad") + " Y")
-      Text("\(Int(profile.verticalSensitivity ?? profile.sensitivity)) °/s")
+      .accessibilityLabel(localized(LabMessage.sensitivity) + DisplayFormat.space + MotionLabel.y)
+      Text(DisplayFormat.angularSpeed(Int(profile.verticalSensitivity ?? profile.sensitivity)))
     }
     HStack {
-      Text(localized("Zona muerta"))
+      Text(localized(CommonMessage.deadZone))
       Slider(value: $profile.deadzone, in: 0...0.8, step: 0.01)
-        .accessibilityLabel(localized("Zona muerta"))
+        .accessibilityLabel(localized(CommonMessage.deadZone))
         .accessibilityValue(profile.deadzone.formatted(.percent.precision(.fractionLength(0))))
       Text(profile.deadzone, format: .percent.precision(.fractionLength(0)))
     }
-    Menu(localized("Mantener pulsados") + " · \(profile.activation.nonzeroBitCount)") {
+    Menu(
+      localized(LabMessage.holdButtons)
+        + DisplayFormat.detailValue(profile.activation.nonzeroBitCount)
+    ) {
       ForEach(0..<count, id: \.self) { index in
         Button {
           profile.activation ^= 1 << index
           if profile.activation == 0 { profile.toggle = false }
         } label: {
           if profile.activation & (1 << index) != 0 {
-            Label("#\(index+1)", systemImage: "checkmark")
+            Label(DisplayFormat.button(index), systemImage: SystemSymbol.checkmark.rawValue)
           } else {
-            Text("#\(index+1)")
+            Text(DisplayFormat.button(index))
           }
         }
       }
     }
-    Button(localized("Restaurar")) { profile = StickMotion() }
+    Button(localized(CommonMessage.restore)) { profile = StickMotion() }
     let velocity = lab.sample.map { profile.velocity($0, enabled: enabled && lab.active) } ?? .zero
-    Text(String(format: "X  %+.1f °/s     Y  %+.1f °/s", velocity.x, velocity.y))
+    Text(String(format: DisplayFormat.velocity, velocity.x, velocity.y))
       .monospacedDigit()
       .onAppear {
-        if let initial = try? JSONDecoder().decode(StickMotion.self, from: saved), initial.valid {
+        if let initial = try? PreferenceData.decode(StickMotion.self, from: saved), initial.valid {
           profile = initial
         }
       }
       .onChange(of: profile) {
-        if let value = try? JSONEncoder().encode(profile) { saved = value }
+        if let value = try? PreferenceData.encode(profile) { saved = value }
       }
   }
 }

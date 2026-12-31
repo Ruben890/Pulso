@@ -1,3 +1,5 @@
+#include "const/device.hpp"
+#include "const/sdlHint.hpp"
 #include "infrastructure/hid/haptic_session.hpp"
 #include "motor.hpp"
 #include <SDL3/SDL.h>
@@ -14,10 +16,10 @@ int main(int argc, char **argv) try {
   if (argc != 2 && argc != 8)
     return 2;
   haptics::Session session(argv[1]);
-  std::string path = "DevSrvsID:" + std::string(argv[1]);
-  SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_COMBINE_JOY_CONS, "0");
-  SDL_SetHint(SDL_HINT_JOYSTICK_MFI, "0");
-  SDL_SetHint(SDL_HINT_JOYSTICK_IOKIT, "0");
+  std::string path = std::string(sdlDevice::prefix) + argv[1];
+  SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_COMBINE_JOY_CONS, sdlHint::disabled);
+  SDL_SetHint(SDL_HINT_JOYSTICK_MFI, sdlHint::disabled);
+  SDL_SetHint(SDL_HINT_JOYSTICK_IOKIT, sdlHint::disabled);
   if (!SDL_Init(SDL_INIT_JOYSTICK))
     return 1;
   Runtime runtime;

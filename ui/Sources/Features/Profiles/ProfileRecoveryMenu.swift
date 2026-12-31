@@ -9,10 +9,10 @@ struct ProfileRecoveryMenu: View {
   var body: some View {
     VStack(alignment: .leading) {
       if pad.hasPortIdentity {
-        Text(localized("USB sin serie · Puerto") + " " + pad.id).font(.caption)
+        Text(localized(ProfilesMessage.usbWithoutSerialPort) + " " + pad.id).font(.caption)
       }
       if !options.isEmpty {
-        Menu(localized("Copiar perfil de…")) {
+        Menu(localized(ProfilesMessage.copyProfileFrom)) {
           ForEach(options) { option in
             Button(option.source) { selection = option }
           }
@@ -22,13 +22,13 @@ struct ProfileRecoveryMenu: View {
       .alert(item: $selection) { option in
         Alert(
           title: Text(option.source),
-          message: Text(localized("Se copiará el ajuste activo sin borrar el original.")),
-          primaryButton: .default(Text(localized("Copiar y activar"))) {
+          message: Text(localized(ProfilesMessage.copySettingsHint)),
+          primaryButton: .default(Text(localized(ProfilesMessage.copyAndActivate))) {
             guard hub.canEdit, hub.pad.key == pad.key, hub.pad.connection == pad.connection else {
               return
             }
             hub.save(option.settings, profiles: option.copy(into: hub.profiles))
-          }, secondaryButton: .cancel(Text(localized("Cancelar"))))
+          }, secondaryButton: .cancel(Text(localized(CommonMessage.cancel))))
       }
   }
 }

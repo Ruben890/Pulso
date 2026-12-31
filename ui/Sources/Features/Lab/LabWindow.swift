@@ -1,17 +1,5 @@
 import SwiftUI
 
-enum LabScreen {
-  case controls, gyroscope, dsu
-
-  var title: String {
-    switch self {
-    case .controls: localized("Pulso · Laboratorio")
-    case .gyroscope: "Pulso · " + localized("Giroscopio")
-    case .dsu: "Pulso · DSU"
-    }
-  }
-}
-
 @MainActor final class LabWindow: NSObject, NSWindowDelegate {
   let session = LabSession()
   private var windows = [LabScreen: NSWindow]()
@@ -68,8 +56,10 @@ private struct LabContainer: View {
           MotionServerScreen(server: hub.motionServer, pad: hub.pad, games: hub.apps.favorites)
         } else {
           VStack {
-            Text(localized("Sin mandos"))
-            if hub.motionServer.running { Button(localized("Detener")) { hub.motionServer.stop() } }
+            Text(localized(CommonMessage.noControllers))
+            if hub.motionServer.running {
+              Button(localized(CommonMessage.stop)) { hub.motionServer.stop() }
+            }
           }.frame(width: 450, height: 220)
         }
       }

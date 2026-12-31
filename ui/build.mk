@@ -1,4 +1,4 @@
-UI_SOURCES = $(shell find ui/Sources -name "*.swift" | sort)
+UI_SOURCES = $(shell find ui/Sources ui/shared -name "*.swift" | sort)
 PULSO_APP ?= build/preview.noindex/Pulso.app
 PULSO = $(PULSO_APP)/Contents
 .PHONY: pulso
@@ -13,7 +13,7 @@ build/thumbnails/Small%.png: ui/Assets/%.png ui/build.mk | build
 	mkdir -p build/thumbnails
 	sips -Z 384 "$<" --out "$@" >/dev/null
 
-build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructure/Artwork/Camouflage.swift | build
+build/Camouflage.bin: ui/Tools/GenerateCamouflage.swift ui/Sources/Infrastructure/Artwork/enum/Camouflage.swift | build
 	swiftc -O -module-cache-path build/swift-cache -parse-as-library $^ -o build/generate-camouflage
 	build/generate-camouflage build
 
@@ -40,14 +40,29 @@ pulso: build/pulso-haptics bluetooth-games build/Camouflage.bin $(THUMBNAILS) us
 .PHONY: ui-test
 ui-test: build/ui-tests
 	build/ui-tests
-SWIFT_TEST_SOURCES = ui/Sources/Features/Lab/LabShortcuts.swift $(wildcard ui/Tests/*.swift ui/Sources/Domain/*.swift) ui/Sources/Infrastructure/Persistence/ProfileCatalog.swift ui/Sources/Infrastructure/Persistence/ControllerRemoval.swift ui/Sources/Infrastructure/Persistence/ProfileRecovery.swift ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift
+SWIFT_TEST_PERSISTENCE = $(addprefix ui/Sources/Infrastructure/Persistence/, \
+  LabHistory.swift MotionArchive.swift ShortcutArchive.swift ShortcutStore.swift \
+  enum/ProfileCatalog.swift ControllerRemoval.swift ProfileRecovery.swift)
+SWIFT_TEST_FEATURES = ui/Sources/Features/Lab/LabShortcuts.swift \
+  ui/Sources/Features/Calibration/Center.swift ui/Sources/Features/Calibration/Travel.swift \
+  $(wildcard ui/Sources/Features/Calibration/enum/*.swift ui/Sources/Features/*/enum/*Message.swift)
+SWIFT_TEST_SOURCES = $(sort $(SWIFT_TEST_PERSISTENCE) $(SWIFT_TEST_FEATURES) \
+  ui/Sources/Infrastructure/Driver/ToolRunner.swift ui/Sources/Infrastructure/Driver/DriverSession.swift \
+  ui/Sources/Infrastructure/Driver/VibrationSession.swift \
+  ui/Sources/Infrastructure/Driver/enum/ToolRunnerFailure.swift \
+  $(wildcard ui/Tests/*.swift ui/Tests/fixtures/const/*.swift ui/shared/*/*.swift \
+    ui/Sources/Domain/*.swift ui/Sources/Domain/enum/*.swift ui/Sources/Application/*.swift \
+    ui/Sources/Presentation/*.swift ui/Sources/Presentation/enum/*.swift ui/Sources/Presentation/const/*.swift \
+    ui/Sources/Infrastructure/Mappers/*.swift ui/Sources/Infrastructure/Storage/*.swift \
+    ui/Sources/Infrastructure/Storage/const/*.swift ui/Sources/Infrastructure/Storage/enum/*.swift))
+
 build/ui-tests: $(SWIFT_TEST_SOURCES) | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library $^ -o $@
 
-build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
+build/PulsoRadio.o: driver/bluetooth/PulsoRadio.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp $(wildcard driver/shared/*/*.hpp) | build
 	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
 
-build/ControllerLink.o: driver/bluetooth/ControllerLink.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp | build
+build/ControllerLink.o: driver/bluetooth/ControllerLink.mm driver/bluetooth/PulsoRadio.h driver/src/domain/bluetooth.hpp $(wildcard driver/shared/*/*.hpp) | build
 	$(CXX) $(CXXFLAGS) -fobjc-arc -c $< -o $@
 
 .PHONY: swift-coverage
@@ -56,14 +71,14 @@ swift-coverage: | build
 	swiftc -module-cache-path build/swift-cache -parse-as-library -profile-generate -profile-coverage-mapping $(SWIFT_TEST_SOURCES) -o build/swift-coverage/tests
 	LLVM_PROFILE_FILE=build/swift-coverage/tests.profraw build/swift-coverage/tests
 	xcrun llvm-profdata merge -sparse build/swift-coverage/tests.profraw -o build/swift-coverage/tests.profdata
-	xcrun llvm-cov report build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata ui/Sources > build/swift-coverage/report.txt
+	xcrun llvm-cov report build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata ui/Sources ui/shared > build/swift-coverage/report.txt
 	xcrun llvm-cov show build/swift-coverage/tests -instr-profile=build/swift-coverage/tests.profdata -format=html -output-dir=build/swift-coverage/html ui/Sources
 	cat build/swift-coverage/report.txt
 
 .PHONY: motion-comparison
 motion-comparison: | build
-	swiftc -module-cache-path build/swift-cache -parse-as-library -O ui/Sources/Domain/LabSensors.swift ui/Tools/MotionComparison.swift -o build/motion-comparison
+	swiftc -module-cache-path build/swift-cache -parse-as-library -O ui/Sources/Domain/LabSensors.swift ui/Tools/enum/MotionComparison.swift -o build/motion-comparison
 	build/motion-comparison
 
-build/MotionServer.o: driver/src/infrastructure/dsu/bridge.cpp driver/src/infrastructure/dsu/bridge.h driver/src/infrastructure/dsu/server.hpp $(wildcard driver/src/domain/inertial/*.hpp driver/src/domain/dsu/*.hpp) | build
+build/MotionServer.o: driver/src/infrastructure/dsu/bridge.cpp driver/src/infrastructure/dsu/bridge.h driver/src/infrastructure/dsu/server.hpp $(wildcard driver/src/domain/inertial/*.hpp driver/src/domain/inertial/*/*.hpp driver/src/domain/dsu/*.hpp driver/src/domain/dsu/enum/*.hpp) | build
 	$(CXX) $(CXXFLAGS) -c $< -o $@

@@ -1,5 +1,6 @@
 #include "domain/identity.hpp"
 #include "features/calibration/reload.hpp"
+#include "fixtures/const/paths.hpp"
 #include <cassert>
 #include <cstdlib>
 #include <fstream>
@@ -7,15 +8,16 @@
 
 void preferenceTests() {
   namespace fs = std::filesystem;
-  char dir[] = "/private/tmp/pulso-profile-XXXXXX";
+  auto pattern = fixtures::paths::profile;
+  auto dir = pattern.data();
   auto path = mkdtemp(dir);
   assert(path);
   auto previous = std::getenv("HOME");
   std::string home = previous ? previous : "";
   setenv("HOME", path, 1);
-  auto folder = fs::path(path) / "Library/Application Support/UDC";
+  auto folder = fs::path(path) / fixtures::paths::support;
   fs::create_directories(folder);
-  fs::copy_file("shared/fixtures/preferences.json", folder / "1-2-41.json");
+  fs::copy_file(fixtures::paths::sharedProfile, folder / fixtures::paths::profileFile);
   ControllerConfiguration config;
   ControllerIdentity id;
   id.vid = 1;
@@ -41,12 +43,12 @@ void preferenceTests() {
     std::this_thread::sleep_for(std::chrono::milliseconds(1100));
     assert(!reload.apply(target));
   }
-  std::ofstream(folder / "1-2-41.json")
+  std::ofstream(folder / fixtures::paths::profileFile)
       << R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[1,2],"travel":[70,70,70,70,70,70,70,70],"triggerCurve":[99]})";
   assert(!loadPreferences(id, config));
   assert(config.buttonMap[0] == 1 && config.calibration.travel[4] == 85 &&
          config.calibration.stickRadii[0] == 3932);
-  auto profile = folder / "1-2-41.json";
+  auto profile = folder / fixtures::paths::profileFile;
   const auto valid = R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[1,2]})";
   std::ofstream(profile) << valid << "garbage";
   assert(!loadPreferences(id, config));

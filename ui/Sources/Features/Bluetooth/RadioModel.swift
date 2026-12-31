@@ -12,13 +12,13 @@ import Combine
 
   var status: String {
     switch state {
-    case .off: return localized("Activa Bluetooth en Ajustes del Sistema para buscar mandos.")
-    case .denied: return localized("Permite el acceso a Bluetooth en Privacidad y seguridad.")
-    case .unsupported: return localized("Bluetooth no está disponible en este Mac.")
-    case .searching: return localized("Buscando mandos cercanos…")
-    case .ready: return localized("Pon el mando en modo de emparejamiento y pulsa Buscar.")
-    case .failed: return localized("No se pudo buscar mandos.")
-    default: return localized("Comprobando Bluetooth…")
+    case .off: return localized(BluetoothMessage.enableBluetoothHint)
+    case .denied: return localized(BluetoothMessage.allowBluetoothAccessUnderPrivacySecurity)
+    case .unsupported: return localized(BluetoothMessage.bluetoothIsUnavailableOnThisMac)
+    case .searching: return localized(BluetoothMessage.lookingForNearbyControllers)
+    case .ready: return localized(BluetoothMessage.putTheControllerInPairingModeThen)
+    case .failed: return localized(BluetoothMessage.couldNotSearchForControllers)
+    default: return localized(BluetoothMessage.checkingBluetooth)
     }
   }
 
@@ -47,13 +47,15 @@ import Combine
       Task { @MainActor in
         self?.busy = false
         self?.message = localized(
-          success ? "Mando desconectado." : "Comprueba la conexión en Ajustes de Bluetooth.")
+          success
+            ? BluetoothMessage.controllerDisconnected.rawValue
+            : BluetoothMessage.checkTheConnectionInBluetoothSettings.rawValue)
       }
     }
   }
 
   static func openSettings() {
-    guard let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") else {
+    guard let url = URL(string: BluetoothIdentifier.scheme + BluetoothIdentifier.settings) else {
       return
     }
     NSWorkspace.shared.open(url)
@@ -62,11 +64,11 @@ import Combine
   func settings() {
     let destination =
       state == .denied
-      ? "com.apple.preference.security?Privacy_Bluetooth" : "com.apple.BluetoothSettings"
-    guard let url = URL(string: "x-apple.systempreferences:" + destination),
+      ? BluetoothIdentifier.privacy : BluetoothIdentifier.settings
+    guard let url = URL(string: BluetoothIdentifier.scheme + destination),
       NSWorkspace.shared.open(url)
     else {
-      message = localized("Abre Ajustes del Sistema → Bluetooth.")
+      message = localized(BluetoothMessage.openSystemSettingsBluetooth)
       return
     }
   }

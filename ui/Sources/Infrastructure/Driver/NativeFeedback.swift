@@ -3,7 +3,6 @@ import GameController
 
 @MainActor
 final class NativeFeedback: ObservableObject {
-  enum Effect { case light, left, right }
   @Published private(set) var playing = false
   @Published private(set) var failed = false
   private var timer: Task<Void, Never>?

@@ -5,12 +5,12 @@ struct MotionServerScreen: View {
   let pad: Pad
   let games: [String]
   @State private var game = ""
-  @AppStorage("dsu.auto") private var automatic = false
+  @AppStorage(PreferenceKey.automaticMotion) private var automatic = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
-        Text("DSU · Cemuhook").font(.title.bold())
+        Text(localized(CommonMessage.dsuCemuhook)).font(.title.bold())
         HelpIcon(.dsu)
         Text(pad.title).lineLimit(1).foregroundStyle(.secondary)
         Spacer()
@@ -21,42 +21,45 @@ struct MotionServerScreen: View {
           VStack(alignment: .leading, spacing: 12) {
 
             HStack {
-              Text("localhost:")
+              Text(MotionLabel.host)
               TextField(
-                localized("Puerto"), value: $server.port, format: .number.grouping(.never)
+                localized(CommonMessage.port), value: $server.port, format: .number.grouping(.never)
               )
               .frame(width: 64).disabled(server.running)
               Button {
                 let clipboard = NSPasteboard.general
                 clipboard.clearContents()
-                clipboard.setString("127.0.0.1:\(server.port)", forType: .string)
+                clipboard.setString(MotionLabel.endpoint(server.port), forType: .string)
               } label: {
-                Image(systemName: "doc.on.doc")
-              }.help(localized("Copiar host y puerto"))
-                .accessibilityLabel(localized("Copiar host y puerto"))
-              Picker("Hz", selection: $server.rate) {
-                ForEach([30, 60, 100, 120, 200], id: \.self) { Text("\($0)").tag($0) }
+                Image(systemName: SystemSymbol.docOnDoc.rawValue)
+              }.help(localized(MotionMessage.copyHostAndPort))
+                .accessibilityLabel(localized(MotionMessage.copyHostAndPort))
+              Picker(MotionLabel.hertz, selection: $server.rate) {
+                ForEach([30, 60, 100, 120, 200], id: \.self) { Text(String($0)).tag($0) }
               }.disabled(server.running)
-              Button(localized(server.running ? "Detener" : "Iniciar")) {
+              Button(
+                localized(
+                  server.running ? CommonMessage.stop.rawValue : MotionMessage.start.rawValue)
+              ) {
                 if server.running { server.stop() } else { server.start() }
               }.buttonStyle(.borderedProminent)
             }
             if server.failed {
-              Text(localized("Puerto no disponible. Elige otro entre 1024 y 65535."))
+              Text(localized(MotionMessage.portUnavailable))
                 .foregroundStyle(
                   .orange)
             }
-            Toggle(localized("Iniciar DSU al abrir Pulso"), isOn: $automatic)
+            Toggle(localized(MotionMessage.startDsuWhenPulsoOpens), isOn: $automatic)
             HStack {
               Picker(
-                localized("Slot del mando"),
+                localized(MotionMessage.controllerSlot),
                 selection: Binding(
                   get: { server.assignments[pad.sharedKey] ?? -1 },
                   set: { server.assign(pad.sharedKey, index: $0) })
               ) {
-                Text(localized("Sin asignar")).tag(-1)
+                Text(localized(CommonMessage.unassigned)).tag(-1)
                 ForEach(0..<4, id: \.self) { index in
-                  Text("Slot \(index)").tag(index).disabled(
+                  Text(MotionLabel.slot(index)).tag(index).disabled(
                     server.assignments.contains { $0.value == index && $0.key != pad.sharedKey })
                 }
               }
@@ -64,18 +67,20 @@ struct MotionServerScreen: View {
             }
             ForEach(server.assignments.keys.sorted(), id: \.self) { key in
               if key != pad.sharedKey, let index = server.assignments[key] {
-                Button(localized("Liberar slot %ld", index)) { server.assign(key, index: -1) }
+                Button(localized(MotionMessage.releaseSlot, index)) {
+                  server.assign(key, index: -1)
+                }
               }
             }
             Divider()
-            Picker(localized("Aplicación"), selection: $game) {
-              Text(localized("Predeterminado")).tag("")
+            Picker(localized(CommonMessage.application), selection: $game) {
+              Text(localized(CommonMessage.defaultLabel)).tag("")
               ForEach(games, id: \.self) { path in
                 Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent).tag(
                   path)
               }
             }
-            Text(localized("El perfil del juego se activa al pasar a primer plano.")).font(
+            Text(localized(MotionMessage.theGameProfileActivatesWhenTheGame)).font(
               .caption)
             MotionOptions(server: server, pad: pad, game: game).id(
               MotionRoute.key(pad.sharedKey, game))
@@ -84,25 +89,25 @@ struct MotionServerScreen: View {
 
         Divider()
         VStack(alignment: .leading, spacing: 16) {
-          Text(localized("Salida DSU")).font(.headline)
+          Text(localized(MotionMessage.dsuOutput)).font(.headline)
           if let slot = server.assignments[pad.sharedKey] {
             if server.running {
               MotionTraceView(server: server, pad: pad).id(slot)
             } else {
-              Text(localized("Pulsa Iniciar para enviar el movimiento."))
+              Text(localized(MotionMessage.clickStartToSendMotion))
             }
             Divider()
-            Text(localized("En el emulador, activa Cemuhook y usa estos valores.")).foregroundStyle(
+            Text(localized(MotionMessage.enableCemuhookInTheEmulatorAndUse)).foregroundStyle(
               .secondary)
-            Text("localhost:\(String(server.port))  ·  Slot \(slot)").monospacedDigit()
+            Text(MotionLabel.address(server.port, slot)).monospacedDigit()
               .textSelection(.enabled)
           } else if let free = (0..<4).first(where: { !server.assignments.values.contains($0) }) {
-            Text(localized("Abre Sin asignar en Slot del mando o usa el primer slot libre."))
-            Button(localized("Asignar Slot %ld", free)) {
+            Text(localized(MotionMessage.openUnassignedUnderControllerSlotOrUse))
+            Button(localized(MotionMessage.assignSlot, free)) {
               server.assign(pad.sharedKey, index: free)
             }.buttonStyle(.borderedProminent)
           } else {
-            Text(localized("Los cuatro slots están ocupados. Libera uno que ya no uses."))
+            Text(localized(MotionMessage.allFourSlotsAreTakenFreeOne))
           }
         }.frame(width: 350)
       }

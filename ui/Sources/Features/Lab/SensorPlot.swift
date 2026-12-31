@@ -12,8 +12,12 @@ struct SensorPlot: View {
     }
     VStack(spacing: 12) {
       HStack {
-        Text(localized(angular ? "Giroscopio" : "Aceleración") + (angular ? " · °/s" : " · g"))
-          .font(.headline)
+        Text(
+          localized(
+            angular ? CommonMessage.gyroscope.rawValue : CommonMessage.acceleration.rawValue)
+            + MotionLabel.unit(angular)
+        )
+        .font(.headline)
         Spacer()
         ForEach(0..<3, id: \.self) { i in
           Capsule().fill(MotionPalette.axes[i]).frame(width: 13, height: 3)
@@ -22,11 +26,11 @@ struct SensorPlot: View {
       }
       HStack(spacing: 8) {
         VStack(alignment: .trailing) {
-          Text(String(format: "%.1f", maximum))
+          Text(String(format: DisplayFormat.oneDecimal, maximum))
           Spacer()
-          Text("0")
+          Text(DisplayFormat.zero)
           Spacer()
-          Text(String(format: "%.1f", -maximum))
+          Text(String(format: DisplayFormat.oneDecimal, -maximum))
         }.font(.caption2).monospacedDigit().foregroundStyle(.secondary)
         Canvas { context, size in
           var grid = Path()
@@ -56,13 +60,13 @@ struct SensorPlot: View {
         }.clipped()
       }
       HStack {
-        Text("−6 s")
+        Text(DisplayFormat.secondsAgo(6))
         Spacer()
-        Text("−4 s")
+        Text(DisplayFormat.secondsAgo(4))
         Spacer()
-        Text("−2 s")
+        Text(DisplayFormat.secondsAgo(2))
         Spacer()
-        Text("0 s")
+        Text(DisplayFormat.secondsAgo(0))
       }.padding(.leading, 35).font(.caption2).foregroundStyle(.secondary)
     }.padding(14).motionCard()
   }

@@ -13,11 +13,11 @@ struct MotionTransfer: View {
   }
 
   var body: some View {
-    Menu(localized("Transferir perfil")) {
-      Button(localized("Copiar perfil DSU")) {
+    Menu(localized(MotionMessage.transferProfile)) {
+      Button(localized(MotionMessage.copyDsuProfile)) {
         if let text = MotionArchive.encode(route) { Self.copy(text) }
       }
-      Button(localized("Pegar perfil DSU…")) {
+      Button(localized(MotionMessage.pasteDsuProfile)) {
         guard let text = NSPasteboard.general.string(forType: .string),
           let value = MotionArchive.decode(text)
         else {
@@ -27,17 +27,20 @@ struct MotionTransfer: View {
         candidate = value
         confirm = true
       }
-    }.alert(localized("¿Reemplazar el perfil DSU?"), isPresented: $confirm) {
-      Button(localized("Cancelar"), role: .cancel) {}
-      Button(localized("Reemplazar"), role: .destructive) { if let candidate { route = candidate } }
+    }.alert(localized(MotionMessage.replaceDsuProfileQuestion), isPresented: $confirm) {
+      Button(localized(CommonMessage.cancel), role: .cancel) {}
+      Button(localized(CommonMessage.replace), role: .destructive) {
+        if let candidate { route = candidate }
+      }
     } message: {
       if let candidate {
         Text(
-          localized(candidate.representation.rawValue) + " · "
-            + candidate.gain.map { String(Int($0)) }.joined(separator: " / ") + " °/s")
+          candidate.representation.title + " · "
+            + candidate.gain.map { String(Int($0)) }.joined(separator: " / ") + DisplayFormat.space
+            + MotionLabel.angularUnit)
       }
-    }.alert(localized("Perfil DSU incompatible o dañado."), isPresented: $invalid) {
-      Button(localized("Aceptar")) {}
+    }.alert(localized(MotionMessage.invalidOrIncompatibleDsuProfile), isPresented: $invalid) {
+      Button(localized(CommonMessage.ok)) {}
     }
   }
 }

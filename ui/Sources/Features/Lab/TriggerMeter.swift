@@ -7,16 +7,17 @@ struct TriggerMeter: View {
   let compare: Bool
 
   var body: some View {
-    let name = index == 0 ? localized("Gatillo izquierdo") : localized("Gatillo derecho")
+    let name = index == 0 ? localized(LabMessage.leftTrigger) : localized(LabMessage.rightTrigger)
     let percent = Int((Double(output) * 100 / 1023).rounded())
     VStack(alignment: .leading, spacing: 5) {
       HStack {
         Text(name)
         Spacer()
         if compare {
-          Text(localized("Entrada") + " \(raw)").font(.caption).foregroundStyle(.orange)
+          Text(localized(LabMessage.input) + DisplayFormat.space + String(raw)).font(.caption)
+            .foregroundStyle(.orange)
         }
-        Text("\(percent) %").monospacedDigit()
+        Text(DisplayFormat.spacedPercent(percent)).monospacedDigit()
       }
       GeometryReader { geo in
         ZStack(alignment: .leading) {

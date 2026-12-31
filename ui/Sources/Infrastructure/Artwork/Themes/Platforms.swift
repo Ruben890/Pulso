@@ -56,9 +56,9 @@ extension ThemeCanvas {
     paint(0xC87410)
     rect(180, 157, 40, 4)
     paint(dark)
-    let symbol = ["011110", "110011", "000011", "001110", "001100", "000000", "001100"]
+    let symbol = ArtworkAsset.questionMark
     for (y, row) in symbol.enumerated() {
-      for (x, b) in row.enumerated() where b == "1" {
+      for (x, b) in row.enumerated() where b == ArtworkAsset.pixel {
         rect(CGFloat(188 + 4 * x), CGFloat(127 + 4 * y), 4, 4)
       }
     }

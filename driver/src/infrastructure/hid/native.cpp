@@ -1,4 +1,10 @@
 #include "native.hpp"
+#include "../../../shared/const/hid_properties.hpp"
+#include "../../../shared/const/identity.hpp"
+#include "../../../shared/const/json/device.hpp"
+#include "../../../shared/const/protocol_names.hpp"
+#include "const/errors.hpp"
+#include "const/inventory.hpp"
 #include "domain/bluetooth.hpp"
 #include "domain/protocol/hid_descriptor.hpp"
 #include "domain/protocol/sony.hpp"
@@ -25,7 +31,7 @@ std::string stringValue(CFTypeRef v) {
 
 int identify(ControllerIdentity &i, uint64_t session) {
   io_iterator_t list;
-  if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostDevice"), &list))
+  if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(hidProperty::usbHostDevice), &list))
     return 0;
   int location = 0;
   while (auto service = IOIteratorNext(list)) {
@@ -36,12 +42,12 @@ int identify(ControllerIdentity &i, uint64_t session) {
         CFRelease(v);
       return result;
     };
-    if (uint64_t(get(CFSTR("sessionID"), number)) == session && get(CFSTR("idVendor"), number) == i.vid &&
-        get(CFSTR("idProduct"), number) == i.pid) {
-      i.product = get(CFSTR("USB Product Name"), stringValue);
-      i.manufacturer = get(CFSTR("USB Vendor Name"), stringValue);
-      i.serial = get(CFSTR("USB Serial Number"), stringValue);
-      location = get(CFSTR("locationID"), number);
+    if (uint64_t(get(hidProperty::sessionID, number)) == session &&
+        get(hidProperty::vendor, number) == i.vid && get(hidProperty::productID, number) == i.pid) {
+      i.product = get(hidProperty::usbProduct, stringValue);
+      i.manufacturer = get(hidProperty::usbVendor, stringValue);
+      i.serial = get(hidProperty::usbSerial, stringValue);
+      location = get(hidProperty::location, number);
     }
     IOObjectRelease(service);
   }
@@ -52,7 +58,7 @@ int identify(ControllerIdentity &i, uint64_t session) {
 Native::Native() {
   auto manager = static_cast<IOHIDManagerRef>(const_cast<void *>(managerOwner.get()));
   if (!manager)
-    throw std::runtime_error("IOHIDManager unavailable");
+    throw std::runtime_error(pulso::hidErrors::iohidmanagerUnavailable);
   IOHIDManagerSetDeviceMatching(manager, nullptr);
   auto set = IOHIDManagerCopyDevices(manager);
   snapshot.reset(set);
@@ -71,14 +77,15 @@ Native::Native() {
       continue;
     auto prop = [&](CFStringRef k) { return IOHIDDeviceGetProperty(d, k); };
     auto num = [&](CFStringRef k) { return int(number(prop(k))); };
-    auto name = stringValue(prop(CFSTR("Product")));
-    auto transport = stringValue(prop(CFSTR("Transport")));
-    auto serial = stringValue(prop(CFSTR("SerialNumber")));
-    Pad pad{num(CFSTR("VendorID")),
-            num(CFSTR("ProductID")),
-            num(CFSTR("LocationID")),
+    auto name = stringValue(prop(hidProperty::product));
+    auto transport = stringValue(prop(hidProperty::transport));
+    auto serial = stringValue(prop(hidProperty::serial));
+    Pad pad{num(hidProperty::vendorID),
+            num(hidProperty::hidProductID),
+            num(hidProperty::hidLocation),
             p,
-            name.starts_with("UDC ") && stringValue(prop(CFSTR("SerialNumber"))).starts_with("UDC-"),
+            name.starts_with(hidProperty::productPrefix) &&
+                stringValue(prop(hidProperty::serial)).starts_with(hidProperty::serialPrefix),
             object(),
             d,
             wireless::transport(transport) != wireless::Link::Other,
@@ -87,35 +94,35 @@ Native::Native() {
     uint64_t registry{};
     auto service = IOHIDDeviceGetService(d);
     if (service && IORegistryEntryGetRegistryEntryID(service, &registry) == KERN_SUCCESS)
-      put(j, "registryID", std::to_string(registry));
-    put(j, "transport", transport);
-    auto battery = prop(CFSTR("BatteryPercent"));
+      put(j, jsonFields::device::registryID, std::to_string(registry));
+    put(j, jsonFields::device::transport, transport);
+    auto battery = prop(hidProperty::battery);
     if (battery && CFGetTypeID(battery) == CFNumberGetTypeID()) {
       auto level = number(battery);
       if (level >= 0 && level <= 100)
-        put(j, "batteryPercent", int(level));
+        put(j, jsonFields::device::batteryPercent, int(level));
     }
-    put(j, "product", name);
-    put(j, "vid", pad.vid);
-    put(j, "pid", pad.pid);
-    put(j, "location", pad.location);
-    put(j, "type", names[int(p)]);
-    auto data = prop(CFSTR("ReportDescriptor"));
+    put(j, jsonFields::device::product, name);
+    put(j, jsonFields::device::vid, pad.vid);
+    put(j, jsonFields::device::pid, pad.pid);
+    put(j, jsonFields::device::location, pad.location);
+    put(j, jsonFields::device::type, protocolNames::encode(p));
+    auto data = prop(hidProperty::descriptor);
     if (data && CFGetTypeID(data) == CFDataGetTypeID()) {
       auto b = (CFDataRef)data;
       if (CFDataGetLength(b) <= 65535)
-        put(j, "descriptor", hexBytes(CFDataGetBytePtr(b), int(CFDataGetLength(b))));
+        put(j, jsonFields::device::descriptor, hexBytes(CFDataGetBytePtr(b), int(CFDataGetLength(b))));
       if (auto layout = hid::parse({CFDataGetBytePtr(b), size_t(CFDataGetLength(b))})) {
         if (xboxble::supportsPulse(pad.vid, pad.pid, pad.bluetooth, pad.published,
                                    layout->outputBits[xboxble::reportId]))
-          put(j, "pulseAvailable", 1);
+          put(j, jsonFields::device::pulseAvailable, 1);
         if (!pad.bluetooth && !pad.published && sony::family(pad.vid, pad.pid) != sony::Family::Other &&
             layout->bits[1] == (sony::family(pad.vid, pad.pid) == sony::Family::DualShock3 ? 384u : 504u))
-          put(j, "extendedLab", 1);
+          put(j, jsonFields::device::extendedLab, 1);
         auto c = layout->capabilities;
-        put(j, "descriptorButtons", c.buttons);
-        put(j, "descriptorAxes", c.axes);
-        put(j, "descriptorHat", c.hat);
+        put(j, jsonFields::device::descriptorButtons, c.buttons);
+        put(j, jsonFields::device::descriptorAxes, c.axes);
+        put(j, jsonFields::device::descriptorHat, c.hat);
       }
     }
     auto elements = IOHIDDeviceCopyMatchingElements(d, nullptr, 0);
@@ -131,9 +138,9 @@ Native::Native() {
         axes += page == 1 && u >= 48 && u <= 56;
         hat += page == 1 && u == 57;
       }
-      put(j, "buttons", buttons);
-      put(j, "axes", axes);
-      put(j, "hat", hat);
+      put(j, jsonFields::device::buttons, buttons);
+      put(j, jsonFields::device::axes, axes);
+      put(j, jsonFields::device::hat, hat);
     }
     pads.push_back(pad);
   }
@@ -151,24 +158,26 @@ void Native::appendBluetooth(Json list) const {
   for (const auto &pad : pads) {
     if (!pad.bluetooth || pad.published)
       continue;
-    auto id = json_object_object_get(pad.info.get(), "registryID");
+    auto id = json_object_object_get(pad.info.get(), jsonFields::device::registryID);
     if (!id)
       continue;
     std::string registry = json_object_get_string(id);
     auto row = object();
-    put(row, "id", "bt-" + registry);
-    put(row, "connection", registry);
-    put(row, "medium", "bluetooth");
-    put(row, "vid", pad.vid);
-    put(row, "pid", pad.pid);
-    put(row, "product", json_object_get_string(json_object_object_get(pad.info.get(), "product")));
-    put(row, "manufacturer", stringValue(IOHIDDeviceGetProperty(pad.handle, CFSTR("Manufacturer"))));
-    put(row, "serial", pad.serial);
-    put(row, "protocol", names[int(pad.kind)]);
-    put(row, "nativeHID", 1);
-    put(row, "published", 0);
-    put(row, "approved", 0);
-    put(row, "hid", pad.info);
+    put(row, jsonFields::device::id, identityFormat::bluetooth + registry);
+    put(row, jsonFields::device::connection, registry);
+    put(row, jsonFields::device::medium, bluetooth::inventory::medium);
+    put(row, jsonFields::device::vid, pad.vid);
+    put(row, jsonFields::device::pid, pad.pid);
+    put(row, jsonFields::device::product,
+        json_object_get_string(json_object_object_get(pad.info.get(), jsonFields::device::product)));
+    put(row, jsonFields::device::manufacturer,
+        stringValue(IOHIDDeviceGetProperty(pad.handle, hidProperty::manufacturer)));
+    put(row, jsonFields::device::serial, pad.serial);
+    put(row, jsonFields::device::protocol, protocolNames::encode(pad.kind));
+    put(row, jsonFields::device::nativeHID, 1);
+    put(row, jsonFields::device::published, 0);
+    put(row, jsonFields::device::approved, 0);
+    put(row, jsonFields::device::hid, pad.info);
     append(list, row);
   }
 }

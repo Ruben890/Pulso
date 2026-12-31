@@ -7,8 +7,10 @@ import SwiftUI
   let motionServer = MotionServer()
   let backgroundShortcuts = BackgroundShortcuts()
   private let sharedReader = SharedReader()
-  @Published var temporary = UserDefaults.standard.object(forKey: "usbTemporary") as? Bool ?? true {
-    didSet { UserDefaults.standard.set(temporary, forKey: "usbTemporary") }
+  @Published var temporary =
+    AppPreferences.standard.temporary
+  {
+    didSet { AppPreferences.standard.temporary = temporary }
   }
   var virtualActive: Bool { service != nil || pads.contains { $0.published == 1 } }
   var temporaryActive: Bool { temporary && !virtualActive }
@@ -54,7 +56,7 @@ import SwiftUI
       let profile =
         pad.id == selected ? profiles.activeName : (try? ProfileDocument.read(pad).book.activeName)
       let key = ChargeReminder.key(pad, profile: profile)
-      let limit = ChargeReminder(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .disabled
+      let limit = AppPreferences.standard.reminder(for: key)
       if reminders.shouldNotify(
         device: pad.sharedKey, profile: key, threshold: limit,
         level: value, wired: !pad.isBluetooth, charging: charging.contains(pad.id))
@@ -102,17 +104,17 @@ import SwiftUI
       try document.settings.write(current, profiles: document.book)
       ShortcutStore.followLink(current, from: previous.book, to: document.book)
     } catch ProfileBook.LinkError.duplicate {
-      error = localized("Ese nombre ya está en uso.")
+      error = localized(CommonMessage.thisNameIsAlreadyInUse)
       return false
     } catch {
-      self.error = localized("No se pudo guardar el perfil.")
+      self.error = localized(CommonMessage.couldNotSaveProfile)
       return false
     }
     objectWillChange.send()
     if title == current.detectedTitle {
-      UserDefaults.standard.removeObject(forKey: current.aliasKey)
+      AppPreferences.standard.setAlias(nil, for: current)
     } else {
-      UserDefaults.standard.set(title, forKey: current.aliasKey)
+      AppPreferences.standard.setAlias(title, for: current)
     }
     return true
   }
@@ -145,15 +147,16 @@ import SwiftUI
   @Published var authorization = AuthorizationState.checking
   @Published var checkingSignature = false
   @Published var signatureCheckedAt: Date?
-  @Published var service: Process?
-  @Published var enabled = UserDefaults.standard.object(forKey: "scan") as? Bool ?? true {
+  @Published var service: DriverSession?
+  @Published var enabled = AppPreferences.standard.scan
+  {
     didSet {
-      UserDefaults.standard.set(enabled, forKey: "scan")
+      AppPreferences.standard.scan = enabled
       listen()
       backgroundShortcuts.sync(reset: true)
       if enabled {
         if authorized && service == nil
-          && UserDefaults.standard.bool(forKey: "hid")
+          && AppPreferences.standard.hid
         {
           start()
         }
@@ -193,10 +196,10 @@ import SwiftUI
         try device.prepareDraft()
       }
     } catch {
-      self.error = localized("No se pudo crear el borrador del mando.")
+      self.error = localized(CommonMessage.couldNotCreateAControllerDraft)
     }
     let draft = device.hasDraft
-    connectionNotice = device.title + localized(" conectado")
+    connectionNotice = device.title + localized(CommonMessage.connected)
     noticeTask?.cancel()
     noticeTask = Task {
       try? await Task.sleep(for: .seconds(4))
@@ -246,7 +249,7 @@ import SwiftUI
     motionServer.resync = { [weak self] in self?.backgroundShortcuts.sync(reset: true) }
     lab.motionServer = motionServer
     backgroundShortcuts.attach(self)
-    if UserDefaults.standard.bool(forKey: "dsu.auto") { motionServer.start() }
+    if AppPreferences.standard.automaticMotion { motionServer.start() }
     lab.shortcuts.perform = { [weak self] action in self?.performShortcut(action) }
     lab.inventory = { [weak self] in self?.detected ?? [] }
     lab.prepare = { [weak self] pad in
@@ -257,13 +260,13 @@ import SwiftUI
       guard let self else { return [:] }
       return NintendoMotion.options(
         self.detected, game: game,
-        paired: UserDefaults.standard.object(forKey: JoyConGrouping.preference) as? Bool ?? true)
+        paired: AppPreferences.standard.paired)
     }
     apps.allowed = { [weak self] in self?.temporaryActive == true }
     lab.curve = { [weak self] in self?.settings.triggerCurve ?? TriggerCurve.standard }
     Task {
       await verify()
-      if enabled && authorized && UserDefaults.standard.bool(forKey: "hid") {
+      if enabled && authorized && AppPreferences.standard.hid {
         start()
       }
       await refresh()
@@ -301,13 +304,13 @@ import SwiftUI
           ShortcutStore.followLink(pad, from: doc.book, to: linked.book)
           profiles = linked.book
           settings = linked.settings
-        } catch { self.error = localized("No se pudo guardar el perfil.") }
+        } catch { self.error = localized(CommonMessage.couldNotSaveProfile) }
       }
     } catch {
       profiles = ProfileBook()
       invalid = true
       settings = Settings()
-      self.error = localized("Perfil dañado. Se conservó el archivo original.")
+      self.error = localized(CommonMessage.damagedProfileTheOriginalFileWasPreserved)
     }
   }
 
@@ -401,7 +404,7 @@ import SwiftUI
     } catch {
       lab.stop()
       inventory = ControllerInventory()
-      self.error = localized("No se pudo consultar el adaptador USB.")
+      self.error = localized(CommonMessage.couldNotAccessTheUsbAdapter)
     }
   }
 
@@ -414,8 +417,8 @@ import SwiftUI
       profiles = document.book
       if changed { configureShortcuts() }
       settings = value
-      if book == nil { UserDefaults.standard.removeObject(forKey: pad.labKey) }
-    } catch { self.error = localized("No se pudo guardar el perfil.") }
+      if book == nil { LabHistory.remove(pad.labKey) }
+    } catch { self.error = localized(CommonMessage.couldNotSaveProfile) }
   }
 
 }

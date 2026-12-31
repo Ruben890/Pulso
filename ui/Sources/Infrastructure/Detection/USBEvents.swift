@@ -24,7 +24,7 @@ final class USBEvents {
     self.port = port
     IONotificationPortSetDispatchQueue(port, .main)
     for kind in [kIOFirstMatchNotification, kIOTerminatedNotification] {
-      for service in ["IOUSBHostDevice", "IOHIDDevice"] {
+      for service in DeviceNotification.serviceClasses {
         var iterator: io_iterator_t = 0
         let result = IOServiceAddMatchingNotification(
           port, kind, IOServiceMatching(service), drainUSB,

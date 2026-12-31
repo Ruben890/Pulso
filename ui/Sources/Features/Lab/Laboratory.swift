@@ -14,12 +14,12 @@ struct Laboratory: View {
     self.lab = lab
     _icon = AppStorage(
       wrappedValue: pad.defaultGlyph.rawValue,
-      AppearanceStore(pad: pad, angle: .front).prefix + "icon")
+      AppearanceStore(pad: pad, angle: .front).prefix + ArtworkField.icon.rawValue)
   }
 
   private var idleText: String {
     pad.needsGameController && lab.active
-      ? localized("Entrada de macOS") : localized("Sin actividad reciente")
+      ? localized(LabMessage.macosInput) : localized(LabMessage.noRecentActivity)
   }
 
   var body: some View {
@@ -32,7 +32,7 @@ struct Laboratory: View {
     VStack(alignment: .leading, spacing: 16) {
       HStack {
         VStack(alignment: .leading) {
-          Text(localized("Laboratorio de mandos")).font(.title.bold())
+          Text(localized(LabMessage.controllerLab)).font(.title.bold())
           Text(pad.title).foregroundStyle(.secondary)
         }
         Spacer()
@@ -40,18 +40,18 @@ struct Laboratory: View {
           Text(
             pad.needsGameController || c.rate == 0 || !lab.active
               ? idleText
-              : "\(c.rate) Hz  ·  "
-                + String(format: localized("%.2f ms entre reportes"), c.interval)
+              : DisplayFormat.rate(c.rate) + DisplayFormat.rateSeparator
+                + String(format: localized(LabMessage.msBetweenReports), c.interval)
           )
           .monospacedDigit()
           if !pad.needsGameController, lab.active, let jitter = c.jitter {
-            Text(String(format: localized("Variación · %.2f ms"), jitter))
+            Text(String(format: localized(LabMessage.jitterMs), jitter))
               .font(.caption).monospacedDigit().foregroundStyle(.secondary)
           }
         }
         HelpIcon(.rate)
-        Button(localized("Giroscopio")) { hub.showGyroscope() }
-        Button("DSU…") { hub.showDSU() }.disabled(!hub.active)
+        Button(localized(CommonMessage.gyroscope)) { hub.showGyroscope() }
+        Button(MotionLabel.dsu) { hub.showDSU() }.disabled(!hub.active)
         Button(lab.actionTitle) {
           if lab.active { lab.stop() } else { lab.start(pad) }
         }.buttonStyle(.borderedProminent).disabled(!hub.active || hub.saving || lab.starting)
@@ -60,14 +60,15 @@ struct Laboratory: View {
       HStack(spacing: 16) {
         ForEach(0..<2, id: \.self) { i in
           StickPlot(
-            title: i == 0 ? localized("Izquierdo") : localized("Derecho"), offset: i * 2,
+            title: i == 0 ? localized(CommonMessage.leftSide) : localized(CommonMessage.rightSide),
+            offset: i * 2,
             sample: value,
             radius: hub.settings.percent[i], compare: compare)
         }
         Divider()
         VStack(alignment: .leading, spacing: 12) {
           HStack {
-            Text(localized("Botones · %ld/%ld", c.buttons.nonzeroBitCount, displayedButtons.count))
+            Text(localized(LabMessage.buttons, c.buttons.nonzeroBitCount, displayedButtons.count))
               .font(.headline)
             if !pad.rearControls.isEmpty || !Settings.observedExtraButtons(c.buttons).isEmpty {
               RearControlPreview(pad: pad, lab: lab)
@@ -89,7 +90,9 @@ struct Laboratory: View {
                 let tested = c.buttons & (1 << i) != 0
                 let mapped = (value?.mapped ?? 0) & (1 << i) != 0
                 HStack(spacing: 3) {
-                  if tested { Image(systemName: "checkmark").font(.caption2.bold()) }
+                  if tested {
+                    Image(systemName: SystemSymbol.checkmark.rawValue).font(.caption2.bold())
+                  }
                   Text(pad.inputTitle(i, legends: names)).lineLimit(1).help(
                     pad.inputTitle(i, legends: names))
                 }
@@ -106,8 +109,9 @@ struct Laboratory: View {
             }
           }.frame(maxHeight: 180)
           Text(
-            localized("Cruceta  ") + ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖", "—"][value?.hat ?? 8]
-              + "   ·   \(c.directions.count)/4"
+            localized(LabMessage.dPadText)
+              + ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖", "—"][value?.hat ?? 8]
+              + DisplayFormat.directions(c.directions.count)
           ).font(.headline)
           ForEach(0..<2, id: \.self) { i in
             let raw = value?.triggers[i] ?? 0
@@ -121,8 +125,7 @@ struct Laboratory: View {
       Divider()
       HStack {
         Text(
-          localized(
-            "Recorrido · %ld/8 extremos   ·   %ld/2 gatillos", c.travel.count, c.triggers.count))
+          localized(LabMessage.travel8Extremes2Triggers, c.travel.count, c.triggers.count))
         Spacer()
         if let model = NintendoDevice(pad) {
           NintendoMotionButton(
@@ -131,9 +134,9 @@ struct Laboratory: View {
           Button {
             previewMotion = true
           } label: {
-            Image(systemName: "move.3d")
-          }.help(localized("Movimiento por stick"))
-            .accessibilityLabel(localized("Movimiento por stick"))
+            Image(systemName: SystemSymbol.move3d.rawValue)
+          }.help(localized(LabMessage.stickMotion))
+            .accessibilityLabel(localized(LabMessage.stickMotion))
             .popover(isPresented: $previewMotion) {
               StickMotionPanel(lab: lab, pad: pad, games: hub.apps.favorites)
             }
@@ -141,17 +144,18 @@ struct Laboratory: View {
         HelpIcon(.coverage)
         FeedbackControls(pad: pad)
         ProfileVibration()
-        Button(localized("Gatillos…")) { showTriggers = true }.disabled(!hub.active)
-        Button(localized("Medir centro")) { lab.center() }.disabled(!lab.active || value == nil)
-        Button(localized("Reportar fallo")) {
-          lab.result(localized("Fallo indicado por el usuario"))
+        Button(localized(LabMessage.triggers)) { showTriggers = true }.disabled(!hub.active)
+        Button(localized(LabMessage.checkCenter)) { lab.center() }.disabled(
+          !lab.active || value == nil)
+        Button(localized(LabMessage.reportIssue)) {
+          lab.result(.reportedFailure)
           lab.stop()
         }.disabled(!lab.active)
       }
       Text(
         lab.message.isEmpty
           ? localized(
-            "Gira los sticks, pulsa los botones y aprieta ambos gatillos. Suelta los sticks antes de medir el centro."
+            LabMessage.testInstructions
           )
           : lab.message
       )
@@ -159,13 +163,13 @@ struct Laboratory: View {
         horizontal: false, vertical: true)
       HStack {
         HelpIcon(.input)
-        Toggle(localized("Comparar entrada"), isOn: $compare).toggleStyle(.switch)
+        Toggle(localized(LabMessage.compareInput), isOn: $compare).toggleStyle(.switch)
         Text(
           compare
-            ? localized("Naranja · Entrada original     Verde · Salida corregida")
-            : localized("Verde · Salida corregida del perfil"))
+            ? localized(LabMessage.orangeOriginalInputGreenCorrectedOutput)
+            : localized(LabMessage.greenProfileOutput))
         Spacer()
-        Text(localized("Las apps compatibles pueden seguir usando el mando."))
+        Text(localized(LabMessage.compatibleAppsCanKeepUsingThisController))
       }.font(.caption).foregroundStyle(.secondary)
     }.padding(24).frame(minWidth: 810, minHeight: 570)
       .sheet(isPresented: $showTriggers) {

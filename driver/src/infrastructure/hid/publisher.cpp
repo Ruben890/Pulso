@@ -1,4 +1,6 @@
+#include "../../../shared/const/hid_properties.hpp"
 #include "bridge.hpp"
+#include "const/errors.hpp"
 #include <IOKit/hidsystem/IOHIDUserDevice.h>
 #include <mach/mach_time.h>
 #include <memory>
@@ -23,14 +25,14 @@ void Publisher::stop() noexcept {
 
 void Publisher::start(const ControllerIdentity &i, ControllerCapabilities c, bool vibration) {
   if (device)
-    throw std::logic_error("Already publishing");
+    throw std::logic_error(pulso::hidErrors::alreadyPublishing);
   auto b = descriptor(c, vibration);
   auto output = vibration ? std::make_shared<hid::OutputRouter>() : nullptr;
   if (!open)
-    throw std::logic_error("Missing HID factory");
+    throw std::logic_error(pulso::hidErrors::missingFactory);
   auto created = open(i, b, output);
   if (!created)
-    throw std::runtime_error("HID creation returned no device");
+    throw std::runtime_error(pulso::hidErrors::hidCreationReturnedNoDevice);
   buttonCount = c.buttons;
   device = std::move(created);
   router = std::move(output);
@@ -49,25 +51,25 @@ public:
     std::unique_ptr<const void, decltype(&CFRelease)> properties(dict, CFRelease);
     auto add = [&](CFStringRef k, CFTypeRef v) {
       if (!v)
-        throw std::runtime_error("HID property");
+        throw std::runtime_error(pulso::hidErrors::hidProperty);
       CFDictionarySetValue(dict, k, v);
       CFRelease(v);
     };
     auto str = [&](CFStringRef k, const std::string &v) {
       add(k, CFStringCreateWithCString(nullptr, v.c_str(), kCFStringEncodingUTF8));
     };
-    add(CFSTR("ReportDescriptor"), CFDataCreate(nullptr, b.data(), b.size()));
-    str(CFSTR("Product"), "UDC " + i.product);
-    str(CFSTR("Manufacturer"), i.manufacturer);
-    str(CFSTR("SerialNumber"), "UDC-" + (i.serial.empty() ? i.id : i.serial) + "-" + i.id);
-    str(CFSTR("Transport"), "Virtual");
-    for (auto [key, value] : {std::pair{CFSTR("VendorID"), i.vid}, std::pair{CFSTR("ProductID"), i.pid}})
+    add(hidProperty::descriptor, CFDataCreate(nullptr, b.data(), b.size()));
+    str(hidProperty::product, hidProperty::productPrefix + i.product);
+    str(hidProperty::manufacturer, i.manufacturer);
+    str(hidProperty::serial, hidProperty::serialPrefix + (i.serial.empty() ? i.id : i.serial) + "-" + i.id);
+    str(hidProperty::transport, hidProperty::virtualTransport);
+    for (auto [key, value] :
+         {std::pair{hidProperty::vendorID, i.vid}, std::pair{hidProperty::hidProductID, i.pid}})
       add(key, CFNumberCreate(nullptr, kCFNumberIntType, &value));
     device = IOHIDUserDeviceCreateWithProperties(nullptr, dict, 0);
 
     if (!device)
-      throw std::runtime_error(
-          "IOHIDUserDevice creation failed. Check com.apple.developer.hid.virtual.device entitlement");
+      throw std::runtime_error(pulso::hidErrors::deviceCreation);
     if (output) {
 
       IOHIDUserDeviceRegisterSetReportBlock(
@@ -96,7 +98,7 @@ public:
   void write(HidInput b) override {
     auto r = IOHIDUserDeviceHandleReportWithTimeStamp(device, mach_absolute_time(), b.data(), b.size());
     if (r)
-      throw std::runtime_error("HID report failed " + std::to_string(r));
+      throw std::runtime_error(pulso::hidErrors::hidReportFailed + std::to_string(r));
   }
 };
 
@@ -110,7 +112,7 @@ Publisher::Publisher() : open(create) {}
 
 void Publisher::send(ControllerState s) {
   if (!device)
-    throw std::logic_error("Inactive HID publisher");
+    throw std::logic_error(pulso::hidErrors::inactivePublisher);
   try {
     device->write(encode(s, buttonCount));
   } catch (...) {

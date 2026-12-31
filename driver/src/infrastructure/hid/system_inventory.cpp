@@ -1,3 +1,5 @@
+#include "const/errors.hpp"
+#include "const/inventory.hpp"
 #include "paired.hpp"
 #include <array>
 #include <cstdio>
@@ -8,9 +10,9 @@ namespace bluetooth {
 Json systemInventory(bool includeConnected) {
   // Fixed system utility and arguments. No device, profile or user text enters the command.
   auto input = std::unique_ptr<FILE, decltype(&pclose)>(
-      popen("/usr/sbin/system_profiler -timeout 4 SPBluetoothDataType -json", "r"), pclose);
+      popen(inventory::command, bluetooth::inventory::readMode), pclose);
   if (!input)
-    throw std::runtime_error("Cannot open Bluetooth inventory");
+    throw std::runtime_error(pulso::hidErrors::cannotOpenBluetoothInventory);
   std::string report;
   std::array<char, 4096> buffer{};
   bool oversized = false;
@@ -21,7 +23,7 @@ Json systemInventory(bool includeConnected) {
       report.append(buffer.data(), n);
   }
   if (oversized || ferror(input.get()) || pclose(input.release()) != 0)
-    throw std::runtime_error("Bluetooth inventory unavailable");
+    throw std::runtime_error(pulso::hidErrors::bluetoothInventoryUnavailable);
   return disconnected(report, includeConnected);
 }
 } // namespace bluetooth

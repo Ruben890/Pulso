@@ -1,3 +1,4 @@
+#include "const/gameProbe.hpp"
 #include <SDL2/SDL.h>
 #include <iostream>
 
@@ -7,9 +8,9 @@ int main() {
     return 1;
   }
   int n = SDL_NumJoysticks();
-  std::cout << "SDL2 joysticks=" << n << "\n";
+  std::cout << gameProbe::sdl2Count << n << '\n';
   for (int i = 0; i < n; i++)
-    std::cout << SDL_JoystickNameForIndex(i) << " gamepad=" << SDL_IsGameController(i) << "\n";
+    std::cout << SDL_JoystickNameForIndex(i) << gameProbe::gamepad << SDL_IsGameController(i) << '\n';
   SDL_Quit();
   return n < 0;
 }

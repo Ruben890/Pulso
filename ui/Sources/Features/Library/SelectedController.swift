@@ -19,9 +19,9 @@ struct SelectedController: View {
             Button {
               renaming = true
             } label: {
-              Image(systemName: "pencil")
-            }.buttonStyle(.borderless).help(localized("Cambiar nombre")).accessibilityLabel(
-              localized("Cambiar nombre"))
+              Image(systemName: SystemSymbol.pencil.rawValue)
+            }.buttonStyle(.borderless).help(localized(LibraryMessage.rename)).accessibilityLabel(
+              localized(LibraryMessage.rename))
           }.sheet(isPresented: $renaming) {
             RenameController(
               device: hub.pad,
@@ -45,7 +45,8 @@ struct SelectedController: View {
             HStack(spacing: 4) {
               Text(
                 hub.calibrated
-                  ? localized("Calibración guardada") : localized("Calibración pendiente"))
+                  ? localized(CommonMessage.calibrationSaved)
+                  : localized(LibraryMessage.calibrationPending))
               HelpIcon(.calibration)
             }
           }
@@ -53,20 +54,27 @@ struct SelectedController: View {
       }
       HStack {
         Route(
-          screen: .editor, title: hub.canEdit ? localized("Configurar") : localized("Ver botones"),
-          glyph: "slider.horizontal.3"
+          screen: .editor,
+          title: hub.canEdit
+            ? localized(CommonMessage.configure) : localized(LibraryMessage.viewButtons),
+          glyph: .sliderHorizontal3
         ).buttonStyle(.borderedProminent)
         Button {
           hub.showLab()
         } label: {
-          Label(localized("Probar"), systemImage: "waveform.path.ecg").frame(maxWidth: .infinity)
+          Label(localized(CommonMessage.test), systemImage: SystemSymbol.waveformPathEcg.rawValue)
+            .frame(
+              maxWidth: .infinity)
         }
         Button {
           hub.showGyroscope()
         } label: {
-          Label(localized("Giroscopio"), systemImage: "move.3d").frame(maxWidth: .infinity)
+          Label(localized(CommonMessage.gyroscope), systemImage: SystemSymbol.move3d.rawValue)
+            .frame(
+              maxWidth: .infinity)
         }
-        Route(screen: .appearance, title: localized("Personalizar"), glyph: "paintpalette")
+        Route(
+          screen: .appearance, title: localized(LibraryMessage.customize), glyph: .paintpalette)
       }.controlSize(.large)
       HStack {
         TestSummary(pad: hub.pad)
@@ -75,8 +83,9 @@ struct SelectedController: View {
           showProfiles = true
         } label: {
           Label(
-            hub.pad.hasDraft ? localized("Configurar borrador") : localized("Perfiles"),
-            systemImage: "square.stack"
+            hub.pad.hasDraft
+              ? localized(LibraryMessage.setUpDraft) : localized(LibraryMessage.profiles),
+            systemImage: SystemSymbol.squareStack.rawValue
           )
         }
         .onChange(of: hub.profileRequest, initial: true) {
@@ -89,7 +98,8 @@ struct SelectedController: View {
         Button(role: .destructive) {
           onDelete(hub.pad)
         } label: {
-          Label(localized("Eliminar mando"), systemImage: "trash")
+          Label(
+            localized(LibraryMessage.deleteController), systemImage: SystemSymbol.trash.rawValue)
         }.disabled(hub.saving)
 
       }
@@ -98,17 +108,22 @@ struct SelectedController: View {
 }
 
 private struct TestSummary: View {
-  @AppStorage var status: String
+  @AppStorage private var legacy: String
+  @AppStorage private var record: Data
   @State private var expanded = false
 
-  init(pad: Pad) { _status = AppStorage(wrappedValue: localized("Sin probar"), pad.labKey) }
+  init(pad: Pad) {
+    _legacy = AppStorage(wrappedValue: localized(LibraryMessage.notTested), pad.labKey)
+    _record = AppStorage(wrappedValue: Data(), LabHistory.key(pad.labKey))
+  }
 
   var body: some View {
+    let status = LabHistory.display(record, legacy: legacy)
     DisclosureGroup(isExpanded: $expanded) {
       Text(status).frame(maxWidth: .infinity, alignment: .leading).fixedSize(
         horizontal: false, vertical: true)
     } label: {
-      Text(localized("Última prueba · ") + String(status.prefix { $0 != "·" }))
+      Text(localized(LibraryMessage.lastTestPrefixText) + LabHistory.summary(status))
     }.font(.callout).foregroundStyle(.secondary)
   }
 }

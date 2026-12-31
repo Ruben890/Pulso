@@ -1,3 +1,5 @@
+#include "../../shared/const/environment.hpp"
+#include "const/device.hpp"
 #include "domain/model.hpp"
 #include "live.hpp"
 #include "stick_motion.hpp"
@@ -138,7 +140,7 @@ struct Snapshot {
     if (!next->power.front().first || (!first.empty() && !next->profiles.front().registry) ||
         (!third.empty() && !next->motion.front().session))
       return {};
-    const auto initial = readLevels(environment("PULSO_HAPTICS_V1"));
+    const auto initial = readLevels(environment(pulso::env::haptics));
     for (auto [id, value] : next->power) {
       if (id && std::none_of(initial.begin(), initial.end(), [id](auto pair) { return pair.first == id; }))
         return {};
@@ -148,7 +150,7 @@ struct Snapshot {
           std::none_of(next->power.begin(), next->power.end(), [id](auto pair) { return pair.first == id; }))
         return {};
     }
-    const auto original = readProfiles(environment("PULSO_BLE_V1"));
+    const auto original = readProfiles(environment(pulso::env::ble));
     for (size_t i = 0; i < original.size(); ++i)
       if (next->profiles[i].registry != original[i].registry)
         return {};
@@ -208,15 +210,14 @@ void apply(uint8_t *data, const ControllerConfiguration &config) {
 extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexcept {
   if (!path || !data || size < 17 || data[0] != 1)
     return;
-  constexpr std::string_view prefix = "DevSrvsID:";
   std::string_view device(path);
-  if (!device.starts_with(prefix))
+  if (!device.starts_with(sdlDevice::prefix))
     return;
-  auto id = number(device.substr(prefix.size()));
+  auto id = number(device.substr(sdlDevice::prefix.size()));
   if (!id || !*id)
     return;
   try {
-    static const Profiles original = readProfiles(environment("PULSO_BLE_V1"));
+    static const Profiles original = readProfiles(environment(pulso::env::ble));
     auto latest = snapshot();
     const auto &profiles = latest ? latest->profiles : original;
     for (const auto &profile : profiles) {
@@ -231,13 +232,12 @@ extern "C" void pulso_xbox_ble(const char *path, uint8_t *data, int size) noexce
 }
 
 extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *second) noexcept {
-  constexpr std::string_view prefix = "DevSrvsID:";
-  if (!path || !first || !second || !std::string_view(path).starts_with(prefix))
+  if (!path || !first || !second || !std::string_view(path).starts_with(sdlDevice::prefix))
     return;
-  const auto key = number(std::string_view(path).substr(prefix.size()));
+  const auto key = number(std::string_view(path).substr(sdlDevice::prefix.size()));
   if (!key || !*key)
     return;
-  static const auto levels = readLevels(environment("PULSO_HAPTICS_V1"));
+  static const auto levels = readLevels(environment(pulso::env::haptics));
   auto latest = snapshot();
   const auto &powers = latest ? latest->power : levels;
   for (auto [id, power] : powers) {
@@ -252,14 +252,13 @@ extern "C" void pulso_motor_power(const char *path, uint16_t *first, uint16_t *s
 
 extern "C" bool pulso_stick_sensor(const char *path, uint8_t *data, int size, PulsoMotionState *state,
                                    float *out) noexcept {
-  constexpr std::string_view prefix = "DevSrvsID:";
-  if (!path || !std::string_view(path).starts_with(prefix))
+  if (!path || !std::string_view(path).starts_with(sdlDevice::prefix))
     return false;
-  const auto id = number(std::string_view(path).substr(prefix.size()));
+  const auto id = number(std::string_view(path).substr(sdlDevice::prefix.size()));
   if (!id || !*id)
     return false;
   static const auto bindings = [] {
-    auto env = std::getenv("PULSO_STICK_V1");
+    auto env = std::getenv(pulso::env::stick);
     return stickmotion::parse(env ? env : "");
   }();
   auto latest = snapshot();
@@ -281,13 +280,12 @@ extern "C" bool pulso_stick_sensor(const char *path, uint8_t *data, int size, Pu
 
 extern "C" bool pulso_axes_sensor(const char *path, const int16_t *axes, unsigned buttons,
                                   PulsoMotionState *state, float *out) noexcept {
-  constexpr std::string_view prefix = "DevSrvsID:";
-  if (!path || !std::string_view(path).starts_with(prefix))
+  if (!path || !std::string_view(path).starts_with(sdlDevice::prefix))
     return false;
-  auto id = number(std::string_view(path).substr(prefix.size()));
+  auto id = number(std::string_view(path).substr(sdlDevice::prefix.size()));
   if (!id || !*id)
     return false;
-  static const auto bindings = stickmotion::parse(environment("PULSO_STICK_V1"));
+  static const auto bindings = stickmotion::parse(environment(pulso::env::stick));
   auto latest = snapshot();
   for (const auto &binding : latest ? latest->motion : bindings) {
     if (binding.session != *id)

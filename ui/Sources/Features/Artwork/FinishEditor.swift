@@ -15,18 +15,18 @@ struct FinishEditor: View {
     let location = AppearanceStore(pad: pad, angle: .front)
     factory = location
     let key = location.prefix
-    _theme = AppStorage(wrappedValue: location.data, key + "theme")
-    _custom = AppStorage(wrappedValue: false, key + "custom")
-    _shell = AppStorage(wrappedValue: location.shell, key + "shell")
-    _grip = AppStorage(wrappedValue: location.grip, key + "grip")
+    _theme = AppStorage(wrappedValue: location.data, key + ArtworkField.theme.rawValue)
+    _custom = AppStorage(wrappedValue: false, key + ArtworkField.custom.rawValue)
+    _shell = AppStorage(wrappedValue: location.shell, key + ArtworkField.shell.rawValue)
+    _grip = AppStorage(wrappedValue: location.grip, key + ArtworkField.grip.rawValue)
   }
 
   var body: some View {
     Divider()
     HStack {
-      Text(localized("Colores")).font(.headline)
+      Text(localized(ArtworkMessage.colors)).font(.headline)
       Spacer()
-      Button(localized("Restaurar")) {
+      Button(localized(CommonMessage.restore)) {
         theme = factory.data
         model = original
         custom = false
@@ -46,16 +46,16 @@ struct FinishEditor: View {
       } label: {
         HStack {
           Circle().fill(Color(nsColor: Finish.color(previous.shell))).frame(width: 16, height: 16)
-          Text(localized("Recuperar diseño anterior"))
+          Text(localized(ArtworkMessage.restorePreviousDesign))
         }
       }
     }
-    Swatches(title: localized("Carcasa"), value: $shell, custom: $custom, theme: $theme)
-    Swatches(title: localized("Agarres"), value: $grip, custom: $custom, theme: $theme)
+    Swatches(title: localized(ArtworkMessage.shell), value: $shell, custom: $custom, theme: $theme)
+    Swatches(title: localized(ArtworkMessage.grips), value: $grip, custom: $custom, theme: $theme)
     Divider()
     ThemePicker(theme: $theme, shell: $shell, grip: $grip, custom: $custom)
     Divider()
-    Text(localized("Modelo")).font(.headline)
+    Text(localized(CommonMessage.model)).font(.headline)
     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
       ForEach(Glyph.allCases, id: \.self) { item in
         Button {
@@ -102,11 +102,12 @@ private struct Swatches: View {
               )
               .overlay {
                 if value == rgb {
-                  Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+                  Image(systemName: SystemSymbol.checkmark.rawValue).font(.caption.bold())
+                    .foregroundStyle(.white)
                     .shadow(radius: 2)
                 }
               }
-          }.buttonStyle(.plain).accessibilityLabel(String(format: "#%06X", rgb))
+          }.buttonStyle(.plain).accessibilityLabel(String(format: ArtworkAsset.hexColor, rgb))
             .accessibilityAddTraits(value == rgb ? .isSelected : [])
         }
       }

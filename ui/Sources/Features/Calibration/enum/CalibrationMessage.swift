@@ -1,0 +1,32 @@
+enum CalibrationMessage: String, LocalizedMessage {
+  case measurementReady = "ui.calibration.measurementReady"
+  case calibration = "ui.calibration.calibration"
+  case cannotAccessTheControllerCheckTheConnection =
+    "ui.calibration.cannotAccessTheControllerCheckTheConnection"
+  case controllerChangedOrDisconnectedSelectItAgain =
+    "ui.calibration.controllerChangedOrDisconnectedSelectItAgain"
+  case couldNotSaveTheCalibration = "ui.calibration.couldNotSaveTheCalibration"
+  case deadZones = "ui.calibration.deadZones"
+  case inWideCirclesForEightSecondsReach = "ui.calibration.inWideCirclesForEightSecondsReach"
+  case incompleteTravelRotateOnlyTheText = "ui.calibration.incompleteTravelRotateOnlyTheText"
+  case leftStick = "ui.calibration.leftStick"
+  case leftStickCompleteContinueWithTheRight =
+    "ui.calibration.leftStickCompleteContinueWithTheRight"
+  case manual = "ui.calibration.manual"
+  case measureCenter = "ui.calibration.measureCenter"
+  case measureCenterAgain = "ui.calibration.measureCenterAgain"
+  case measureText = "ui.calibration.measureText"
+  case measuringCenter = "ui.calibration.measuringCenter"
+  case method = "ui.calibration.method"
+  case moveOnlyTheText = "ui.calibration.moveOnlyTheText"
+  case previousCalibrationRetained = "ui.calibration.previousCalibrationRetained"
+  case previousSettingsRetained = "ui.calibration.previousSettingsRetained"
+  case readingsVaryTooMuchOrAreFar = "ui.calibration.readingsVaryTooMuchOrAreFar"
+  case releaseSticksHint = "ui.calibration.releaseSticksHint"
+  case restartTravel = "ui.calibration.restartTravel"
+  case rightStick = "ui.calibration.rightStick"
+  case toTheEdgesAndTryAgain = "ui.calibration.toTheEdgesAndTryAgain"
+  case insufficientReadings = "ui.calibration.insufficientReadings"
+  case value1Of2Left = "ui.calibration.value1Of2Left"
+  case value2Of2Right = "ui.calibration.value2Of2Right"
+}

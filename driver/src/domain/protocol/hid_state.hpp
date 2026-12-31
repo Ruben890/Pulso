@@ -1,5 +1,6 @@
 #pragma once
 #include "hid_descriptor.hpp"
+#include <algorithm>
 
 namespace hid {
 class StateReader {

@@ -5,8 +5,10 @@ import Foundation
   @Published private(set) var running = false
   @Published private(set) var failed = false
   @Published private(set) var assignments = [String: Int]()
-  @Published var port = UserDefaults.standard.object(forKey: "dsu.port") as? Int ?? 26760
-  @Published var rate = UserDefaults.standard.object(forKey: "dsu.rate") as? Int ?? 100
+  @Published var port =
+    AppPreferences.standard.motionPort
+  @Published var rate =
+    AppPreferences.standard.motionRate
   private var handle: OpaquePointer?
   private var routes = [Int: MotionRoute]()
   private var indices = [String: UInt8]()
@@ -24,8 +26,7 @@ import Foundation
       failed = true
       return
     }
-    UserDefaults.standard.set(port, forKey: "dsu.port")
-    UserDefaults.standard.set(rate, forKey: "dsu.rate")
+    AppPreferences.standard.saveMotion(port: port, rate: rate)
     handle = socket
     failed = false
     running = true

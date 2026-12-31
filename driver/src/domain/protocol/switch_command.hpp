@@ -1,10 +1,10 @@
 #pragma once
+#include "enum/nintendo_command.hpp"
+#include "enum/nintendo_reply.hpp"
 #include "switch.hpp"
 #include <bitset>
 
 namespace nintendo {
-enum class Command : uint8_t { Full = 3, Factory = 0x10, Lights = 0x30, Motion = 0x40, Vibration = 0x48 };
-enum class Reply { Waiting, Accepted, Rejected };
 using Output = std::array<uint8_t, 49>;
 
 class Commands {

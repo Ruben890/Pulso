@@ -18,30 +18,31 @@ struct NintendoMotionButton: View {
     Task {
       defer { busy = false }
       do {
-        if enabled { _ = try await Bridge.run(["bluetooth", "switch-full", id]) }
-        _ = try await Bridge.run(["bluetooth", enabled ? "motion-on" : "motion-off", id])
-        result = localized(enabled ? "IMU activada" : "IMU desactivada")
-      } catch { result = localized("El mando no confirmó la orden.") }
+        if enabled { _ = try await Bridge.run(DriverCommand.motion(.full, id)) }
+        _ = try await Bridge.run(DriverCommand.motion(enabled ? .enable : .disable, id))
+        result = localized(
+          enabled ? LabMessage.imuEnabled.rawValue : LabMessage.imuDisabled.rawValue)
+      } catch { result = localized(LabMessage.theControllerDidNotAcknowledgeTheCommand) }
     }
   }
 
   var body: some View {
-    Button("IMU") { open = true }.popover(isPresented: $open) {
+    Button(MotionLabel.imu) { open = true }.popover(isPresented: $open) {
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Movimiento Nintendo")).font(.headline)
+          Text(localized(LabMessage.nintendoMotion)).font(.headline)
           if model.direct && pad.isBluetooth && pad.connection != nil {
             HStack {
-              Button(localized("Activar IMU")) { setMotion(true) }
-              Button(localized("Desactivar IMU")) { setMotion(false) }
+              Button(localized(LabMessage.enableImu)) { setMotion(true) }
+              Button(localized(LabMessage.disableImu)) { setMotion(false) }
               if busy { ProgressView().controlSize(.small) }
             }.disabled(busy)
             if !result.isEmpty { Text(result).font(.caption) }
           }
           Divider()
-          Text(localized("Perfil para juegos SDL3")).font(.headline)
-          Picker(localized("Aplicación"), selection: $game) {
-            Text(localized("Predeterminado")).tag("")
+          Text(localized(LabMessage.sdl3GameProfile)).font(.headline)
+          Picker(localized(CommonMessage.application), selection: $game) {
+            Text(localized(CommonMessage.defaultLabel)).tag("")
             ForEach(games, id: \.self) { path in
               Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent).tag(path)
             }
@@ -51,7 +52,7 @@ struct NintendoMotionButton: View {
             registration: key, game: game,
             combined: model.joyCon && paired && JoyConGrouping.available(pads)
           ).id(NintendoMotion.key(key, game: game))
-          Text(localized("Los cambios se aplican al volver a abrir el juego con Pulso.")).font(
+          Text(localized(LabMessage.changesApplyTheNextTimeYouOpen)).font(
             .caption
           ).foregroundStyle(.secondary)
         }.padding()
@@ -69,35 +70,37 @@ private struct NintendoOptions: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       if combined {
-        Picker(localized("Sensor principal"), selection: $profile.left) {
-          Text("Joy-Con L").tag(true)
-          Text("Joy-Con R").tag(false)
+        Picker(localized(LabMessage.primarySensor), selection: $profile.left) {
+          Text(LogicalController.left.title).tag(true)
+          Text(LogicalController.right.title).tag(false)
         }.pickerStyle(.segmented)
       }
       ForEach(0..<3, id: \.self) { i in
         HStack {
-          Text(["X", "Y", "Z"][i]).bold()
+          Text(MotionLabel.axes[i]).bold()
           Slider(
             value: Binding(
               get: { Double(profile.sensitivity[i]) }, set: { profile.sensitivity[i] = Int($0) }),
             in: 0...300, step: 5)
-          Text("\(profile.sensitivity[i])%").monospacedDigit()
-          Toggle(localized("Invertir"), isOn: $profile.inverted[i])
+          Text(DisplayFormat.percent(profile.sensitivity[i])).monospacedDigit()
+          Toggle(localized(LabMessage.invert), isOn: $profile.inverted[i])
         }
       }
       Slider(
         value: Binding(get: { Double(profile.smoothing) }, set: { profile.smoothing = Int($0) }),
         in: 0...95, step: 5
       ) {
-        Text(localized("Suavizado") + " \(profile.smoothing)%")
+        Text(
+          localized(CommonMessage.smoothing) + DisplayFormat.space
+            + DisplayFormat.percent(profile.smoothing))
       }
-      Text(localized("Mantén todos los botones SDL marcados. Sin selección, siempre activo.")).font(
+      Text(localized(LabMessage.holdAllSelectedSdlButtonsLeaveEmpty)).font(
         .caption)
       LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8)) {
         ForEach(0..<32, id: \.self) { index in
           let mask = UInt32(1) << index
           Toggle(
-            "\(index)",
+            String(index),
             isOn: Binding(
               get: { profile.buttons & mask != 0 },
               set: { enabled in
@@ -106,7 +109,7 @@ private struct NintendoOptions: View {
           ).toggleStyle(.button)
         }
       }
-      Button(localized("Restablecer")) { profile = NintendoMotion() }
+      Button(localized(LabMessage.reset)) { profile = NintendoMotion() }
     }.onAppear { profile = NintendoMotion.load(registration, game: game) }
       .onChange(of: profile) {
         if profile != NintendoMotion.load(registration, game: game) {

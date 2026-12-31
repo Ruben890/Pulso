@@ -1,8 +1,8 @@
 #pragma once
 #include "adapter.hpp"
+#include "enum/nintendo_model.hpp"
 
 namespace nintendo {
-enum class Model { Other, Left, Right, Pro };
 
 constexpr Model model(int vendor, int product) {
   if (vendor != 0x057e)

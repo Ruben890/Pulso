@@ -5,6 +5,8 @@
 #include <cstdlib>
 
 namespace share {
+inline const CFStringRef activityName = CFSTR("Pulso - Gamepad activity");
+
 class InputActivity {
   ControllerState baseline{};
 
@@ -51,7 +53,7 @@ public:
     if (assertion == kIOPMNullAssertionID) {
       IOPMAssertionID id;
       if (IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn,
-                                      CFSTR("Pulso - Gamepad activity"), &id) == kIOReturnSuccess)
+                                      activityName, &id) == kIOReturnSuccess)
         assertion = id;
     }
   }

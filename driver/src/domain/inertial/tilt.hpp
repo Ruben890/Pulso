@@ -1,10 +1,10 @@
 #pragma once
+#include "enum/tilt_axis.hpp"
 #include "orientation.hpp"
 #include <algorithm>
 #include <cstdint>
 
 namespace inertial {
-enum class TiltAxis : uint8_t { Automatic, Pitch, Yaw, Roll, PitchRoll };
 
 inline TiltAxis tiltAxis(uint8_t value) {
   return value <= uint8_t(TiltAxis::PitchRoll) ? TiltAxis(value) : TiltAxis::Automatic;

@@ -1,5 +1,6 @@
 #include "observer.hpp"
 #include "channel.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/adapter.hpp"
 #include "domain/protocol/gip_controls.hpp"
 #include "infrastructure/usb/lab.hpp"
@@ -30,7 +31,7 @@ bool observeShared(Device &device, Mode mode) {
       continue;
     share::Frame frame;
     if (!share::receive(fd, frame))
-      throw std::runtime_error("Shared USB disconnected");
+      throw std::runtime_error(pulso::shareErrors::sharedUsbDisconnected);
     auto state = port->parse({frame.data.data(), frame.length});
     if (mode == Mode::Lab && frame.hasState && port->kind() == Protocol::Gip)
       state = controls.update(device.d.identity, {frame.data.data(), frame.length}, state);
@@ -42,12 +43,12 @@ bool observeShared(Device &device, Mode mode) {
     } else {
       for (auto axis : state->axes)
         std::cout << axis << " ";
-      std::cout << "\n";
+      std::cout << '\n';
       if (++samples == 500 && mode == Mode::Center)
         return true;
     }
   }
   if (mode == Mode::Circle && samples < 30)
-    throw std::runtime_error("Insufficient samples");
+    throw std::runtime_error(pulso::shareErrors::insufficientSamples);
   return true;
 }

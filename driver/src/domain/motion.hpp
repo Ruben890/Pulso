@@ -1,4 +1,5 @@
 #pragma once
+#include "enum/motion_layout.hpp"
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -13,8 +14,6 @@ struct Reading {
   int battery = -1;
   std::array<int, 2> secondTouch{-1, -1};
 };
-
-enum class Layout { Standard, Rotated, Right };
 
 inline Reading normalize(const Vector &gyro, const Vector &accel, Layout layout) {
   Reading result;

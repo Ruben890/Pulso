@@ -1,6 +1,8 @@
 #include "paired.hpp"
+#include "../../../shared/const/json/device.hpp"
+#include "const/errors.hpp"
+#include "const/inventory.hpp"
 #include <CommonCrypto/CommonDigest.h>
-#include <algorithm>
 #include <array>
 #include <charconv>
 #include <set>
@@ -15,8 +17,15 @@ std::string_view text(json_object *row, const char *key) {
   return {json_object_get_string(value), size_t(json_object_get_string_len(value))};
 }
 
+constexpr DeviceCategory categoryFor(std::string_view value) {
+  for (const auto &entry : inventory::categories)
+    if (value == entry.name)
+      return entry.category;
+  return DeviceCategory::Other;
+}
+
 int modelNumber(std::string_view digits) {
-  if (!digits.starts_with("0x") || digits.size() > 6)
+  if (!digits.starts_with(inventory::hexPrefix) || digits.size() > 6)
     return 0;
   unsigned value{};
   auto end = digits.data() + digits.size();
@@ -44,17 +53,17 @@ std::string opaqueKey(std::string_view address) {
   }
   std::array<unsigned char, CC_SHA256_DIGEST_LENGTH> digest{};
   CC_SHA256(bytes.data(), CC_LONG(bytes.size()), digest.data());
-  return "paired-" + hexBytes(digest.data(), 12);
+  return inventory::pairedPrefix + hexBytes(digest.data(), 12);
 }
 } // namespace
 
 Json disconnected(std::string_view report, bool includeConnected) {
   if (report.empty() || report.size() > 1024 * 1024)
-    throw std::runtime_error("Invalid Bluetooth inventory size");
+    throw std::runtime_error(pulso::hidErrors::invalidBluetoothInventorySize);
   auto root = own(json_tokener_parse(std::string(report).c_str()));
-  auto groups = json_object_object_get(root.get(), "SPBluetoothDataType");
+  auto groups = json_object_object_get(root.get(), inventory::groups);
   if (!json_object_is_type(groups, json_type_array))
-    throw std::runtime_error("Missing Bluetooth inventory");
+    throw std::runtime_error(pulso::hidErrors::missingBluetoothInventory);
   auto result = array();
   std::set<std::string> seen;
   for (size_t i = 0; i < json_object_array_length(groups); i++) {
@@ -62,7 +71,7 @@ Json disconnected(std::string_view report, bool includeConnected) {
     for (bool online : {true, false}) {
       if (online && !includeConnected)
         continue;
-      auto devices = json_object_object_get(group, online ? "device_connected" : "device_not_connected");
+      auto devices = json_object_object_get(group, online ? inventory::connected : inventory::disconnected);
       if (!json_object_is_type(devices, json_type_array))
         continue;
       for (size_t j = 0; j < json_object_array_length(devices) && seen.size() < 128; ++j) {
@@ -70,22 +79,20 @@ Json disconnected(std::string_view report, bool includeConnected) {
         if (!json_object_is_type(entry, json_type_object))
           continue;
         json_object_object_foreach(entry, name, device) {
-          auto category = text(device, "device_minorType");
-          constexpr std::array<std::string_view, 3> categories{"Gamepad", "Joystick", "Game Controller"};
-          if (std::find(categories.begin(), categories.end(), category) == categories.end())
+          if (categoryFor(text(device, inventory::minorType)) == DeviceCategory::Other)
             continue;
-          auto id = opaqueKey(text(device, "device_address"));
+          auto id = opaqueKey(text(device, inventory::address));
           if (id.empty() || !seen.insert(id).second)
             continue;
           auto row = object();
-          put(row, "id", id);
-          put(row, "medium", "bluetooth");
-          put(row, "offline", online ? 0 : 1);
-          put(row, "approved", 0);
-          put(row, "vid", modelNumber(text(device, "device_vendorID")));
-          put(row, "pid", modelNumber(text(device, "device_productID")));
-          put(row, "product", std::string(name));
-          put(row, "protocol", "Paired");
+          put(row, jsonFields::device::id, id);
+          put(row, jsonFields::device::medium, inventory::medium);
+          put(row, jsonFields::device::offline, online ? 0 : 1);
+          put(row, jsonFields::device::approved, 0);
+          put(row, jsonFields::device::vid, modelNumber(text(device, inventory::vendor)));
+          put(row, jsonFields::device::pid, modelNumber(text(device, inventory::product)));
+          put(row, jsonFields::device::product, std::string(name));
+          put(row, jsonFields::device::protocol, inventory::paired);
           append(result, row);
         }
       }

@@ -1,6 +1,4 @@
-import Foundation
-
-struct Settings: Codable, Equatable {
+struct Settings: Equatable {
   var buttons = Array(0..<10)
   var extraButtons: [Int]?
   var percent = [12, 15]
@@ -23,5 +21,4 @@ struct Settings: Codable, Equatable {
   mutating func assign(_ index: Int, to value: Int) {
     if let previous = buttons.firstIndex(of: value) { buttons.swapAt(index, previous) }
   }
-
 }

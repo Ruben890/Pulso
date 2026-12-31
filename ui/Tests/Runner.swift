@@ -2,6 +2,27 @@ import Foundation
 
 @main struct Runner {
   static func main() async throws {
+    try await AppLanguage.$overrideCatalog.withValue(testCatalog) {
+      try await runTests()
+    }
+  }
+
+  private static func runTests() async throws {
+    try localizationTests()
+    try storageMapperTests()
+    try motionPresetTests()
+    helpTopicTests()
+    glyphCatalogTests()
+    preferenceAdapterTests()
+    try debugFrameTests()
+    launchOptionsTests()
+    driverContractTests()
+    liveProfileTests()
+    displayFormatTests()
+    try storageBoundaryTests()
+    try await driverSessionTests()
+    try labHistoryTests()
+    try await toolRunnerTests()
     placementTests()
     auxiliaryControlTests()
     motionButtonTests()
@@ -48,6 +69,6 @@ import Foundation
     labTests()
     positionTests()
     triggerTests()
-    print("Pulso · calibración y contrato compartido correctos")
+    print("Pulso calibration and shared contract tests passed")
   }
 }

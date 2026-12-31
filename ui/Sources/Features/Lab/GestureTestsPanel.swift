@@ -9,36 +9,39 @@ struct GestureTestsPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(localized("Prueba de gestos")).font(.headline)
+      Text(localized(LabMessage.gestureTest)).font(.headline)
       Grid(horizontalSpacing: 6, verticalSpacing: 8) {
         GridRow {
-          gesture(.shake, "Sacudir", "waveform")
-          gesture(.pitch, "Inclinar", "angle")
+          gesture(.shake, CommonMessage.shake.rawValue, SystemSymbol.waveform.rawValue)
+          gesture(.pitch, LabMessage.tiltGesture.rawValue, SystemSymbol.angle.rawValue)
         }
         GridRow {
-          gesture(.turn, "Girar", "arrow.clockwise")
-          gesture(.throwing, "Lanzar", "arrow.up.right")
+          gesture(.turn, CommonMessage.turn.rawValue, SystemSymbol.arrowClockwise.rawValue)
+          gesture(.throwing, CommonMessage.throwLabel.rawValue, SystemSymbol.arrowUpRight.rawValue)
         }
         GridRow {
-          gesture(.oscillate, "Oscilar", "arrow.left.and.right")
+          gesture(.oscillate, CommonMessage.swing.rawValue, SystemSymbol.arrowLeftAndRight.rawValue)
           Button(action: recenter) {
-            Label(localized("Recentrar"), systemImage: "scope").frame(maxWidth: .infinity)
+            Label(localized(CommonMessage.recenter), systemImage: SystemSymbol.scope.rawValue)
+              .frame(
+                maxWidth: .infinity)
           }.disabled(preview.reading == nil)
         }
       }.controlSize(.large)
       Spacer(minLength: 0)
       Divider()
       HStack {
-        Button(localized("Copiar CSV")) { MotionTransfer.copy(preview.trace.csv) }
+        Button(localized(CommonMessage.copyCsv)) { MotionTransfer.copy(preview.trace.csv) }
         Spacer()
         Button(action: export) {
-          Label(localized("Exportar CSV"), systemImage: "square.and.arrow.up")
+          Label(
+            localized(LabMessage.exportCsv), systemImage: SystemSymbol.squareAndArrowUp.rawValue)
         }
       }.buttonStyle(.link).disabled(preview.trace.points.isEmpty)
     }.padding(14).motionCard().alert(
-      localized("No se pudo guardar el CSV."), isPresented: $exportFailed
+      localized(LabMessage.couldNotSaveTheCsv), isPresented: $exportFailed
     ) {
-      Button(localized("Aceptar")) {}
+      Button(localized(CommonMessage.ok)) {}
     }
   }
 
@@ -54,10 +57,10 @@ struct GestureTestsPanel: View {
     let csv = preview.trace.csv
     let panel = NSSavePanel()
     panel.allowedContentTypes = [.commaSeparatedText]
-    panel.nameFieldStringValue = "Pulso.csv"
+    panel.nameFieldStringValue = ExportFile.traceName
     panel.begin { result in
       guard result == .OK, let url = panel.url else { return }
-      do { try csv.write(to: url, atomically: true, encoding: .utf8) } catch { exportFailed = true }
+      do { try ExportFile.saveTrace(csv, to: url) } catch { exportFailed = true }
     }
   }
 }

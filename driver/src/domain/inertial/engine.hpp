@@ -1,12 +1,11 @@
 #pragma once
+#include "enum/plane.hpp"
+#include "enum/rotation.hpp"
+#include "enum/source.hpp"
 #include "gesture.hpp"
 #include "tilt.hpp"
 
 namespace inertial {
-enum class Source : uint8_t { Stick, Physical, Hybrid, Automatic };
-enum class Plane : uint8_t { PitchYaw, PitchRoll, YawRoll };
-
-enum class Rotation : uint8_t { Flat, Right, Left };
 
 struct Profile {
   Source source{};

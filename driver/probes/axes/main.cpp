@@ -1,4 +1,5 @@
 #include "clock.hpp"
+#include "const/axisProbe.hpp"
 #include "target.hpp"
 #include <SDL3/SDL.h>
 #include <cstdio>
@@ -7,12 +8,12 @@
 int main(int argc, char **argv) {
   auto target = diagnosticTarget();
   if (!target) {
-    fprintf(stderr, "Set PULSO_USB_ID=VID:PID (hex)\n");
+    fprintf(stderr, axisProbe::selectDevice);
     return 2;
   }
   setvbuf(stdout, nullptr, _IOLBF, 0);
   if (!SDL_Init(SDL_INIT_GAMEPAD)) {
-    fprintf(stderr, "%s\n", SDL_GetError());
+    fprintf(stderr, axisProbe::errorLine, SDL_GetError());
     return 1;
   }
   SDL_Gamepad *pad = nullptr;
@@ -28,16 +29,16 @@ int main(int argc, char **argv) {
     SDL_Delay(10);
   }
   if (!pad) {
-    fprintf(stderr, "Controller unavailable: %s\n", SDL_GetError());
+    fprintf(stderr, axisProbe::controllerError, SDL_GetError());
     SDL_Quit();
     return 1;
   }
   auto start = micros();
-  const auto duration = argc == 2 && std::strcmp(argv[1], "--quick") == 0 ? 3000000 : 60000000;
+  const auto duration = argc == 2 && std::strcmp(argv[1], axisProbe::quick) == 0 ? 3000000 : 60000000;
   while (SDL_GamepadConnected(pad) && micros() - start < duration) {
     SDL_PumpEvents();
     SDL_UpdateGamepads();
-    printf("sdl,%lld,%d,%d,%d,%d\n", micros(), SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX),
+    printf(axisProbe::sdlReport, micros(), SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX),
            SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY), SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX),
            SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
     SDL_Delay(2);

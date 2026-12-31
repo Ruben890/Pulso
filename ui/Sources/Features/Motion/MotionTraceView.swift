@@ -9,9 +9,9 @@ struct MotionTraceView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(localized("Clientes activos") + " · \(clients)")
+        Text(localized(CommonMessage.activeClients) + DisplayFormat.detailValue(clients))
         Spacer()
-        Button(localized("Copiar CSV")) { MotionTransfer.copy(trace.csv) }.disabled(
+        Button(localized(CommonMessage.copyCsv)) { MotionTransfer.copy(trace.csv) }.disabled(
           trace.points.isEmpty)
       }
       MotionGraph(trace: trace)

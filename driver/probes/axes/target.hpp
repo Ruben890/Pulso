@@ -1,4 +1,5 @@
 #pragma once
+#include "const/axisProbe.hpp"
 #include <charconv>
 #include <cstdlib>
 #include <optional>
@@ -9,7 +10,7 @@ struct Target {
 };
 
 inline std::optional<Target> diagnosticTarget() {
-  const auto input = std::getenv("PULSO_USB_ID");
+  const auto input = std::getenv(axisProbe::targetVariable);
   if (!input)
     return {};
   std::string_view value(input);

@@ -1,5 +1,7 @@
 #include "lab.hpp"
+#include "../../../shared/const/hid_properties.hpp"
 #include "center.hpp"
+#include "const/errors.hpp"
 #include "domain/protocol/hid_state.hpp"
 #include "domain/protocol/sony.hpp"
 #include "domain/protocol/switch.hpp"
@@ -102,13 +104,13 @@ void input(void *context, IOReturn result, void *, IOHIDReportType, uint32_t id,
 
 void capture(const Native::Pad &pad, const std::string &registry, Capture mode) {
   auto device = pad.handle;
-  auto descriptor = IOHIDDeviceGetProperty(device, CFSTR("ReportDescriptor"));
+  auto descriptor = IOHIDDeviceGetProperty(device, hidProperty::descriptor);
   if (!descriptor || CFGetTypeID(descriptor) != CFDataGetTypeID())
-    throw std::runtime_error("Unsupported HID layout");
+    throw std::runtime_error(pulso::hidErrors::unsupportedHidLayout);
   auto data = static_cast<CFDataRef>(descriptor);
   auto layout = parse({CFDataGetBytePtr(data), size_t(CFDataGetLength(data))});
   if (!layout)
-    throw std::runtime_error("Unsupported HID layout");
+    throw std::runtime_error(pulso::hidErrors::unsupportedHidLayout);
   Session session{*layout,
                   StateReader(*layout, pad.vid == 0x045e && pad.pid == 0x0b13),
                   mode,
@@ -128,7 +130,7 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   }
   Bytes buffer(65536);
   if (IOHIDDeviceOpen(device, 0))
-    throw std::runtime_error("HID open failed: check access or busy device");
+    throw std::runtime_error(pulso::hidErrors::hidOpenFailedCheckAccessOrBusy);
   auto loop = CFRunLoopGetCurrent();
   IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), buffer.size(), input, &session);
   IOHIDDeviceRegisterRemovalCallback(device, stop, &session);
@@ -156,6 +158,6 @@ void capture(const Native::Pad &pad, const std::string &registry, Capture mode) 
   IOHIDDeviceUnscheduleFromRunLoop(device, loop, kCFRunLoopDefaultMode);
   IOHIDDeviceClose(device, 0);
   if (session.removed || (!session.samples && mode != Capture::Center))
-    throw std::runtime_error("No native HID input observed");
+    throw std::runtime_error(pulso::hidErrors::noNativeHidInputObserved);
 }
 } // namespace hid

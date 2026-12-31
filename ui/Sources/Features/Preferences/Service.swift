@@ -8,20 +8,16 @@ extension Hub {
 
   func start() {
     guard authorized && service == nil else { return }
-    let p = Process()
-    p.executableURL = Bridge.adapter
-    p.terminationHandler = { process in
-      Task { @MainActor in
-        if self.service === process {
+    let session = DriverSession(executable: Bridge.adapter)
+    do {
+      try session.launch { stopped in
+        if self.service === stopped {
           self.service = nil
-          self.error = localized("El servicio HID se detuvo.")
+          self.error = localized(PreferencesMessage.theHidServiceStopped)
         }
       }
-    }
-    do {
-      try p.run()
-      service = p
-    } catch { self.error = localized("No se pudo iniciar el servicio.") }
+      service = session
+    } catch { self.error = localized(PreferencesMessage.couldNotStartService) }
   }
 
 }

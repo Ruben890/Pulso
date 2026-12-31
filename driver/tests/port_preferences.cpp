@@ -1,4 +1,5 @@
 #include "features/calibration/calibration.hpp"
+#include "fixtures/const/paths.hpp"
 #include <cassert>
 #include <cstdlib>
 #include <fstream>
@@ -6,19 +7,20 @@
 
 void portPreferenceTests() {
   namespace fs = std::filesystem;
-  char folder[] = "/private/tmp/pulso-port-XXXXXX";
+  auto pattern = fixtures::paths::port;
+  auto folder = pattern.data();
   assert(mkdtemp(folder));
   const auto original = std::getenv("HOME");
   const std::string home = original ? original : "";
   assert(!setenv("HOME", folder, 1));
-  const auto root = fs::path(folder) / "Library/Application Support/UDC";
-  fs::create_directories(root / "Local");
+  const auto root = fs::path(folder) / fixtures::paths::support;
+  fs::create_directories(root / fixtures::paths::local);
   ControllerIdentity id;
   id.vid = 1;
   id.pid = 2;
   id.id = "123";
   ControllerConfiguration config;
-  auto file = root / "1-2-port-123.json";
+  auto file = root / fixtures::paths::portFile;
   auto write = [&](std::string extra) {
     std::ofstream(file) << R"({"buttons":[0,1,2,3,4,5,6,7,8,9],"percent":[3,4])" << extra << "}";
   };
@@ -34,18 +36,18 @@ void portPreferenceTests() {
     write(extra);
     assert(!loadPreferences(id, config) && config == initial);
   }
-  file = root / "Local/1-2-port-123.json";
+  file = root / fixtures::paths::localPort;
   write(R"(,"vibrationStrength":63)");
   assert(loadPreferences(id, config, PreferenceRoute::NativeUSB) && config.motorPower == 63);
   assert(!loadPreferences(id, config, PreferenceRoute::Bluetooth));
-  file = root / "Local/1-2-bt-bt-123.json";
+  file = root / fixtures::paths::bluetoothPort;
   write(R"(,"vibrationStrength":18)");
   assert(loadPreferences(id, config, PreferenceRoute::Bluetooth) && config.motorPower == 18);
   id.serial = "A";
-  file = root / "Local/1-2-bt-41.json";
+  file = root / fixtures::paths::bluetoothFile;
   write(R"(,"vibrationStrength":27)");
   assert(loadPreferences(id, config, PreferenceRoute::Bluetooth) && config.motorPower == 27);
-  std::ofstream(root / "1-2-41.compensation.json")
+  std::ofstream(root / fixtures::paths::individual)
       << R"({"vid":1,"pid":2,"serial":"A","leftYToRightXPermille":500})";
   assert(localCompensation(id) == 500);
   if (original)

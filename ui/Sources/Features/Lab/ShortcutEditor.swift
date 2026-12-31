@@ -34,26 +34,26 @@ struct ShortcutEditor: View {
       showing = true
     } label: {
       if showLabel {
-        Label(localized("Atajos"), systemImage: "command")
+        Label(localized(LabMessage.shortcuts), systemImage: SystemSymbol.command.rawValue)
       } else {
-        Image(systemName: "command")
+        Image(systemName: SystemSymbol.command.rawValue)
       }
     }
     .buttonStyle(.borderedProminent)
     .controlSize(showLabel ? .regular : .small)
     .fixedSize()
-    .help(localized("Atajos")).accessibilityLabel(localized("Atajos"))
+    .help(localized(LabMessage.shortcuts)).accessibilityLabel(localized(LabMessage.shortcuts))
     .popover(isPresented: $showing) {
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
-          Text(localized("Atajos")).font(.title2.bold())
+          Text(localized(LabMessage.shortcuts)).font(.title2.bold())
           Text(hub.profiles.activeName ?? pad.title).font(.headline)
           BackgroundShortcutOptions(pad: pad)
           ShortcutTools(rules: rules, apply: save).disabled(recording)
           if !pad.rearControls.isEmpty {
             Text(
               localized(
-                "Pulsa cada botón trasero en Probar. Si se ilumina A, elige A. El atajo responderá a ambos botones."
+                LabMessage.rearButtonInstructions
               )
             ).font(.caption).foregroundStyle(.secondary)
           }
@@ -70,17 +70,17 @@ struct ShortcutEditor: View {
               Button {
                 draft = rule
               } label: {
-                Image(systemName: "pencil")
-              }.help(localized("Editar"))
+                Image(systemName: SystemSymbol.pencil.rawValue)
+              }.help(localized(LabMessage.edit))
               Button {
                 save(rules.filter { $0.id != rule.id })
               } label: {
-                Image(systemName: "trash")
-              }.help(localized("Eliminar"))
+                Image(systemName: SystemSymbol.trash.rawValue)
+              }.help(localized(CommonMessage.delete))
             }
           }
           Divider()
-          Picker(localized("Activación"), selection: $draft.trigger) {
+          Picker(localized(CommonMessage.trigger), selection: $draft.trigger) {
             ForEach(ShortcutTrigger.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }
           }
           ShortcutRecorder(lab: hub.lab, pad: pad, draft: $draft, recording: $recording)
@@ -101,29 +101,29 @@ struct ShortcutEditor: View {
           Text(
             draft.buttons.map(name).joined(separator: draft.trigger == .sequence ? " → " : " + ")
           ).font(.headline)
-          Picker(localized("Acción"), selection: $draft.action) {
+          Picker(localized(LabMessage.action), selection: $draft.action) {
             ForEach(ShortcutAction.allCases, id: \.self) { Text(localized($0.rawValue)).tag($0) }
           }
           if draft.trigger != .press && draft.trigger != .release {
             Stepper(
-              localized("Intervalo · %ld ms", draft.window), value: $draft.window, in: 50...3000,
+              localized(LabMessage.intervalMs, draft.window), value: $draft.window, in: 50...3000,
               step: 50)
           }
           Stepper(
-            localized("Pausa · %ld ms", draft.cooldown), value: $draft.cooldown, in: 0...5000,
+            localized(LabMessage.cooldownMs, draft.cooldown), value: $draft.cooldown, in: 0...5000,
             step: 50)
-          Stepper(localized("Prioridad · %ld", draft.priority), value: $draft.priority, in: 0...9)
-          Toggle(localized("Excluir otros atajos simultáneos"), isOn: $draft.exclusive)
+          Stepper(localized(LabMessage.priority, draft.priority), value: $draft.priority, in: 0...9)
+          Toggle(localized(LabMessage.excludeSimultaneousShortcuts), isOn: $draft.exclusive)
           if rules.contains(where: { $0.id != draft.id && $0.conflicts(with: draft) }) {
-            Text(localized("Esta combinación ya está asignada.")).foregroundStyle(.orange)
+            Text(localized(LabMessage.thisCombinationIsAlreadyAssigned)).foregroundStyle(.orange)
           } else if rules.contains(where: { draft.overlaps($0) }) {
             Text(
               localized(
-                "Comparte botones con otro atajo. La prioridad solo decide coincidencias simultáneas."
+                LabMessage.sharesButtonsWithAnotherShortcutPriorityOnly
               )
             ).font(.caption).foregroundStyle(.orange)
           }
-          Button(localized("Guardar atajo")) {
+          Button(localized(LabMessage.saveShortcut)) {
             save(rules.filter { $0.id != draft.id } + [draft])
           }.buttonStyle(.borderedProminent).disabled(
             recording || !draft.valid

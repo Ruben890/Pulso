@@ -15,7 +15,7 @@ struct Art: View {
     self.editor = editor
     let key = location.prefix
     _icon = AppStorage(
-      wrappedValue: pad.defaultGlyph.rawValue, key + "icon")
+      wrappedValue: pad.defaultGlyph.rawValue, key + ArtworkField.icon.rawValue)
   }
 
   var selected: Glyph { Glyph(rawValue: icon) ?? pad.defaultGlyph }
